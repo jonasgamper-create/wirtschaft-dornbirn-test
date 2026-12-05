@@ -4,21 +4,20 @@
 // zurueckkommt. Die Anmeldung nach einer Reservierung und der
 // Dienst-Endpunkt bleiben davon unberuehrt.
 
-import { holeKarteInfo, holeTakeawayKarte, karteAdresse } from './haus-api.js?v=ba79ed23';
+import { holeKarteInfo, holeTakeawayKarte, karteAdresse } from './haus-api.js?v=7cca337a';
 
-// ---- Die Mittagskarte als PDF, frisch vom Haus -----------------------------
+// ---- Die aktuelle Mittagskarte vom Haus ------------------------------------
 //
 // Der Knopf haengt am Dienst, nicht am Repo: laedt Wolfgang auf der
-// Reservierungsseite eine neue Karte hoch, zeigt dieser Knopf ab dem Moment
-// darauf. Antwortet der Dienst nicht, bleibt der Eintrag aus
-// data/lunch-menu.json der Rueckfall (app.js) - und ohne beides bleibt der
-// Knopf aus. Ein Knopf, der auf eine alte Datei zeigt, ist schlimmer als keiner.
+// Wirt-Ansicht eine Karte hoch oder setzt den Menüplan, führt der Knopf
+// zum jeweiligen Format. Ohne Karte vom Dienst bleibt die hinterlegte
+// Datei aus data/takeaway-karte.json der Rückfall (app.js).
 async function zeigeKartenKnopf() {
   const knopf = document.querySelector('[data-lunch-card]');
   if (!knopf) return;
   const info = await holeKarteInfo();
-  if (!info?.ok || info.vorhanden === false) return;
-  const adresse = await karteAdresse();
+  if (!info?.ok || !info.da) return;
+  const adresse = await karteAdresse(info);
   if (!adresse) return;
   knopf.href = adresse;
   knopf.hidden = false;

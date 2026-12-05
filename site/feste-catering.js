@@ -109,6 +109,13 @@
       zeilen, einwilligung: true, website: form.querySelector('[name="website"]')?.value || ''
     }) || { ok: false });
     if (knopf) knopf.disabled = false;
+    if (window.WIRTSCHAFT_PROBE && !qaMode) {
+      if (antwort?.ok) form.reset();
+      status.textContent = antwort?.ok
+        ? 'Die Testanfrage ist in der Test-Wirt-Ansicht sichtbar. Es wurde keine E-Mail verschickt.'
+        : 'Die Testanfrage konnte nicht gespeichert werden. Bitte später erneut versuchen.';
+      return;
+    }
     if (antwort?.ok) {
       const an = email.value.trim();
       form.reset();

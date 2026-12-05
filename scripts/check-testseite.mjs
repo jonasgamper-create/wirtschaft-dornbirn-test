@@ -80,6 +80,75 @@ pruefe('Die Testseite bekommt einen Ausstieg zum Echtbetrieb - den darf sie nich
 pruefe('Der Probemodus wird auf einer Testseite nicht erzwungen',
   /const an = istTestseite \|\| ausAdresse\(\) \|\| lies\(\);/.test(probe));
 
+// ---- Ohne Testadresse wird kein produktiver Dienst verwendet --------------
+
+const hausApi = (await readFile('site/haus-api.js', 'utf8')).replace(/^export /gm, '');
+const anfrageApi = await readFile('site/anfrage-senden.js', 'utf8');
+const echtUrl = 'https://echt.example';
+const probeUrl = 'https://probe.example';
+const apiFaelle = [
+  { probemodus: true, daten: { api: echtUrl }, erwartet: '' },
+  { probemodus: true, daten: { api: echtUrl, probe: probeUrl }, erwartet: probeUrl },
+  { probemodus: false, daten: { api: echtUrl, probe: probeUrl }, erwartet: echtUrl }
+];
+for (const { probemodus, daten, erwartet } of apiFaelle) {
+  const netz = async () => ({ json: async () => daten });
+  for (const eingebettet of [false, true]) {
+    const ktx = vm.createContext({
+      window: { WIRTSCHAFT_PROBE: probemodus, WIRTSCHAFT_HAUS: eingebettet ? daten : undefined },
+      fetch: netz
+    });
+    vm.runInContext(hausApi, ktx);
+    pruefe('haus-api.js wählt den falschen Dienst', await ktx.apiAdresse() === erwartet);
+  }
+  const aufrufe = [];
+  const window = { WIRTSCHAFT_PROBE: probemodus };
+  vm.runInNewContext(anfrageApi, {
+    window,
+    fetch: async url => {
+      aufrufe.push(url);
+      return aufrufe.length === 1 ? netz() : { json: async () => ({ ok: true }) };
+    }
+  });
+  const antwort = await window.wirtschaftAnfrage({});
+  pruefe('Anfrage wird an den falschen Dienst gesendet',
+    erwartet ? aufrufe[1] === `${erwartet}/api/anfrage` && antwort.ok : aufrufe.length === 1 && antwort.grund === 'aus');
+}
+
+for (const [datei, statusId, formId] of [
+  ['agentur.js', 'agStatus', 'agenturForm'],
+  ['feste-catering.js', 'inquiryStatus', 'eventInquiryForm']
+]) {
+  const quelltext = await readFile(`site/${datei}`, 'utf8');
+  for (const [probemodus, ok] of [[true, true], [true, false], [false, true], [false, false]]) {
+    let senden;
+    let reset = 0;
+    const status = {};
+    const form = {
+      addEventListener: (_, listener) => { senden = listener; },
+      reset: () => { reset += 1; },
+      querySelector: () => null
+    };
+    const fenster = { WIRTSCHAFT_PROBE: probemodus, location: { search: '', href: '' },
+      addEventListener() {}, wirtschaftAnfrage: async () => ({ ok }) };
+    const felder = { eventDate: { value: '2027-01-15' }, eventDateFlexible: null, khDialog: null };
+    vm.runInNewContext(quelltext, {
+      window: fenster, URLSearchParams,
+      document: { querySelectorAll: () => [], getElementById: id => {
+        if (id === formId) return form;
+        if (id === statusId) return status;
+        return Object.hasOwn(felder, id) ? felder[id] : { value: 'TEST', checked: true, validity: { valid: true } };
+      } }
+    });
+    await senden({ preventDefault() {} });
+    pruefe(`${datei}: falsches Verhalten beim Mail-Rückfall`,
+      Boolean(fenster.location.href) === (!probemodus && !ok));
+    pruefe(`${datei}: falscher Formularzustand nach der Anfrage`, reset === Number(ok));
+    pruefe(`${datei}: falscher Hinweis in der Probe`, !probemodus ||
+      (ok ? status.textContent.includes('keine E-Mail') : status.textContent.includes('nicht gespeichert')));
+  }
+}
+
 // ---- Schranke 2: der echte Dienst weist Testadressen ab ---------------------
 
 const listen = [...wrangler.matchAll(/"ALLOWED_ORIGINS": "([^"]*)"/g)].map(m => m[1]);
@@ -104,4 +173,4 @@ if (fehler.length) {
   process.exit(1);
 }
 console.log(`Testseiten-Prüfung OK: ${FAELLE.length} Adressen wirklich durch probe.js geschickt, `
-  + 'Band und fehlender Ausstieg geprüft, echter Dienst weist Testadressen ab.');
+  + 'Dienstwahl ohne Produktionsrückfall und beide Anfrageformulare geprüft.');
