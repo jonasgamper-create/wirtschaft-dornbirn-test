@@ -17,7 +17,7 @@ export async function apiAdresse() {
   // In der Einzeldatei steht die Adresse im Dokument: sie liegt allein unter
   // /tischplan/ und kann data/haus.json nicht nachladen.
   const haus = window.WIRTSCHAFT_HAUS;
-  const eingebettet = String((window.WIRTSCHAFT_PROBE && haus?.probe) || haus?.api || '').trim().replace(/\/+$/, '');
+  const eingebettet = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
   if (eingebettet) {
     gemerkt = /^https?:\/\//.test(eingebettet) ? eingebettet : '';
     return gemerkt;
@@ -26,7 +26,7 @@ export async function apiAdresse() {
     const antwort = await fetch(`${KONFIG}?t=${Date.now()}`, { cache: 'no-store' });
     const daten = await antwort.json();
     // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-    const adresse = String((window.WIRTSCHAFT_PROBE && daten?.probe) || daten?.api || '').trim().replace(/\/+$/, '');
+    const adresse = String((window.WIRTSCHAFT_PROBE ? daten?.probe : daten?.api) || '').trim().replace(/\/+$/, '');
     gemerkt = /^https?:\/\//.test(adresse) ? adresse : '';
   } catch {
     gemerkt = '';

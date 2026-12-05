@@ -6,7 +6,7 @@ import {
   apiAdresse, bestelleTakeaway, holeBestellStatus, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte,
-} from './haus-api.js?v=ba79ed23';
+} from './haus-api.js?v=7cca337a';
 
 const byId = id => document.getElementById(id);
 
