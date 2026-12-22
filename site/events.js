@@ -226,10 +226,17 @@
         const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
         if (!/^https?:\/\//.test(basis)) return null;
         // Haengt der Dienst, statt abzulehnen, wartete die Seite bisher ohne
-        // Ende auf ihn. Nach sechs Sekunden gilt der hinterlegte Stand.
-        return fetch(`${basis}/api/termine`, { cache: 'no-store', signal: AbortSignal.timeout?.(6000) }).then(a => a.json());
+        // Ende auf ihn. Nach sechs Sekunden gilt der hinterlegte Stand. Mit
+        // eigenem Abbruch statt AbortSignal.timeout: das fehlt aelteren
+        // Telefonen (vor iOS 16), und dort gab es die Frist dann gar nicht.
+        const frist = new AbortController();
+        setTimeout(() => frist.abort(), 6000);
+        return fetch(`${basis}/api/termine`, { cache: 'no-store', signal: frist.signal }).then(a => a.json());
       })
-      .then(antwort => (antwort?.ok ? (antwort.termine || []) : []))
+      // Nur was wie ein Abend aussieht: eine Antwort ohne Liste oder mit
+      // kaputten Eintraegen soll die hinterlegte Liste nicht verdraengen.
+      .then(antwort => (antwort?.ok && Array.isArray(antwort.termine)
+        ? antwort.termine.filter(termin => termin?.id && termin?.date) : []))
       .catch(() => []);
     const hinterlegt = await ausDatei;
 
@@ -502,6 +509,24 @@
     });
   }
 
+  /**
+   * Bilder: fehlt das Eventbild, springt ein Abendfoto ein. Gilt fuer jede
+   * Kachel - auch fuer die Abende, die schon gelaufen sind. Die stehen in
+   * einem eigenen Block und hatten bis 22.12.2026 kein Ersatzbild.
+   */
+  function ersatzbilder(bereich) {
+    bereich.querySelectorAll('.kachel-medien img').forEach(img => {
+      img.addEventListener('error', () => {
+        if (img.src.endsWith(img.dataset.fallback)) return;
+        // Auch die scharfe Fassung abhaengen: solange sie angeboten wird,
+        // greift der Browser am breiten Bildschirm wieder zu ihr, und das
+        // Ersatzbild kaeme nie.
+        img.closest('picture')?.querySelector('source')?.remove();
+        img.src = img.dataset.fallback;
+      }, { once: true });
+    });
+  }
+
   function verdrahte() {
     grid.querySelectorAll('[data-warteliste]').forEach(knopf => {
       knopf.addEventListener('click', () => oeffneWarteliste(knopf.dataset.warteliste));
@@ -515,17 +540,7 @@
         if (event) ladeIcsHerunter(terminAlsIcs(event), `${event.id}.ics`);
       });
     });
-    // Bilder: fehlt das Eventbild, springt ein Abendfoto ein.
-    grid.querySelectorAll('.kachel-medien img').forEach(img => {
-      img.addEventListener('error', () => {
-        if (img.src.endsWith(img.dataset.fallback)) return;
-        // Auch die scharfe Fassung abhaengen: solange sie angeboten wird,
-        // greift der Browser am breiten Bildschirm wieder zu ihr, und das
-        // Ersatzbild kaeme nie.
-        img.closest('picture')?.querySelector('source')?.remove();
-        img.src = img.dataset.fallback;
-      }, { once: true });
-    });
+    ersatzbilder(grid);
     // Hoerprobe: der Knopf erscheint nur, wenn das Video wirklich daliegt.
     grid.querySelectorAll('.kachel-medien').forEach(medien => {
       const video = medien.querySelector('video');
@@ -634,6 +649,7 @@
         bereich.innerHTML = '<p class="events-vorbei-kappe">schon gelaufen</p>'
           + `<div class="events-grid">${vergangene.map((termin, index) => kachel(termin, index, true)).join('')}</div>`;
         grid.after(bereich);
+        ersatzbilder(bereich);
       }
     })
     .catch(() => {

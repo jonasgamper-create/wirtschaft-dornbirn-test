@@ -65,28 +65,54 @@ const istTestadresse = new URL(SEITE).hostname.split('.')
 //
 // Gelesen wird die Weiterleitung selbst, ohne ihr zu folgen: was hinter dem
 // Doppelkreuz steht, geht beim Folgen verloren (fetch gibt es nicht zurueck).
+//
+// Verlangt wird je Adresse GENAU ihr Abend, nicht irgendeiner: bis 22.12.2026
+// genuegte "traegt einen Abend" - eine Weiterleitung auf den falschen Abend
+// waere durchgegangen (Gegenpruefung). In der Regel heisst der Abend beim
+// Ticketdienst wie die alte Adresse; die zwei Ausnahmen stehen hier und in
+// site/_redirects (Abgleich mit der alten Seite, 22.12.2026).
+const ANDERE_KENNUNG = { 'genussroute-2026': 'genussroute', 'stefanvoegel-2027': 'stefan-voegel' };
 console.log(`\nAlte Eventadressen (${abendZiele.length}) → Kachel des Abends`);
 const mitAbend = [];
 for (const pfad of abendZiele) {
+  const name = pfad.split('/')[2];
+  const abend = ANDERE_KENNUNG[name] || name;
+  let status = 0;
   let ziel = '';
   try {
     const antwort = await fetch(SEITE + pfad, { redirect: 'manual', headers: { 'user-agent': 'Wirtschaft-Umzugspruefung' } });
+    status = antwort.status;
     ziel = antwort.headers.get('location') || '';
-  } catch { /* zaehlt unten als "ohne Abend" */ }
-  mitAbend.push({ pfad, ziel, abend: (/^\/events#abend=([a-z0-9-]+)$/.exec(ziel) || [])[1] || '' });
+  } catch { /* zaehlt unten als "falsch" */ }
+  // Die Zieladresse darf ganz oder ab dem Schraegstrich dastehen - gelesen
+  // wird sie wie im Browser, gegen die Adresse, von der sie kommt.
+  let richtig = false;
+  try {
+    const voll = new URL(ziel, SEITE + pfad);
+    richtig = status === 301 && voll.origin === new URL(SEITE).origin && voll.pathname === '/events'
+      && voll.search === '' && voll.hash === `#abend=${abend}`;
+  } catch { /* keine lesbare Zieladresse */ }
+  mitAbend.push({ pfad, ziel, status, abend, richtig });
 }
-const ohneAbend = mitAbend.filter(a => !a.abend);
-zeile(!ohneAbend.length, ohneAbend.length
-  ? `ohne Abend in der Zieladresse: ${ohneAbend.map(a => `${a.pfad} → ${a.ziel || 'keine Weiterleitung'}`).join(', ')}`
-  : `alle ${mitAbend.length} tragen ihren Abend in der Zieladresse (/events#abend=…)`);
+const falsch = mitAbend.filter(a => !a.richtig);
+zeile(!falsch.length, falsch.length
+  ? `nicht bei ihrem Abend: ${falsch.map(a => `${a.pfad} → ${a.ziel || 'keine Weiterleitung'} (${a.status || 'Netz'}, erwartet 301 auf /events#abend=${a.abend})`).join(', ')}`
+  : `alle ${mitAbend.length} leiten dauerhaft (301) auf /events#abend=<ihr Abend> – jede auf genau ihren`);
 try {
   const dienst = String((istTestadresse ? haus.probe : haus.api) || '').replace(/\/+$/, '');
   const programm = await (await fetch(`${dienst}/api/termine`)).json();
-  const imProgramm = new Set((programm.termine || []).flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)]));
-  const treffer = mitAbend.filter(a => imProgramm.has(a.abend));
-  const daneben = mitAbend.filter(a => a.abend && !imProgramm.has(a.abend));
-  console.log(`  · ${treffer.length} davon stehen im heutigen Programm und landen bei ihrer Kachel`);
-  if (daneben.length) console.log(`  · ${daneben.length} nicht mehr im Programm (vorbei oder umbenannt): ${daneben.map(a => a.abend).join(', ')}`);
+  // Kennung → Tag des Abends; ein zweiter Ticketweg gehoert zum selben Abend.
+  const tagVon = new Map((programm.termine || []).flatMap(t => [[t.id, t.date], ...(t.varianten || []).map(v => [v.id, t.date])]));
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+  // Nur ein KOMMENDER Abend hat eine Kachel, zu der die Seite springt
+  // (events.js). Ein Abend der letzten Woche steht unten unter "schon
+  // gelaufen"; dorthin springt sie nicht, sie zeigt das Programm von oben.
+  const kommend = mitAbend.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) >= heute);
+  const geradeVorbei = mitAbend.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) < heute);
+  const nichtMehr = mitAbend.filter(a => !tagVon.has(a.abend));
+  console.log(`  · ${kommend.length} davon sind kommende Abende: die Seite springt zu ihrer Kachel`);
+  if (geradeVorbei.length) console.log(`  · ${geradeVorbei.length} sind gerade vorbei (stehen unter „schon gelaufen“, die Seite zeigt das Programm von oben): ${geradeVorbei.map(a => a.abend).join(', ')}`);
+  if (nichtMehr.length) console.log(`  · ${nichtMehr.length} stehen nicht mehr im Programm (länger vorbei oder umbenannt, die Seite zeigt das Programm von oben): ${nichtMehr.map(a => a.abend).join(', ')}`);
 } catch (e) {
   console.log(`  · Programm des Dienstes nicht lesbar (${e.message}) – Treffer nicht gezaehlt`);
 }

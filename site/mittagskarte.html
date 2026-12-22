@@ -164,8 +164,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:560px){.leiste p{display:none}.leiste{gap:10px}}
 @media print{.leiste{display:none}}
 /* Das Band der Testseite (probe.js) gehoert nicht aufs Blatt: es steht fest
-   am unteren Rand und laege im Ausdruck ueber der Fusszeile jeder Seite. */
-@media print{#probeband{display:none !important}}
+   am unteren Rand und laege im Ausdruck ueber der Fusszeile jeder Seite.
+   Auch die Luft, die probe.js dafuer unter die Seite legt, muss weg: sie
+   steht als Stil direkt am body und schlaegt das padding:0 von oben - im
+   Ausdruck der Testseite haette sie ein drittes, leeres Blatt ausloesen
+   koennen. */
+@media print{#probeband{display:none !important}body{padding-bottom:0 !important}}
   </style>
 </head>
 <body>

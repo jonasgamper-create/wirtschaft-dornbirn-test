@@ -29,20 +29,25 @@ Domain wurde kein Eintrag geändert.
 
 **Was sich durch die Probe geändert hat,** liegt bisher nur auf der Testseite
 und im Testdienst. Der echte Dienst und die echte neue Seite laufen noch mit
-dem alten Stand. Was davon wann live geht, steht in Abschnitt 6.
+dem alten Stand. Was davon wann live geht, steht in Abschnitt 7.
+
+**Zweimal geprüft.** Nach der Probe hat ein zweites, unabhängiges Prüfprogramm
+alles gelesen, was die Probe geändert hat. Es fand 20 Punkte. Was davon
+behoben ist und was bewusst so bleibt, steht in Abschnitt 5.
 
 ## 2. Ergebnis auf einen Blick
 
 | Punkt | Ergebnis | Nachweis | Zuständig | Was noch entschieden werden muss |
 | --- | --- | --- | --- | --- |
 | 1 · Programm | 27 kommende Abende mit 45 Ticketwegen. Jeder Abend, den die alten Eventseiten verlinken, steht im Dienst und auf der Seite. Eine Falle für den Tag des Wechsels gefunden und behoben. | `npm run check:live` gegen Testdienst und Testseite und gegen den echten Dienst, 22.12. | Hannah für den Inhalt, Jonas für die Technik | Woher kommen neue Abende, wenn es die alten Eventseiten nicht mehr gibt? 32 der 45 Ticketwege findet der Dienst heute nur dort. |
-| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende führen jetzt direkt zum Abend. | `npm run check:umzug` gegen die Testseite, 22.12. | Jonas | Keine. Am Tag des Wechsels wird die Liste noch einmal mit der alten Seite verglichen. |
-| 3 · Reservierungen und Stornos | 28 von 28 Prüfpunkten bestanden. Zwei Fehler gefunden und behoben. | `npm run generalprobe`, Teile 1 bis 3 | Jonas für die Technik, Wolfgang für die Abnahme | Gehen die Korrekturen in den echten Dienst? Welches System führt ab dem Wechsel? Schließtage und Obergrenze. |
-| 4 · Bestellungen | 15 von 15 Prüfpunkten bestanden. Ein Fehler gefunden und behoben. | `npm run generalprobe`, Teil 4 | Jonas für die Technik, Küche und Service für den Inhalt | Wer trägt jede Woche den Menüplan ein? |
+| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende leiten jede auf genau ihren Abend. Bei den 20 kommenden springt die Seite zur Kachel. | `npm run check:umzug` gegen die Testseite, 22.12. | Jonas | Keine. Am Tag des Wechsels wird die Liste noch einmal mit der alten Seite verglichen. |
+| 3 · Reservierungen und Stornos | 28 von 28 Prüfpunkten bestanden. Zwei Fehler in der Probe gefunden, zwei weitere in der Gegenprüfung. Alle vier behoben. | `npm run generalprobe`, Teile 1 bis 3 | Jonas für die Technik, Wolfgang für die Abnahme | Gehen die Korrekturen in den echten Dienst? Welches System führt ab dem Wechsel? Schließtage und Obergrenze. |
+| 4 · Bestellungen | 15 von 15 Prüfpunkten bestanden. Ein Fehler in der Probe gefunden, zwei weitere in der Gegenprüfung. Alle drei behoben. | `npm run generalprobe`, Teil 4 | Jonas für die Technik, Küche und Service für den Inhalt | Wer trägt jede Woche den Menüplan ein? |
 | 5 · Anfragen | 8 von 8 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 5 | Jonas für die Technik, Emma & Eugen als Empfänger | Mailversand über das Konto des Hauses ist für `eugen.family` noch blockiert. |
-| 6 · Rückweg | Daten: Sicherung und Zurückspielen ergeben Zeile für Zeile denselben Bestand. Domain: der alte Server ist unverändert da. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 6, und DNS-Abfrage vom 22.12. | Jonas für die Technik, Markus für die DNS-Einträge | Drei Unterdomains brauchen vorher eigene Einträge. Der Weg der Domain zu Cloudflare ist offen. |
+| 6 · Rückweg | Daten: Sicherung und Zurückspielen ergeben denselben Bestand. Ein Fehler in der Probe gefunden, drei weitere in der Gegenprüfung, alle behoben. Domain: der alte Server ist unverändert da. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 6, und DNS-Abfrage vom 22.12. | Jonas für die Technik, Markus für die DNS-Einträge | Drei Unterdomains brauchen vorher eigene Einträge. Der Weg der Domain zu Cloudflare ist offen. |
 
-Zusammen sind das 60 von 60 Prüfpunkten im Testdienst. Dazu kommen die beiden
+Zusammen sind das 61 von 61 Prüfpunkten im Testdienst: 28, 15, 8 und 8 in
+den Teilen oben und 2 für das Aufräumen am Ende. Dazu kommen die beiden
 Prüfungen für Programm und alte Adressen.
 
 ## 3. Die sechs Punkte im Einzelnen
@@ -69,7 +74,8 @@ Ein Ticketweg ist eine Art, denselben Abend zu buchen, zum Beispiel „dinner &
 konzert“ und „konzert only“.
 
 **Eine Falle, die die Probe gefunden hat.** GitHub führt diese Prüfung jeden
-Morgen um 07:30 von selbst aus und schickt eine Mail, wenn ein Abend fehlt.
+Morgen von selbst aus (im Winter um 06:30, im Sommer um 07:30) und schickt
+eine Mail, wenn ein Abend fehlt.
 Nach dem Wechsel hätte sie immer „alles da“ gemeldet, auch wenn ein Abend
 fehlt. Der Grund: Die alte Adresse `/event/` leitet dann auf die neue
 Events-Seite weiter. Die neue Seite verlinkt nur Abende, die der Dienst ihr
@@ -78,8 +84,14 @@ geliefert hat. Die Prüfung hätte den Dienst also mit sich selbst verglichen.
 Nachgestellt am 22.12., ohne die Domain anzufassen: Vor der Korrektur meldete
 die Prüfung grün mit 26 Ticketwegen. Nach der Korrektur meldet sie rot und
 sagt dazu, was zu tun ist. Eine Quelle zählt jetzt nur noch, solange die
-Antwort wirklich von der alten Eventseite kommt. Die Korrektur liegt im
-Prüfskript, am Dienst ändert sie nichts.
+Antwort wirklich von der alten Eventseite kommt: vom selben Haus und aus
+demselben Ordner. Die Korrektur liegt im Prüfskript, am Dienst ändert sie
+nichts.
+
+Seit der Gegenprüfung sagt die Prüfung außerdem dazu, wenn sie eine einzelne
+Unterseite nicht lesen konnte. Deren Ticketlinks fehlen dann im Vergleich.
+Das ist ein Hinweis, kein Fehlschlag: Eine einzelne langsame Seite soll nicht
+jeden Morgen eine Mail auslösen.
 
 Dieselbe Selbstbestätigung zeigt nach dem Wechsel die Zeile über den Abenden
 in der Wirt-Ansicht. Sie sagt dann nichts mehr aus, bis die Quelle umgestellt
@@ -131,16 +143,23 @@ goldene Linie.
 **Nachweis.** `SEITE=<Testseite> npm run check:umzug` am 22.12.2026:
 
 - 54 alte Adressen, alle landen auf einer vorhandenen Seite.
-- 34 davon sind Adressen einzelner Abende. Alle 34 tragen ihren Abend in der
-  Zieladresse.
-- 22 dieser Abende stehen im heutigen Programm und landen bei ihrer Kachel.
-- 12 sind vorbei. Dort zeigt die Seite das Programm von oben. Das ist richtig
-  so.
+- 34 davon sind Adressen einzelner Abende. Alle 34 leiten dauerhaft auf
+  genau ihren Abend.
+- 20 davon sind kommende Abende. Dort springt die Seite zur Kachel.
+- 2 sind gerade vorbei. Sie stehen noch eine Woche unten unter „schon
+  gelaufen“. Dorthin springt die Seite nicht, sie zeigt das Programm von oben.
+- 12 sind länger vorbei. Auch dort zeigt die Seite das Programm von oben. Das
+  ist richtig so.
 - Zwei Abende heißen beim Ticketdienst anders als auf der alten Seite
   (Genussroute, Stefan Vögel). Sie sind einzeln eingetragen.
 
 Im Browser nachgeprüft am Telefon und am Rechner: Die Kachel wird gefunden,
 steht im sichtbaren Bereich und ist markiert.
+
+Seit der Gegenprüfung verlangt die Prüfung je Adresse genau ihren Abend.
+Vorher genügte ihr, dass irgendein Abend in der Zieladresse stand. Eine
+Weiterleitung auf den falschen Abend wäre durchgegangen. Gegengeprobt mit
+fünf absichtlich verfälschten Weiterleitungen: Alle fünf meldet sie jetzt.
 
 **Zuständig.** Jonas.
 
@@ -165,7 +184,7 @@ hieß „TEST Generalprobe“ und wurde am Ende wieder entfernt.
 | Teil | Was durchgespielt wurde | Ergebnis |
 | --- | --- | --- |
 | Reservierung | Freie Zeiten, Buchung, Doppelklick, ein Fremder mit demselben Namen, neun Fälle, die abgelehnt werden müssen (Wochenende, Abend, Feiertag, zu viele Personen, zu weit voraus und weitere) | 16 von 16 |
-| Absage und Storno | Der Link aus der Mail fragt erst nach und sagt dann ab. Ein zweiter Klick ändert nichts. Ein falscher Link wird abgewiesen. Dieselbe Zeit lässt sich danach wieder buchen. Das Haus entfernt eine Reservierung. Ohne Hausschlüssel geht nichts davon. | 8 von 8 |
+| Absage und Storno | Der Link aus der Mail fragt erst nach und sagt dann ab. Dafür braucht der Gast nur seinen eigenen Link. Ein zweiter Klick ändert nichts. Ein falscher Link wird abgewiesen. Dieselbe Zeit lässt sich danach wieder buchen. Das Haus entfernt eine Reservierung, und das geht nur mit Hausschlüssel. | 8 von 8 |
 | Voller Tag und gesperrte Zeit | Das Haus meldet einen Tag voll, online kommt nichts mehr an. Eine gesperrte halbe Stunde wird abgelehnt, die Zeit danach geht. | 4 von 4 |
 
 **Zwei Fehler, die die Probe gefunden hat.** Beide sind behoben, bisher nur im
@@ -183,10 +202,32 @@ Testdienst.
    bekam „haben wir schon“, obwohl nur die abgesagte Reservierung da war.
    Jetzt zählen abgesagte Reservierungen nicht mehr als doppelt.
 
-**Nachweis.** `npm run generalprobe` am 22.12.2026: 60 von 60 Punkten, davon
-28 in diesen drei Teilen. Die beiden Fehler sind zusätzlich als feste
+**Zwei weitere Fehler aus der Gegenprüfung.** Auch sie sind behoben, bisher
+nur im Testdienst.
+
+3. *Ein vergessener öffentlicher Weg gab Gästeprofile heraus.* Im August gab
+   es kurz die Möglichkeit, sich als Gast merken zu lassen, auf Wunsch mit
+   einer Unverträglichkeit. Seit 23.08. fragt die Seite das nicht mehr ab. Im
+   Dienst blieb aber ein Weg offen: Wer dort die Mailadresse oder
+   Telefonnummer eines Gastes nannte, bekam dessen Besuchszahl und die
+   gespeicherte Unverträglichkeit zurück. Das ist ein Gesundheitsdatum. Ein
+   Passwort brauchte es nicht. Jetzt dient der Weg nur noch dem Widerruf, und
+   die Antwort ist immer dieselbe, ob es ein Profil gibt oder nicht.
+   **Im echten Dienst ist der Weg noch offen, bis Pull Request #295
+   eingespielt ist.** Ob dort Profile liegen, hat die Probe nicht nachgesehen,
+   weil dafür Gästedaten gelesen werden müssten.
+4. *Zwei Buchungen im selben Augenblick konnten einander übersehen.* Das
+   betraf nur Buchungen mit Profilwunsch, also einen Weg, den die Seite seit
+   August nicht mehr anbietet. In der Prüfung bekamen beide denselben Tisch.
+   Ob das im laufenden Dienst wirklich so eintreten kann, ist nicht belegt.
+   Der Dienst hängt jetzt nicht mehr davon ab.
+
+**Nachweis.** `npm run generalprobe` am 22.12.2026: 61 von 61 Punkten, davon
+28 in diesen drei Teilen. Alle vier Fehler sind zusätzlich als feste
 Beispiele in `npm run check:generalprobe` hinterlegt. Diese Prüfung läuft bei
-jeder Änderung mit. Sie schlägt an, wenn jemand die Korrektur zurücknimmt.
+jeder Änderung mit. Sie schlägt an, wenn jemand eine Korrektur zurücknimmt.
+Gegengeprobt: Gegen den alten Stand des Dienstes schlagen die neuen Beispiele
+an 36 Stellen an.
 
 **Was die Probe nicht zeigen kann.** Der Testdienst verschickt keine Mails.
 Ob die Bestätigung mit dem Absage-Link im Postfach des Gastes ankommt, zeigt
@@ -209,9 +250,12 @@ einmal am Telefon durch.
    eingetragen. Gesetzliche Feiertage kennt der Dienst von selbst,
    Betriebsurlaub nicht. Vor dem Wechsel in der Wirt-Ansicht eintragen.
    Zuständig ist das Haus.
-4. *Obergrenze.* Der Dienst nimmt jede Onlinereservierung an, solange das Haus
-   den Tag nicht voll meldet. Das war so gewollt. Es verlangt, dass jemand die
-   Wirt-Ansicht im Blick hat. Die Alternative steht in
+4. *Obergrenze.* Die Tischautomatik ist ausgeschaltet, im echten Dienst wie
+   im Testdienst. Solange das so ist, nimmt der Dienst jede
+   Onlinereservierung an, bis das Haus den Tag voll meldet. Das war so
+   gewollt. Es verlangt, dass jemand die Wirt-Ansicht im Blick hat. Mit
+   eingeschalteter Automatik lehnt der Dienst ab, sobald kein Tisch mehr frei
+   ist. Die Alternative steht in
    [umzug-domain-plan.md](umzug-domain-plan.md), Abschnitt 6. Entscheiden muss
    Wolfgang.
 5. *Testeinträge im echten Dienst.* Am 23.09. wurden auf Wunsch
@@ -219,6 +263,12 @@ einmal am Telefon durch.
    noch da sind, wurde in dieser Probe nicht nachgesehen, weil dafür der echte
    Gästebestand gelesen werden müsste. Vor dem Wechsel in der Wirt-Ansicht
    nachsehen und entfernen.
+6. *Bleibt der Baustein für Gästeprofile im Dienst?* Die Seite nutzt ihn seit
+   August nicht mehr. Solange er bleibt, kann jeder mit einer Mailadresse
+   oder Telefonnummer das zugehörige Profil löschen lassen. Das ist als
+   einfacher Widerruf gedacht und verrät nichts. Wer den Baustein nicht mehr
+   will, lässt ihn ganz entfernen. Entscheiden muss Hannah als
+   Verantwortliche.
 
 ### 3.4 Bestellungen zum Mitnehmen
 
@@ -231,7 +281,27 @@ Statusseite des Gastes, „Essen fertig“ und „abgeholt“ durch das Haus.
 legte bei einer Vorbestellung zwei Bestellungen an. Der Dienst verglich mit
 dem heutigen Tag statt mit dem Abholtag. Behoben, bisher nur im Testdienst.
 
+**Zwei weitere Fehler aus der Gegenprüfung.** Beide betreffen dieselbe
+Stelle, die erkennt, ob jemand zweimal gedrückt hat. Behoben, bisher nur im
+Testdienst.
+
+1. *Eine zweite, echte Bestellung wurde verschluckt.* Der Dienst verglich
+   Name, Telefonnummer und Summe. Zwei Gerichte kosten oft gleich viel. Wer
+   nach dem ersten ein anderes zum selben Preis bestellte, las „haben wir
+   schon“ und bekam es nie. Jetzt vergleicht der Dienst die Gerichte selbst.
+   Hat der Gast eine Abholzeit genannt, gehört auch sie dazu.
+2. *Der zweite Klick auf eine volle Viertelstunde.* Füllte die erste
+   Bestellung die Viertelstunde, bekam der Gast beim zweiten Klick „die Küche
+   ist ausgelastet, wähl eine andere Zeit“. Wer dem folgte, bestellte ein
+   zweites Mal. Jetzt erkennt der Dienst zuerst den Doppelklick.
+
+Was bleibt: Wer am selben Tag ohne Wunschzeit dasselbe noch einmal bestellt,
+solange die erste Bestellung offen ist, liest „haben wir schon“. Das ist die
+Absicht hinter der Regel. Wer wirklich zweimal dasselbe will, nennt eine
+Abholzeit oder ruft an.
+
 **Nachweis.** `npm run generalprobe` am 22.12.2026, Teil 4: 15 von 15 Punkten.
+Die drei Fehler stehen als feste Beispiele in `npm run check:generalprobe`.
 
 **Was die Probe nicht zeigen kann.** Die Meldung jeder Bestellung per Mail an
 den Service und die SMS „Essen fertig“ gibt es im Testdienst nicht.
@@ -302,13 +372,35 @@ Etappe 6.
 **c) Gehen Daten verloren?** Nein, wenn vorher gesichert wird. Die Sicherung
 des Dienstes enthält jetzt alle neun Tabellen. Geprobt im Testdienst:
 sichern, einen Eintrag dazulegen, zurückspielen. Danach war der Bestand Zeile
-für Zeile derselbe, und der spätere Eintrag war weg.
+für Zeile derselbe, und der spätere Eintrag war weg. Eine Ausnahme ist ein
+interner Zähler, der jede Änderung mitzählt. Er zählt auch das Zurückspielen
+selbst und ist vom Vergleich ausgenommen.
+
+*Das heißt auch:* Zurückspielen ersetzt alles. Was zwischen dem Sichern und
+dem Zurückspielen eingeht, ist danach weg. Zurückgespielt wird deshalb nur in
+einen leeren Dienst oder dann, wenn der Zwischenstand verworfen werden soll.
 
 *Ein Fehler, den die Probe gefunden hat:* Die Sicherung ließ bisher zwei
 Tabellen aus, nämlich die Gästeprofile und die Widersprüche gegen
 Terminhinweise. Bei einem Umzug des Dienstes in ein anderes Konto wären sie
 verloren gegangen. Behoben, bisher nur im Testdienst. Ältere Sicherungen
 lassen sich weiter einspielen.
+
+*Drei weitere Fehler aus der Gegenprüfung,* behoben, bisher nur im
+Testdienst:
+
+1. Eine Sicherungsdatei mit einer unlesbaren Zeile wurde eingespielt und
+   festgeschrieben. Danach scheiterte jeder Aufruf, der diese Tabelle las,
+   und der alte Bestand war weg. So eine Datei entsteht nicht von selbst,
+   aber leicht, wenn jemand sie von Hand bearbeitet. Jetzt prüft der Dienst
+   jede Zeile, bevor er etwas ersetzt.
+2. Die Sicherung verlangt den Hausschlüssel jetzt immer. Bisher hätte ein
+   Schalter für Testphasen, der die Wirt-Ansicht ohne Schlüssel öffnet, auch
+   die Sicherung geöffnet. Der Schalter steht im echten Dienst und im
+   Testdienst auf „aus“.
+3. Nach dem Einspielen stellt der Dienst seinen Wecker für das tägliche
+   Aufräumen neu. Ohne Wecker wären die Löschfristen in einem frisch
+   umgezogenen Dienst erst wieder angelaufen, wenn jemand bucht.
 
 *Wichtig:* Eine Sicherungsdatei enthält Gästedaten, seit dieser Korrektur
 auch freiwillig angegebene Unverträglichkeiten. Sie gehört nie ins
@@ -354,7 +446,7 @@ bei Hetzner. Sarah für das Cloudflare-Konto des Hauses.
 
 ## 4. Was die Probe an der Seite gefunden hat
 
-Neben den vier Fehlern im Dienst hat die Probe die Seite selbst gemessen:
+Neben den Fehlern im Dienst hat die Probe die Seite selbst gemessen:
 Wie schnell steht das Wichtige da, und springt etwas? Gemessen wurde mit
 Lighthouse, dem Prüfwerkzeug von Google. Es stellt ein Mittelklasse-Telefon
 mit langsamem Mobilfunk nach.
@@ -362,11 +454,14 @@ mit langsamem Mobilfunk nach.
 | Seite | Befund | Vorher | Nachher |
 | --- | --- | --- | --- |
 | Startseite | Überschrift und die zwei Hauptknöpfe blieben unsichtbar, bis ein Skript geladen war. Fiel das Skript aus, kamen sie gar nicht. | Überschrift nach 4,7 Sekunden, knapp eine Sekunde nach dem ersten Bild | Überschrift nach 3,5 Sekunden mit dem ersten Bild, auch ohne Skript |
-| Events | Die Kacheln kamen nach drei Abrufen hintereinander. Bis dahin standen Hinweis und Anmeldung im Bild und sprangen dann weg. | Layoutsprung 0,58 | Layoutsprung 0,03, die drei Abrufe laufen gleichzeitig |
+| Events | Die Kacheln kamen nach drei Abrufen hintereinander. Bis dahin standen Hinweis und Anmeldung im Bild und sprangen dann weg. | Layoutsprung 0,58 | Layoutsprung 0,03. Die hinterlegte Liste und die Adresse des Dienstes laden gleichzeitig, die Frage an den Dienst folgt direkt darauf. |
 | Events | Telefone luden die schwere Bildfassung. | 2,9 MB für das ganze Programm | 1,0 MB |
 | Mittagskarte | Das Blatt stand am Telefon zuerst groß da und sprang dann zusammen. | Layoutsprung 0,48 | 0 |
 | Mittagskarte | Drei Programmteile luden nacheinander statt gleichzeitig. Erst danach kamen die Speisen. | Speisen nach 4,7 Sekunden | Speisen nach 3,1 Sekunden |
 | Mittagskarte | Auf der Testseite fragte die Karte den echten Dienst und wurde abgewiesen. | Fehler in der Konsole, hinterlegte Karte | Karte kommt vom Testdienst |
+| Alle Seiten mit Instagram-Streifen | Die sechs Bilder des Streifens luden sofort mit, obwohl er ganz unten steht. Am Telefon auch die drei, die dort gar nicht gezeigt werden. | 6 Abrufe, 140 KB, ohne Scrollen | 0 Abrufe ohne Scrollen. Beim Hinscrollen 3 am Telefon, 6 am Rechner. |
+| Events | Für Abende unter „schon gelaufen“ gab es kein Ersatzbild, wenn das Eventbild fehlt. | leeres Bild | Ersatzbild wie bei den kommenden Abenden |
+| Events | Antwortet der Dienst nicht, gilt nach sechs Sekunden die hinterlegte Liste. Auf älteren Telefonen (vor iOS 16) gab es diese Frist nicht. | Warten ohne Ende | sechs Sekunden auf jedem Gerät |
 
 Ein Layoutsprung misst, wie stark sich der Inhalt beim Laden verschiebt. Unter
 0,1 gilt als gut.
@@ -430,13 +525,61 @@ ausprobiert. Dort brachte es nichts Messbares, also ist es wieder draußen.
    ist schnell getan, ändert aber Farben der Gestaltung. Entscheiden muss
    Jonas.
 
-## 5. Was die Probe nicht abdeckt
+## 5. Die Gegenprüfung
+
+Nach der Probe hat ein zweites Prüfprogramm eines anderen Herstellers alles
+gelesen, was die Probe geändert hat. Es bekam die Änderungen, aber nicht
+meine Begründungen dazu, und weder Schlüssel noch Gästedaten. Es fand 20
+Punkte. Jeder wurde am Code nachgeprüft, bevor etwas geändert wurde.
+
+**Behoben, mit festen Beispielen, die bei jeder Änderung mitlaufen:**
+
+| Wo | Was | Steht in |
+| --- | --- | --- |
+| Dienst | Öffentlicher Weg gab Gästeprofile heraus | 3.3, Fehler 3 |
+| Dienst | Zwei Buchungen im selben Augenblick | 3.3, Fehler 4 |
+| Dienst | Zweite Bestellung verschluckt, zweiter Klick auf volle Viertelstunde | 3.4 |
+| Dienst | Unlesbare Sicherungsdatei, Sicherung ohne Schlüssel, Wecker nach dem Einspielen | 3.6 c |
+| Probe | Das Ziel der Probe ließ sich beim Aufruf frei wählen. Jede Adresse mit „probe“ oder „test“ im Namen hätte den Hausschlüssel bekommen. Jetzt steht das Ziel fest in der Einstellungsdatei, und einer Weiterleitung folgt die Probe nicht. | 10 |
+| Probe | Das Aufräumen meldete „alles entfernt“, auch wenn der Testdienst gar nicht geantwortet hatte. Jetzt bricht es dann ab. Zusätzlich prüft es, dass kein Probetag voll gemeldet oder gesperrt bleibt. | 10 |
+| Prüfung alte Adressen | Verlangt je Adresse genau ihren Abend | 3.2 |
+| Tägliche Programmprüfung | Prüft auch das Haus, von dem die Antwort kommt, und nennt unlesbare Unterseiten | 3.1 |
+| Seite | Ersatzbild für gelaufene Abende, Frist auf älteren Telefonen, Druckbild der Mittagskarte auf der Testseite | 4 |
+| Dieses Blatt | Acht Aussagen waren zu grob und sind berichtigt, darunter die Zahl der Abende mit Kachel (20, nicht 22) und die Uhrzeit der täglichen Prüfung | 3.1, 3.2, 3.3, 3.6, 4, 6, 10 |
+
+**Bewusst nicht geändert:**
+
+1. *Gleicher Name und gleiche Telefonnummer gelten als derselbe Gast,* auch
+   wenn die Mailadresse eine andere ist. Die Antwort „haben wir schon“ nennt
+   dann die gespeicherte Personenzahl. Wer Name, Tag, Uhrzeit und
+   Telefonnummer eines Gastes kennt, erfährt also, für wie viele Personen
+   reserviert ist. Mehr nicht. Die Regel strenger zu machen hieße, dass ein
+   Doppelklick mit leicht anderer Eingabe zwei Reservierungen anlegt.
+2. *Warteliste und Newsletter sagen „schon eingetragen“.* Wer eine fremde
+   Mailadresse eingibt, erfährt so, ob sie auf der Liste steht. Die
+   Alternative wäre, immer „danke“ zu sagen. Dann wüsste aber auch ein Gast
+   nicht mehr, ob er schon draufsteht. Entscheiden kann das Hannah.
+3. *Schriften bleiben ein Jahr im Browser gespeichert.* Das spart bei jedem
+   Besuch Ladezeit. Die Kehrseite: Wird eine Schriftdatei je ausgetauscht,
+   braucht sie einen neuen Dateinamen, sonst sehen Stammgäste ein Jahr lang
+   die alte.
+4. *Die Frist von sechs Sekunden gilt nur für den Dienst.* Die Dateien der
+   Seite selbst haben keine. Hängen sie, hängt die ganze Seite. Das ist dann
+   ein Ausfall der Seite und kein Fall für eine Frist.
+
+Eine zweite Runde der Gegenprüfung sieht sich nur die Korrekturen an. Ihr
+Ergebnis steht im Pull Request.
+
+## 6. Was die Probe nicht abdeckt
 
 Eine Probe im Testdienst kann nicht alles zeigen. Diese Dinge bleiben für den
 Tag des Wechsels oder für einen eigenen Test:
 
-- **Mails, SMS und Push-Meldungen.** Der Testdienst verschickt nichts. Geprüft
-  ist nur, dass er wirklich nichts verschickt.
+- **Mails, SMS und Push-Meldungen.** Belegt ist: Der Testdienst sagt selbst,
+  dass er keine Mails verschicken darf, und meldet bei jeder Anfrage „keine
+  Mail verschickt“. Bei „Essen fertig“ ging keine SMS hinaus. Nicht geprüft
+  sind Push-Meldungen. Ist an der Wirt-Ansicht der Testseite ein Gerät dafür
+  angemeldet, bekommt es während der Probe Meldungen mit „TEST Generalprobe“.
 - **Der Ticketkauf selbst.** Er findet bei Ticketist statt. Geprüft sind die
   Links dorthin, nicht der Kauf.
 - **Das Umschalten der Domain.** Es lässt sich nicht proben, ohne die Domain
@@ -446,19 +589,19 @@ Tag des Wechsels oder für einen eigenen Test:
   Mittagskarte vom iPhone und die Wirt-Ansicht am Tablet des Hauses sind
   davon nicht erfasst.
 
-## 6. Was jetzt wo liegt
+## 7. Was jetzt wo liegt
 
 | Änderung | Testdienst und Testseite | Echter Dienst und echte Seite |
 | --- | --- | --- |
-| Vier Korrekturen im Dienst (Pull Request #295) | ausgerollt und geprüft | noch der alte Stand |
-| Korrekturen an Startseite, Events, Mittagskarte und alten Eventlinks (Branch `generalprobe-januar`) | ausgerollt und geprüft | noch der alte Stand |
+| Elf Korrekturen im Dienst: vier aus der Probe, sieben aus der Gegenprüfung (Pull Request #295) | ausgerollt und geprüft | noch der alte Stand. **Der öffentliche Weg zu den Gästeprofilen ist dort noch offen.** |
+| Korrekturen an Startseite, Events, Mittagskarte, Instagram-Streifen und alten Eventlinks (Branch `generalprobe-januar`) | ausgerollt und geprüft | noch der alte Stand |
 | Korrektur der täglichen Programmprüfung (Branch `generalprobe-januar`) | mit der Welt nach dem Wechsel nachgestellt | greift, sobald der Branch in `main` liegt. GitHub führt die Prüfung von dort aus. |
 | Originaldomain `wirtschaft-dornbirn.at` | nicht betroffen | unverändert die alte WordPress-Seite |
 
 Live geht nichts von selbst. Jeder Schritt in den echten Dienst und auf die
 echte Seite braucht ein ausdrückliches Ja von Jonas.
 
-## 7. Vor dem Wechsel: die Ja-oder-Nein-Liste
+## 8. Vor dem Wechsel: die Ja-oder-Nein-Liste
 
 Der Wechsel findet nur statt, wenn jede Zeile ein Ja hat.
 
@@ -474,9 +617,9 @@ Der Wechsel findet nur statt, wenn jede Zeile ein Ja hat.
 | 8 | Ist klar, welches System ab dem Wechsel führt? | Wolfgang | Absprache, schriftlich |
 | 9 | Ist klar, wer neue Abende einträgt? | Hannah | Absprache, schriftlich |
 | 10 | Gibt es eine frische Sicherung des echten Dienstes? | Jonas | Datei lokal, nach dem Wechsel löschen |
-| 11 | Ist die Generalprobe am Vortag noch einmal grün? | Jonas | die drei Befehle aus Abschnitt 9 |
+| 11 | Ist die Generalprobe am Vortag noch einmal grün? | Jonas | die drei Befehle aus Abschnitt 10 |
 
-## 8. Am Tag des Wechsels
+## 9. Am Tag des Wechsels
 
 Die Reihenfolge steht in [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
 Etappe 6, Teil C. Aus der Probe kommen diese Punkte dazu:
@@ -514,11 +657,15 @@ wieder auf `78.47.8.180` stellen. Die alte Seite ist dann wieder da. Die
 Entscheidung dafür trifft Jonas. Faustregel: Wenn Reservierung oder Bestellung
 nach einer halben Stunde nicht funktionieren, geht es zurück.
 
-## 9. Die Generalprobe wiederholen
+## 10. Die Generalprobe wiederholen
 
-Drei Befehle, alle gegen die Testseite und den Testdienst. Der dritte braucht
-den Hausschlüssel des Testdienstes. Der Hausschlüssel ist das Passwort der
-Wirt-Ansicht. Er steht nie in einer Datei des Repositorys.
+Drei Befehle. Keiner schreibt in den echten Dienst oder auf die echte Seite.
+Was sie außer Testseite und Testdienst noch anfassen, ist nur Lesen: Der
+erste liest die öffentlichen Eventseiten der alten Webseite und fragt beim
+Ticketdienst nach. Der zweite fragt den echten Dienst genau einmal, ob er die
+Testseite abweist. Das soll er. Der dritte braucht den Hausschlüssel des
+Testdienstes. Der Hausschlüssel ist das Passwort der Wirt-Ansicht. Er steht
+nie in einer Datei des Repositorys.
 
 ```bash
 # 1 · Programm: Ticketdienst, Dienst und Seite stimmen überein
@@ -533,6 +680,8 @@ HAUS_TOKEN_DATEI=<Datei mit dem Hausschlüssel des Testdienstes> \
 npm run generalprobe -- --mit-wiederherstellung
 ```
 
-Der dritte Befehl läuft nur gegen einen Testdienst. Gegen den echten Dienst
+Der dritte Befehl läuft nur gegen den Testdienst, der in
+`site/data/haus.json` unter „probe“ eingetragen ist. Sein Ziel lässt sich
+beim Aufruf nicht umstellen. Steht dort je die Adresse des echten Dienstes,
 bricht er ab, bevor er etwas abschickt. Diese Schranke ist selbst geprüft
 (`npm run check:generalprobe`).
