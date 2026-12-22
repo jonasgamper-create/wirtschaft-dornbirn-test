@@ -34,7 +34,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { TABELLEN, pruefeSicherung } from '../server/src/sicherung.mjs';
+import { TABELLEN, pruefeSicherung, pruefsummeVon } from '../server/src/sicherung.mjs';
 import { istFeiertag } from '../site/feiertage.mjs';
 import { istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
 
@@ -439,6 +439,10 @@ try {
   const geprueft = pruefeSicherung(sicherung);
   const zahlen = geprueft.ok ? Object.entries(geprueft.zaehler).map(([tabelle, zahl]) => `${tabelle} ${zahl}`).join(', ') : geprueft.grund;
   melde(geprueft.ok === true, `Die Sicherung ist vollständig lesbar und besteht die Prüfung (${zahlen})`);
+  // Nachgerechnet wird hier, auf diesem Rechner: stimmt die Summe, ist die
+  // Datei so angekommen, wie der Dienst sie geschrieben hat.
+  melde(/^[0-9a-f]{64}$/.test(String(sicherung?.pruefsumme || '')) && sicherung.pruefsumme === await pruefsummeVon(sicherung),
+    'Die Sicherung trägt eine Prüfsumme, und nachgerechnet stimmt sie');
   melde(Object.keys(TABELLEN).every(tabelle => Array.isArray(sicherung?.tabellen?.[tabelle]))
     && (sicherung.tabellen.reservierungen || []).some(zeile => angelegt.reservierungen.has(zeile.id)),
   `Alle ${Object.keys(TABELLEN).length} Tabellen sind enthalten, die Probe-Reservierung steht darin`);
@@ -459,10 +463,23 @@ try {
     const spaeter = await buche({ name: name('nach der Sicherung'), date: tagB, time: '12:45' });
     const spaeterId = spaeter.daten?.reservierung?.id || '';
     if (spaeterId) angelegt.reservierungen.add(spaeterId);
+    // Zwei Dateien, die der Dienst nicht annehmen darf. Ihre Tabellen sind
+    // unveraendert die gesicherten: naehme er sie doch an, stuende derselbe
+    // Bestand da - die Probe kann hier nichts verderben.
+    const falscheSumme = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true,
+      koerper: { ...sicherung, pruefsumme: sicherung.pruefsumme.replace(/^./, zeichen => (zeichen === '0' ? '1' : '0')) } });
+    melde(falscheSumme.status === 400 && falscheSumme.daten?.grund === 'pruefsumme_falsch'
+      && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),
+    'Eine Datei mit falscher Prüfsumme wird abgelehnt, der Bestand bleibt');
+    const { pruefsumme: weggelassen, ...ohneSumme } = sicherung;
+    const fehlendeSumme = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: ohneSumme });
+    melde(fehlendeSumme.status === 400 && fehlendeSumme.daten?.grund === 'pruefsumme_fehlt'
+      && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),
+    'Eine Datei ohne Prüfsumme wird abgelehnt, solange es niemand ausdrücklich verlangt');
     const zurueck = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: sicherung });
-    const gleicheZahlen = zurueck.daten?.ok === true
+    const gleicheZahlen = zurueck.daten?.ok === true && zurueck.daten.pruefsumme === 'stimmt'
       && Object.entries(geprueft.zaehler).every(([tabelle, zahl]) => zurueck.daten.eingespielt?.[tabelle] === zahl);
-    melde(gleicheZahlen, 'Die Sicherung lässt sich zurückspielen – eingespielt wurden genau die gesicherten Zeilen');
+    melde(gleicheZahlen, 'Die Sicherung lässt sich zurückspielen – die Prüfsumme stimmt, eingespielt wurden genau die gesicherten Zeilen');
     const danach = (await ruf('/api/sicherung', { mitSchluessel: true })).daten;
     const nach = abdruck(danach);
     const abweichend = Object.keys(TABELLEN).filter(tabelle => vor[tabelle] !== nach[tabelle]);

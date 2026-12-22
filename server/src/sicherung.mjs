@@ -24,6 +24,10 @@
 // Dateien der Version 1 lassen sich weiter einspielen: sie ersetzen die
 // sieben Tabellen, die sie tragen, und ruehren die beiden neuen nicht an -
 // genau so, wie es bis dahin war.
+//
+// Seit 22.12.2026 traegt jede Datei eine Pruefsumme (pruefsummeVon). Der
+// Dienst spielt nur ein, was noch so ist, wie er es geliefert hat; eine Datei
+// ohne Pruefsumme - jede aeltere - nur auf ausdruecklichen Wunsch.
 
 export const SICHERUNG_VERSION = 2;
 
@@ -157,6 +161,41 @@ export function pruefeSicherung(roh) {
     zaehler[name] = zeilen.length;
   }
   return { ok: true, zaehler };
+}
+
+/**
+ * Die Pruefsumme einer Sicherung: SHA-256 ueber die Version und jede Zeile
+ * jeder Tabelle, Spalte fuer Spalte in fester Reihenfolge. Sie haengt nicht
+ * daran, wie die Datei geschrieben ist (Einrueckung, Reihenfolge der
+ * Schluessel), nur daran, was drinsteht.
+ *
+ * Wozu: pruefeSicherung() sieht die Form, das Probelesen beim Einspielen
+ * sieht, ob der Dienst seinen Stand bauen kann. Jeden denkbaren Inhalt sieht
+ * beides nicht - drei Runden Gegenpruefung fanden jedes Mal eine tiefere
+ * Stelle, an der eine von Hand veraenderte Datei durchkam. Ein Regelwerk fuer
+ * jeden Inhalt waere ein zweiter Dienst neben dem Dienst, und es wuerde nie
+ * fertig. Was der Dienst selbst geliefert hat, kann er dagegen lesen. Die
+ * Pruefsumme sagt, ob die Datei noch die ist, die er geliefert hat: ein
+ * Editor, der Umlaute anders speichert, eine Aenderung von Hand, eine Zeile
+ * zu wenig fallen auf, bevor etwas ersetzt wird.
+ *
+ * Ein Schutz gegen Absicht ist sie nicht (wer die Datei aendern will, kann
+ * die Summe neu berechnen) - den braucht es hier nicht: einspielen darf nur,
+ * wer den Hausschluessel hat.
+ *
+ * Gedacht fuer eine Datei, die pruefeSicherung() schon bestanden hat. Fehlt
+ * einer Datei eine Tabelle, eine Zeile oder die Version, gibt es keine Summe
+ * (null).
+ */
+export async function pruefsummeVon(roh) {
+  let inhalt;
+  try {
+    inhalt = [roh.version, Object.entries(tabellenFuer(roh.version)).map(([name, spalten]) => [
+      name, roh.tabellen[name].map(zeile => spalten.map(spalte => zeile[spalte]))
+    ])];
+  } catch { return null; }
+  const summe = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(inhalt)));
+  return [...new Uint8Array(summe)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Eine Zeile aus der Datenbank in die Form der Sicherung bringen. */

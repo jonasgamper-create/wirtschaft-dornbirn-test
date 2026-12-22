@@ -31,6 +31,13 @@
 //        - dieselbe Bestellung bleibt eine: nach "dauert laenger" und in
 //          anderer Reihenfolge der Gerichte
 //        - die Probe wertet keine Weiterleitung und keinen halben Stand aus
+//      Und die dritte Runde:
+//        - eingespielt wird nur eine Datei, deren Pruefsumme stimmt - eine
+//          veraenderte oder eine ohne Pruefsumme nur auf ausdruecklichen Wunsch
+//        - scheitert die Meldung an die offenen Geraete, bleibt der alte
+//          Bestand stehen, und kein Geraet hoert etwas
+//        - das Gastprofil ist nie Teil der Reservierung: es wird nicht
+//          mitgespeichert und geht aus keiner Zeile hinaus
 //
 // Alle Namen, Adressen und Nummern hier sind erfunden.
 
@@ -42,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { istBestand, istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
 import { schluesselFuer, zaehleBesuch } from '../server/src/gast.mjs';
 import { gleicherKontakt } from '../server/src/kontakt.mjs';
-import { EINSTELLUNG_LISTEN, EINSTELLUNG_OBJEKTE } from '../server/src/sicherung.mjs';
+import { EINSTELLUNG_LISTEN, EINSTELLUNG_OBJEKTE, pruefsummeVon } from '../server/src/sicherung.mjs';
 
 let fehler = 0;
 const check = (was, ok, detail = '') => { if (!ok) { fehler += 1; console.error(`  ✗ ${was}${detail ? ` - ${detail}` : ''}`); } };
@@ -116,10 +123,21 @@ check('Skript: sagt der Dienst nicht ausdruecklich nein, bricht es ab',
   /if \(!verschicktNie\(versand\)\) \{\n\s*abbruch\(/.test(skript));
 check('Skript: die Sicherung wird nie auf die Platte geschrieben', !/writeFile|createWriteStream|appendFile/.test(skript));
 check('Skript: der Schluessel wird nie ausgegeben', !/console\.(log|error)\([^)]*schluessel\b/.test(skript));
+// Vier Aufrufe koennten etwas ersetzen. Einer steht vor dem Wunsch: der mit
+// der Datei, die keine ist (Version 99) - den lehnt der Dienst an der Form
+// ab. Die drei anderen (falsche Pruefsumme, keine Pruefsumme, das echte
+// Zurueckspielen) stehen im Block, der nur mit --mit-wiederherstellung laeuft.
+const ERSETZEN = /\/api\/sicherung\?ersetzen=1/g;
+const wunschAb = skript.indexOf('if (MIT_WIEDERHERSTELLUNG) {');
+const wunschBis = skript.indexOf("} else {\n    console.log('  – Zurückspielen nicht geprobt");
 check('Skript: Zurueckspielen nur auf ausdruecklichen Wunsch',
   /const MIT_WIEDERHERSTELLUNG = process\.argv\.includes\('--mit-wiederherstellung'\);/.test(skript)
-  && (skript.match(/\/api\/sicherung\?ersetzen=1/g) || []).length === 2
-  && skript.indexOf('if (MIT_WIEDERHERSTELLUNG) {') > 0);
+  && wunschAb > 0 && wunschBis > wunschAb
+  && (skript.match(ERSETZEN) || []).length === 4
+  && (skript.slice(wunschAb, wunschBis).match(ERSETZEN) || []).length === 3
+  && (skript.slice(0, wunschAb).match(ERSETZEN) || []).length === 1
+  && skript.slice(0, wunschAb).includes("ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: { version: 99, tabellen: {} } })"),
+  `${(skript.match(ERSETZEN) || []).length}/${wunschAb}/${wunschBis}`);
 
 // ---- 1b. Was die Probe als Antwort gelten laesst - an Beispielen ---------------
 
@@ -225,6 +243,9 @@ function baueHaus(umgebung = {}) {
     }
   };
   const offen = [];
+  // Offene Geraete (Wirt-Ansicht, Bildschirm): was der Dienst ihnen schickt,
+  // merken sie sich. Eine Pruefung haengt sie mit geraet() an.
+  const sockets = [];
   const ctx = {
     storage: {
       sql,
@@ -237,7 +258,8 @@ function baueHaus(umgebung = {}) {
     },
     blockConcurrencyWhile: fn => fn(),
     waitUntil: versprechen => { offen.push(Promise.resolve(versprechen).catch(() => {})); },
-    getWebSockets: () => [],
+    getWebSockets: () => sockets,
+    getTags: socket => socket.tags,
     acceptWebSocket: () => {}
   };
   // Wie die Testumgebung: der Dienst verschickt nichts.
@@ -246,8 +268,10 @@ function baueHaus(umgebung = {}) {
   // Der Worker davor (die Adressen des Dienstes) erreicht das Haus ueber
   // env.HAUS. Hier ohne Umweg: dasselbe Haus, dieselbe Datenbank.
   env.HAUS = { jurisdiction() { throw new Error('gibt es oertlich nicht'); }, idFromName: wert => wert, get: () => haus };
-  return { haus, db, env, alarme, fertig: async () => { while (offen.length) await Promise.all(offen.splice(0)); } };
+  return { haus, db, env, alarme, sockets, fertig: async () => { while (offen.length) await Promise.all(offen.splice(0)); } };
 }
+/** Ein offenes Geraet im Haus oder der Bildschirm am Eingang. */
+const geraet = (rolle = 'haus') => ({ tags: [rolle], gesendet: [], send(text) { this.gesendet.push(text); } });
 /** Ein Aufruf von aussen, wie ihn ein Browser oder ein Fremder schickt. */
 async function vonAussen(env, pfad, { methode = 'GET', koerper, schluessel } = {}) {
   const kopf = {};
@@ -432,11 +456,56 @@ const MITTWOCH = '2027-01-13';
     JSON.stringify(datei.tabellen.gastprofile) === JSON.stringify(gastprofile.map(z => ({ schluessel: z.schluessel, daten: z.daten }))));
   check('Sicherung: traegt keine Geheimnisse', !('geheimnisse' in datei.tabellen));
 
+  // Die Pruefsumme: sie haengt am Inhalt, nicht an der Schreibweise.
+  check('Sicherung: traegt eine Pruefsumme (SHA-256), und sie stimmt',
+    /^[0-9a-f]{64}$/.test(datei.pruefsumme) && datei.pruefsumme === await pruefsummeVon(datei), String(datei.pruefsumme));
+  const andersGeschrieben = JSON.parse(JSON.stringify({
+    tabellen: Object.fromEntries(Object.entries(datei.tabellen).reverse()
+      .map(([name, zeilen]) => [name, zeilen.map(zeile => Object.fromEntries(Object.entries(zeile).reverse()))])),
+    pruefsumme: datei.pruefsumme, dienst: 'anders', erstellt: '2000-01-01T00:00:00.000Z', version: datei.version, notiz: 'von Hand dazugeschrieben'
+  }, null, 4));
+  check('Pruefsumme: andere Reihenfolge der Schluessel, andere Einrueckung, ein Feld daneben - dieselbe Summe',
+    await pruefsummeVon(andersGeschrieben) === datei.pruefsumme);
+  const veraendert = aenderung => { const kopie = JSON.parse(JSON.stringify(datei)); aenderung(kopie); return kopie; };
+  const VERAENDERT = [
+    ['ein Buchstabe in einem Namen', kopie => { kopie.tabellen.reservierungen[0].daten = kopie.tabellen.reservierungen[0].daten.replace('Dora', 'Dara'); }],
+    ['ein Umlaut, den ein Editor anders speichert', kopie => { kopie.tabellen.reservierungen[0].daten = kopie.tabellen.reservierungen[0].daten.replace('Beispiel', 'BeispiÃ¤l'); }],
+    ['eine Zeile weniger', kopie => { kopie.tabellen.terminstopp.pop(); }],
+    ['eine Zeile doppelt', kopie => { kopie.tabellen.reservierungen.push({ ...kopie.tabellen.reservierungen[0], id: 'zweite' }); }],
+    ['zwei Zeilen vertauscht', kopie => { kopie.tabellen.einstellungen.reverse(); }],
+    ['ein anderer Tag in der Spalte', kopie => { kopie.tabellen.reservierungen[0].tag = MITTWOCH; }],
+    ['das Gastprofil eines anderen', kopie => { kopie.tabellen.gastprofile[0].schluessel = 'f'.repeat(64); }],
+    ['die Version', kopie => { kopie.version = 1; }]
+  ];
+  check('Vorbereitung: die Sicherung traegt mindestens zwei Einstellungen', datei.tabellen.einstellungen.length >= 2);
+  for (const [was, aenderung] of VERAENDERT) {
+    const kopie = veraendert(aenderung);
+    check(`Pruefsumme: ${was} - die Summe ist eine andere`, await pruefsummeVon(kopie) !== datei.pruefsumme);
+    const vorher = JSON.stringify(reservierungen(db));
+    let ergebnis;
+    try { ergebnis = await haus.wiederherstellen(kopie, { ersetzen: true }); } catch (fehlerInnen) { ergebnis = { geworfen: fehlerInnen.message }; }
+    check(`Veraenderte Datei (${was}): abgelehnt, bevor etwas ersetzt wird`,
+      ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch' && JSON.stringify(reservierungen(db)) === vorher, JSON.stringify(ergebnis));
+  }
+  for (const [was, pruefsumme] of [['fehlt', undefined], ['ist leer', ''], ['ist null', null]]) {
+    const kopie = veraendert(k => { if (pruefsumme === undefined) delete k.pruefsumme; else k.pruefsumme = pruefsumme; });
+    const ergebnis = await haus.wiederherstellen(kopie, { ersetzen: true });
+    check(`Datei, deren Pruefsumme ${was}: abgelehnt - es sei denn, jemand verlangt es ausdruecklich`,
+      ergebnis.ok === false && ergebnis.grund === 'pruefsumme_fehlt', JSON.stringify(ergebnis));
+  }
+  for (const [was, pruefsumme] of [['eine andere ist', 'a'.repeat(64)], ['eine Zahl ist', 7], ['gross geschrieben ist', datei.pruefsumme.toUpperCase() === datei.pruefsumme ? 'x' : datei.pruefsumme.toUpperCase()]]) {
+    const ergebnis = await haus.wiederherstellen(veraendert(k => { k.pruefsumme = pruefsumme; }), { ersetzen: true });
+    check(`Datei, deren Pruefsumme ${was}: abgelehnt`, ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch', JSON.stringify(ergebnis));
+  }
+  check('Fuer eine Datei, deren Form nicht stimmt, gibt es keine Pruefsumme',
+    await pruefsummeVon(null) === null && await pruefsummeVon({ version: 99, tabellen: {} }) === null
+    && await pruefsummeVon(veraendert(k => { delete k.tabellen.takeaway; })) === null);
+
   // Der Umzug: dieselbe Datei in einen leeren Dienst.
   const neu = baueHaus();
   const eingespielt = await neu.haus.wiederherstellen(JSON.parse(JSON.stringify(datei)), { ersetzen: true });
-  check('Umzug: eingespielt', eingespielt.ok === true && eingespielt.eingespielt.terminstopp === 1 && eingespielt.eingespielt.gastprofile === 1
-    && eingespielt.eingespielt.reservierungen === 1);
+  check('Umzug: eingespielt, die Pruefsumme stimmt', eingespielt.ok === true && eingespielt.eingespielt.terminstopp === 1 && eingespielt.eingespielt.gastprofile === 1
+    && eingespielt.eingespielt.reservierungen === 1 && eingespielt.pruefsumme === 'stimmt', JSON.stringify(eingespielt));
   check('Umzug: der Widerspruch gilt im neuen Dienst weiter',
     JSON.stringify(neu.db.prepare('SELECT * FROM terminstopp').all()) === JSON.stringify(stopps));
   check('Umzug: das Gastprofil ist im neuen Dienst',
@@ -448,6 +517,9 @@ const MITTWOCH = '2027-01-13';
   const nachUmzug = await neu.haus.sicherung();
   check('Umzug: der neue Dienst sichert Zeile fuer Zeile dasselbe',
     ohneZaehler(nachUmzug.tabellen) === ohneZaehler(datei.tabellen) && Object.keys(nachUmzug.tabellen).length === 9);
+  // Und was er sichert, nimmt der alte wieder an: die Datei geht hin und zurueck.
+  const zurueck = await haus.wiederherstellen(JSON.parse(JSON.stringify(nachUmzug)), { ersetzen: true });
+  check('Umzug: die Sicherung des neuen Dienstes laesst sich im alten wieder einspielen', zurueck.ok === true && zurueck.pruefsumme === 'stimmt', JSON.stringify(zurueck));
   check('Umzug: der Absage-Link des Gastes gilt im neuen Dienst', (await neu.haus.gastAbsage(dora.token)).ok === true);
 
   // Ohne "ersetzen" und mit kaputter Datei bleibt alles stehen.
@@ -459,7 +531,8 @@ const MITTWOCH = '2027-01-13';
   const doppelteZeile = JSON.parse(JSON.stringify(datei));
   doppelteZeile.tabellen.gastprofile.push({ ...doppelteZeile.tabellen.gastprofile[0] });
   let geworfen = false;
-  try { await haus.wiederherstellen(doppelteZeile, { ersetzen: true }); } catch { geworfen = true; }
+  // Die Datei ist veraendert - bis zur Transaktion kommt sie nur auf Wunsch.
+  try { await haus.wiederherstellen(doppelteZeile, { ersetzen: true, ohnePruefsumme: true }); } catch { geworfen = true; }
   check('Scheitert das Einspielen mittendrin, bleibt der Bestand unveraendert',
     geworfen && reservierungen(db).length === 1 && db.prepare('SELECT COUNT(*) AS n FROM terminstopp').get().n === 1
     && db.prepare('SELECT COUNT(*) AS n FROM gastprofile').get().n === 1);
@@ -468,9 +541,13 @@ const MITTWOCH = '2027-01-13';
   const alt = { version: 1, erstellt: '2026-09-30T10:00:00.000Z', tabellen: {} };
   for (const name of ['reservierungen', 'einstellungen', 'newsletter', 'takeaway', 'zahlen', 'sperrliste', 'mittagskarte']) alt.tabellen[name] = [];
   alt.tabellen.reservierungen.push({ id: 'alt-1', tag: DIENSTAG, daten: JSON.stringify({ id: 'alt-1', date: DIENSTAG, time: '12:00', guests: 2, name: 'Emil Beispiel', status: 'offen' }) });
-  const alteDatei = await haus.wiederherstellen(alt, { ersetzen: true });
-  check('Version 1: laesst sich weiter einspielen', alteDatei.ok === true && alteDatei.eingespielt.reservierungen === 1
-    && !('gastprofile' in alteDatei.eingespielt));
+  // Eine Datei von damals traegt keine Pruefsumme: nur auf ausdruecklichen Wunsch.
+  const alteOhneWunsch = await haus.wiederherstellen(alt, { ersetzen: true });
+  check('Version 1: ohne Pruefsumme abgelehnt, solange es niemand ausdruecklich verlangt',
+    alteOhneWunsch.ok === false && alteOhneWunsch.grund === 'pruefsumme_fehlt' && reservierungen(db)[0].id !== 'alt-1', JSON.stringify(alteOhneWunsch));
+  const alteDatei = await haus.wiederherstellen(alt, { ersetzen: true, ohnePruefsumme: true });
+  check('Version 1: laesst sich auf Wunsch weiter einspielen', alteDatei.ok === true && alteDatei.eingespielt.reservierungen === 1
+    && !('gastprofile' in alteDatei.eingespielt) && alteDatei.pruefsumme === 'nicht geprueft', JSON.stringify(alteDatei));
   check('Version 1: ersetzt die Reservierungen', reservierungen(db).length === 1 && reservierungen(db)[0].id === 'alt-1');
   check('Version 1: ruehrt Widersprueche und Gastprofile nicht an',
     db.prepare('SELECT COUNT(*) AS n FROM terminstopp').get().n === 1 && db.prepare('SELECT COUNT(*) AS n FROM gastprofile').get().n === 1);
@@ -600,14 +677,29 @@ const MITTWOCH = '2027-01-13';
     check(`Sicherung (${betrieb}): ohne Schluessel laesst sich nichts ersetzen`, ersetzenOhne.status === 401 && reservierungen(db).length === 1, String(ersetzenOhne.status));
     const mit = await vonAussen(env, '/api/sicherung', { schluessel: SCHLUESSEL });
     check(`Sicherung (${betrieb}): mit dem Schluessel kommt sie`, mit.status === 200 && mit.daten?.version === 2 && mit.daten.tabellen.reservierungen.length === 1);
-    const ersetzenMit = await vonAussen(env, '/api/sicherung?ersetzen=1', { methode: 'POST', koerper: leer, schluessel: SCHLUESSEL });
-    check(`Sicherung (${betrieb}): mit dem Schluessel laesst sie sich einspielen`, ersetzenMit.status === 200 && ersetzenMit.daten?.ok === true && reservierungen(db).length === 0);
+    // Ueber die Adresse, als Text hin und zurueck - so wie die Datei wirklich reist.
+    const ohneSumme = await vonAussen(env, '/api/sicherung?ersetzen=1', { methode: 'POST', koerper: leer, schluessel: SCHLUESSEL });
+    check(`Sicherung (${betrieb}): eine Datei ohne Pruefsumme ersetzt nichts`,
+      ohneSumme.status === 400 && ohneSumme.daten?.grund === 'pruefsumme_fehlt' && reservierungen(db).length === 1, ohneSumme.text.slice(0, 120));
+    const verfaelscht = JSON.parse(mit.text);
+    verfaelscht.tabellen.reservierungen = [];
+    const falscheSumme = await vonAussen(env, '/api/sicherung?ersetzen=1', { methode: 'POST', koerper: verfaelscht, schluessel: SCHLUESSEL });
+    check(`Sicherung (${betrieb}): eine veraenderte Datei ersetzt nichts`,
+      falscheSumme.status === 400 && falscheSumme.daten?.grund === 'pruefsumme_falsch' && reservierungen(db).length === 1, falscheSumme.text.slice(0, 120));
+    const zurueckMit = await vonAussen(env, '/api/sicherung?ersetzen=1', { methode: 'POST', koerper: JSON.parse(mit.text), schluessel: SCHLUESSEL });
+    check(`Sicherung (${betrieb}): mit dem Schluessel laesst sie sich einspielen, so wie sie kam`,
+      zurueckMit.status === 200 && zurueckMit.daten?.ok === true && zurueckMit.daten.pruefsumme === 'stimmt' && reservierungen(db).length === 1, zurueckMit.text.slice(0, 160));
+    const wunschOhneSchluessel = await vonAussen(env, '/api/sicherung?ersetzen=1&ohne-pruefsumme=1', { methode: 'POST', koerper: leer });
+    check(`Sicherung (${betrieb}): der ausdrueckliche Wunsch ersetzt den Schluessel nicht`, wunschOhneSchluessel.status === 401 && reservierungen(db).length === 1);
+    const ersetzenMit = await vonAussen(env, '/api/sicherung?ersetzen=1&ohne-pruefsumme=1', { methode: 'POST', koerper: leer, schluessel: SCHLUESSEL });
+    check(`Sicherung (${betrieb}): eine Datei ohne Pruefsumme geht nur auf ausdruecklichen Wunsch`,
+      ersetzenMit.status === 200 && ersetzenMit.daten?.ok === true && ersetzenMit.daten.pruefsumme === 'nicht geprueft' && reservierungen(db).length === 0, ersetzenMit.text.slice(0, 160));
   }
 }
 
 // ---- 3g. Eine Datei, mit der der Dienst nicht arbeiten kann, ersetzt nichts --------
 {
-  const { haus, db, alarme, fertig } = baueHaus();
+  const { haus, db, alarme, sockets, fertig } = baueHaus();
   await haus.buche({ name: 'Gerda Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'gerda@example.org' } }, HEUTE, '');
   await legeProfilAn(db, { email: 'gerda@example.org' }, {}, reservierungen(db)[0].id);
   await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
@@ -644,8 +736,10 @@ const MITTWOCH = '2027-01-13';
     kopie.tabellen.einstellungen = [...kopie.tabellen.einstellungen.filter(zeile => zeile.schluessel !== schluessel), { schluessel, wert }];
     return kopie;
   };
-  const einspielen = async kopie => {
-    try { return await haus.wiederherstellen(kopie, { ersetzen: true }); } catch (fehlerInnen) { return { geworfen: fehlerInnen.message }; }
+  // Diese Dateien sind veraendert. Ohne Wunsch scheitern sie an der Pruefsumme
+  // (unten eigens geprueft); hier geht es um das, was dahinter liegt.
+  const einspielen = async (kopie, wunsch = { ohnePruefsumme: true }) => {
+    try { return await haus.wiederherstellen(kopie, { ersetzen: true, ...wunsch }); } catch (fehlerInnen) { return { geworfen: fehlerInnen.message }; }
   };
   const falscheForm = [
     ['warteliste', '{}', 'liste'], ['warteliste', 'null', 'liste'], ['warteliste', '7', 'liste'],
@@ -679,10 +773,18 @@ const MITTWOCH = '2027-01-13';
   // Die richtige Form, mit der der Dienst trotzdem nicht arbeiten kann. Das
   // sieht keine Formpruefung: der Dienst liest den neuen Bestand probe -
   // noch in der Transaktion -, scheitert, und der alte bleibt stehen.
+  // Zwei Geraete hoeren mit: die Wirt-Ansicht und der Bildschirm am Eingang.
+  const wirtGeraet = geraet('haus');
+  const schirmGeraet = geraet('schirm');
+  sockets.push(wirtGeraet, schirmGeraet);
+  const gehoert = () => wirtGeraet.gesendet.length + schirmGeraet.gesendet.length;
   const unbrauchbar = [
     ['menueplan', '{}', 'ein Menueplan ohne Inhalt'],
     ['zeitSperren', '[null]', 'eine gesperrte Zeit ohne Inhalt'],
-    ['warteliste', '[null]', 'ein Eintrag der Warteliste ohne Inhalt']
+    ['warteliste', '[null]', 'ein Eintrag der Warteliste ohne Inhalt'],
+    // Der Zaehlerstand, den die Meldung an die Geraete hochzaehlt. Bis
+    // 22.12.2026 scheiterte sie daran erst NACH dem Festschreiben.
+    ['version', '{"toString":0}', 'ein Zaehlerstand, der keine Zahl ist']
   ];
   for (const [schluessel, wert, was] of unbrauchbar) {
     const ergebnis = await einspielen(mitEinstellung(schluessel, wert));
@@ -690,7 +792,40 @@ const MITTWOCH = '2027-01-13';
       ergebnis.ok === false && ergebnis.grund === 'bestand_unlesbar' && bestand() === vorher, JSON.stringify(ergebnis));
     check(`Unbrauchbarer Inhalt (${was}): die Wirt-Ansicht arbeitet weiter`, await arbeitet());
   }
-  check('Abgelehnte Dateien stellen keinen Wecker und melden keine Aenderung', alarme.length === weckerVorher && bestand() === vorher);
+  check('Abgelehnte Dateien stellen keinen Wecker, melden keine Aenderung, und kein Geraet hoert etwas',
+    alarme.length === weckerVorher && bestand() === vorher && gehoert() === 0, `${alarme.length - weckerVorher}/${gehoert()}`);
+
+  // Dieselben Dateien OHNE ausdruecklichen Wunsch - und die Faelle der dritten
+  // Gegenpruefung, die Formpruefung und Probelesen nicht sehen: sie scheitern
+  // alle an derselben Stelle, der Pruefsumme. Das ist der Normalfall.
+  const mitZeile = (tabelle, aenderung) => {
+    const kopie = JSON.parse(JSON.stringify(datei));
+    kopie.tabellen[tabelle][0].daten = JSON.stringify(aenderung(JSON.parse(kopie.tabellen[tabelle][0].daten)));
+    return kopie;
+  };
+  const heuteImHaus = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+  const VERAENDERT = [
+    ...unbrauchbar.map(([schluessel, wert, was]) => [was, mitEinstellung(schluessel, wert)]),
+    ['eine Reservierung, die in der Zeile anders heisst als in der Spalte', mitZeile('reservierungen', party => ({ ...party, id: 'eine-andere' }))],
+    ['eine Reservierung ohne Tag', mitZeile('reservierungen', ({ date, ...rest }) => rest)],
+    ['eine Reservierung ohne Kennung', mitZeile('reservierungen', ({ id, ...rest }) => rest)],
+    ['eine Reservierung mit eingebettetem Gastprofil', mitZeile('reservierungen', party => ({ ...party, gast: { besuche: 9, unvertraeglichkeit: 'Erdnuss' } }))],
+    ['eine Karte mit einem Gericht ohne Inhalt', mitEinstellung('takeawayKarte', '[null]')],
+    ['ein Tischplan ohne Inhalt', mitEinstellung('floorplan', '{}')],
+    ['ein angemeldetes Geraet ohne Inhalt', mitEinstellung('pushHaus', '[null]')],
+    ['heute voll und dahinter eine gesperrte Zeit ohne Inhalt', (() => {
+      const kopie = mitEinstellung('reservierungVoll', JSON.stringify([heuteImHaus]));
+      kopie.tabellen.einstellungen.push({ schluessel: 'zeitSperren', wert: '[null]' });
+      return kopie;
+    })()]
+  ];
+  for (const [was, kopie] of VERAENDERT) {
+    const ergebnis = await einspielen(kopie, {});
+    check(`Veraenderte Datei (${was}): die Pruefsumme stimmt nicht - abgelehnt, nichts ersetzt, kein Wecker, kein Geraet hoert etwas`,
+      ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch' && bestand() === vorher && alarme.length === weckerVorher && gehoert() === 0,
+      JSON.stringify(ergebnis));
+  }
+  check('Nach allen abgelehnten Dateien arbeitet die Wirt-Ansicht weiter', await arbeitet());
   let gebucht;
   try {
     gebucht = await haus.buche({ name: 'Greta Beispiel', date: DIENSTAG, time: '12:30', guests: 2, kontakt: { email: 'greta@example.org' } }, HEUTE, '');
@@ -700,8 +835,25 @@ const MITTWOCH = '2027-01-13';
   db.prepare('DELETE FROM reservierungen WHERE id = ?').run(gebucht.reservierung?.id ?? '');
   const gaestedaten = () => JSON.stringify(['reservierungen', 'takeaway', 'gastprofile'].map(name => db.prepare(`SELECT * FROM ${name}`).all()));
   const gaestedatenVorher = gaestedaten();
+  // Die Buchung von eben haben die Geraete gehoert, und sie hat einen Wecker
+  // gestellt. Gezaehlt wird ab hier.
+  wirtGeraet.gesendet.length = 0;
+  schirmGeraet.gesendet.length = 0;
+  const weckerVorDemEinspielen = alarme.length;
+  const unveraendert = await haus.wiederherstellen(datei, { ersetzen: true });
   check('Die unveraenderte Datei laesst sich weiter einspielen - mit demselben Bestand',
-    (await haus.wiederherstellen(datei, { ersetzen: true })).ok === true && gaestedaten() === gaestedatenVorher);
+    unveraendert.ok === true && unveraendert.pruefsumme === 'stimmt' && gaestedaten() === gaestedatenVorher, JSON.stringify(unveraendert));
+  // Erst jetzt, nachdem alles feststeht, hoeren die Geraete davon - jedes
+  // genau einmal, jedes seinen Stand: der Bildschirm ohne Kontaktdaten.
+  const anWirt = wirtGeraet.gesendet.map(text => JSON.parse(text));
+  const anSchirm = schirmGeraet.gesendet.map(text => JSON.parse(text));
+  check('Nach dem Einspielen hoert jedes Geraet genau einmal davon',
+    anWirt.length === 1 && anSchirm.length === 1 && anWirt[0].art === 'aenderung' && anSchirm[0].art === 'aenderung'
+    && anWirt[0].stand.parties.length === 1 && anSchirm[0].stand.parties.length === 1, `${anWirt.length}/${anSchirm.length}`);
+  check('Der Bildschirm bekommt dabei keine Kontaktdaten, die Wirt-Ansicht schon',
+    anWirt.length === 1 && anSchirm.length === 1
+    && !schirmGeraet.gesendet[0].includes('gerda@example.org') && wirtGeraet.gesendet[0].includes('gerda@example.org'));
+  check('Der Wecker ist danach gestellt', alarme.length === weckerVorDemEinspielen + 1, String(alarme.length - weckerVorDemEinspielen));
 }
 
 {
@@ -721,8 +873,9 @@ const MITTWOCH = '2027-01-13';
     const { name, ...ohneName } = JSON.parse(datei.tabellen[tabelle][0].daten);
     datei.tabellen[tabelle][0].daten = JSON.stringify(ohneName);
   }
-  const eingespielt = await haus.wiederherstellen(datei, { ersetzen: true });
-  check('Bestand ohne Namen: laesst sich einspielen', eingespielt.ok === true
+  // Von Hand bearbeitet: die Pruefsumme stimmt nicht mehr, es geht nur auf Wunsch.
+  const eingespielt = await haus.wiederherstellen(datei, { ersetzen: true, ohnePruefsumme: true });
+  check('Bestand ohne Namen: laesst sich auf Wunsch einspielen', eingespielt.ok === true
     && !('name' in reservierungen(db)[0]) && !('name' in bestellungen(db)[0]), JSON.stringify(eingespielt));
   let gebucht;
   let bestellt;
@@ -783,6 +936,26 @@ const MITTWOCH = '2027-01-13';
     ida.ok === true && jakob.ok === true && reservierungen(db).length === 3 && fenster.anzahl === 3, JSON.stringify(fenster));
   const tische = reservierungen(db).flatMap(party => party.tableIds || []);
   check('Gleichzeitig: kein Tisch ist zweimal vergeben', tische.length === 3 && new Set(tische).size === 3, tische.join(','));
+}
+{
+  // Dasselbe fuer Bestellungen: zwischen dem Blick "gibt es die schon?" und
+  // dem Speichern wartet nichts. Eine Pause dort liesse denselben Doppelklick
+  // zweimal durch (dritte Gegenpruefung: dafuer fehlte ein Beispiel).
+  const { haus, db, fertig } = baueHaus();
+  await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
+  const essen = { name: 'Lena Beispiel', telefon: '0660 4444446', datum: DIENSTAG, abholung: '12:30', posten: [{ id: 'g1', menge: 1 }] };
+  const unterwegs = haus.bestelleTakeaway(essen, HEUTE, '20:00');
+  const sofort = bestellungen(db).length;
+  const antwort = await unterwegs;
+  await fertig();
+  check('Ohne Warten: die Bestellung ist gespeichert, bevor die Funktion das erste Mal wartet',
+    sofort === 1 && antwort.ok === true && !antwort.doppelt, `${sofort}/${JSON.stringify(antwort).slice(0, 120)}`);
+  const lars = { ...essen, name: 'Lars Beispiel', telefon: '0660 4444447' };
+  const [eine, andere] = await Promise.all([haus.bestelleTakeaway(lars, HEUTE, '20:00'), haus.bestelleTakeaway(lars, HEUTE, '20:00')]);
+  await fertig();
+  check('Gleichzeitig: dieselbe Bestellung zweimal im selben Augenblick bleibt eine',
+    [eine, andere].filter(a => a.ok === true && !a.doppelt).length === 1 && [eine, andere].filter(a => a.doppelt === true).length === 1
+    && bestellungen(db).length === 2, JSON.stringify([eine, andere]).slice(0, 300));
 }
 
 // ---- 3i. Bestellung: anderes Gericht, genannte Zeit, volle Viertelstunde ------------
@@ -923,10 +1096,82 @@ const MITTWOCH = '2027-01-13';
   check('Wecker: ein leerer Dienst stellt keinen neuen', leer.alarme.length === 0);
 }
 
+// ---- 3k. Das Gastprofil ist nie Teil der Reservierung -------------------------------------
+//
+// Das Profil haengt am gastSchluessel und wird beim Lesen dazugeholt. Die
+// Seite im Haus bekommt es so mit dem Stand - und kann einen Eintrag
+// zurueckschicken (/api/reservierung/intern). Bis 22.12.2026 wurde eine Kopie
+// dann fest mitgespeichert und ging aus der Zeile wieder hinaus: an die
+// Wirt-Ansicht, an den Gast selbst, im offenen Betrieb an jeden.
+{
+  const SCHLUESSEL = 'nur-fuer-diese-pruefung';
+  const KOPIE = { besuche: 9, unvertraeglichkeit: 'Erdnuss' };
+  for (const offen of ['nein', 'ja']) {
+    const betrieb = offen === 'ja' ? 'offener Betrieb' : 'mit Schluessel';
+    const { haus, db, env, sockets, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL, OFFEN: offen });
+    const wirtGeraet = geraet('haus');
+    const schirmGeraet = geraet('schirm');
+    sockets.push(wirtGeraet, schirmGeraet);
+    const imHaus = { id: 'haus-1', name: 'Hilde Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: null, status: 'offen',
+      tableIds: [], dishes: {}, arrived: null, left: null, source: 'haus', quelle: 'haus', eingegangen: '2027-01-11T09:00:00.000Z' };
+    // 1. Die Seite im Haus schickt einen Eintrag samt Profil-Kopie zurueck.
+    const gelegt = await vonAussen(env, '/api/reservierung/intern', { methode: 'POST', koerper: { reservierung: { ...imHaus, gast: KOPIE } }, schluessel: SCHLUESSEL });
+    check(`Profil-Kopie (${betrieb}): der Eintrag aus dem Haus wird angenommen`, gelegt.status === 200 && gelegt.daten?.ok === true && reservierungen(db).length === 1, gelegt.text.slice(0, 120));
+    check(`Profil-Kopie (${betrieb}): gespeichert wird sie nicht`,
+      !('gast' in reservierungen(db)[0]) && !db.prepare('SELECT daten FROM reservierungen').all().some(zeile => zeile.daten.includes('Erdnuss')));
+    check(`Profil-Kopie (${betrieb}): die Antwort traegt sie nicht`, !gelegt.text.includes('Erdnuss'));
+    // 2. Eine Zeile, die sie schon traegt - von frueher oder aus einer Datei.
+    db.prepare('INSERT INTO reservierungen (id, tag, daten) VALUES (?, ?, ?)').run('alt-1', DIENSTAG,
+      JSON.stringify({ ...imHaus, id: 'alt-1', name: 'Ida Beispiel', time: '12:30', token: 'zeichen-von-ida', kontakt: { email: 'ida@example.org', telefon: null }, gast: KOPIE }));
+    check(`Profil-Kopie (${betrieb}): Vorbereitung - eine Zeile im Bestand traegt sie`, db.prepare('SELECT daten FROM reservierungen WHERE id = ?').get('alt-1').daten.includes('Erdnuss'));
+    for (const [wer, schluessel] of [['mit Schluessel', SCHLUESSEL], ...(offen === 'ja' ? [['ohne Schluessel', undefined]] : [])]) {
+      const stand = await vonAussen(env, '/api/stand', { schluessel });
+      check(`Profil-Kopie (${betrieb}): der Stand ${wer} traegt sie nicht`,
+        stand.status === 200 && standAus(stand)?.parties.length === 2 && !stand.text.includes('Erdnuss') && !stand.text.includes('"gast"'), stand.text.slice(0, 120));
+    }
+    // Eine Aenderung daneben, die diese Zeile nicht anfasst: die Geraete
+    // bekommen den ganzen Stand neu - mit der Zeile, die die Kopie traegt.
+    const daneben = await haus.setzeAnnahme({ datum: MITTWOCH, voll: true });
+    check(`Profil-Kopie (${betrieb}): bei einer Aenderung daneben hoert sie kein Geraet - weder die Wirt-Ansicht noch der Bildschirm`,
+      daneben.ok === true && wirtGeraet.gesendet.length > 0 && schirmGeraet.gesendet.length > 0
+      && [wirtGeraet, schirmGeraet].every(einGeraet => JSON.parse(einGeraet.gesendet.at(-1)).stand.parties.length === 2)
+      && ![...wirtGeraet.gesendet, ...schirmGeraet.gesendet].some(text => text.includes('Erdnuss') || text.includes('"gast"')));
+    check(`Profil-Kopie (${betrieb}): Vorbereitung - dabei stand sie noch in der Zeile`, db.prepare('SELECT daten FROM reservierungen WHERE id = ?').get('alt-1').daten.includes('Erdnuss'));
+    // 3. Der Gast selbst, ueber den Link in seiner Mail.
+    const absage = await haus.gastAbsage('zeichen-von-ida');
+    await fertig();
+    check(`Profil-Kopie (${betrieb}): die Antwort an den Gast traegt sie nicht`,
+      absage.ok === true && !JSON.stringify(absage).includes('Erdnuss') && !('gast' in absage.reservierung), JSON.stringify(absage).slice(0, 160));
+    // 4. Was die offenen Geraete bis hierher gehoert haben.
+    check(`Profil-Kopie (${betrieb}): auch nach der Absage hat sie kein Geraet gehoert`,
+      wirtGeraet.gesendet.length > 0 && schirmGeraet.gesendet.length > 0
+      && ![...wirtGeraet.gesendet, ...schirmGeraet.gesendet].some(text => text.includes('Erdnuss') || text.includes('"gast"')));
+    check(`Profil-Kopie (${betrieb}): nach der Absage steht sie auch nicht mehr in der Zeile`,
+      !db.prepare('SELECT daten FROM reservierungen').all().some(zeile => zeile.daten.includes('Erdnuss')));
+    // 5. Das Aufraeumen schreibt jede Zeile neu - ohne Kopie.
+    db.prepare('INSERT INTO reservierungen (id, tag, daten) VALUES (?, ?, ?)').run('alt-2', DIENSTAG,
+      JSON.stringify({ ...imHaus, id: 'alt-2', name: 'Irma Beispiel', time: '13:00', gast: KOPIE }));
+    await haus.alarm();
+    await fertig();
+    check(`Profil-Kopie (${betrieb}): nach dem Aufraeumen traegt keine Zeile sie mehr`,
+      reservierungen(db).length === 3 && !db.prepare('SELECT daten FROM reservierungen').all().some(zeile => zeile.daten.includes('Erdnuss')));
+  }
+  // Ein ECHTES Profil neben einer Kopie: das Haus sieht das echte, nie die Kopie.
+  const { haus, db, env, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL });
+  await haus.buche({ name: 'Jutta Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'jutta@example.org' } }, HEUTE, '');
+  await fertig();
+  const id = reservierungen(db)[0].id;
+  await legeProfilAn(db, { email: 'jutta@example.org' }, { gesundheit: true, unvertraeglichkeit: 'Sellerie' }, id);
+  aendereZeile(db, 'reservierungen', id, party => ({ ...party, gast: KOPIE }));
+  const stand = standAus(await vonAussen(env, '/api/stand', { schluessel: SCHLUESSEL }));
+  check('Echtes Profil neben einer Kopie: das Haus sieht das echte',
+    JSON.stringify(stand?.parties[0].gast) === '{"besuche":1,"unvertraeglichkeit":"Sellerie"}', JSON.stringify(stand?.parties[0].gast));
+}
+
 check('Kein einziger Aufruf ins Netz', netzAufrufe === 0, String(netzAufrufe));
 
 if (fehler) {
   console.error(`Generalprobe-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare und unbrauchbare Datei, Buchung ohne Warten, gleichzeitige Buchungen und Aufräum-Wecker geprüft.');
+console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen und Aufräum-Wecker geprüft.');
