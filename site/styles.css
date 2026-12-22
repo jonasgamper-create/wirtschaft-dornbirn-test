@@ -3616,8 +3616,10 @@ a,button,summary,label,input,select,textarea{-webkit-tap-highlight-color:transpa
 /* ===== Kopfbild: Text und die zwei Hauptknoepfe stehen ab dem ersten Bild =====
    Bisher blieben die Zeile darueber, die Ueberschrift, der Text und beide
    Knoepfe unsichtbar, bis app.js geladen war und is-visible / deluxe-ready
-   gesetzt hat. Am Telefon mit langsamem Netz kam die Ueberschrift erst
-   4,4 s nach dem ersten Bild (Messung 22.12., Lighthouse 12, mobil); faellt
+   gesetzt hat. Am Telefon mit langsamem Netz kam die Ueberschrift erst nach
+   4,7 s, knapp eine Sekunde nach dem ersten Bild; jetzt steht sie nach 3,5 s
+   mit dem ersten Bild da (Messung 22.12., Lighthouse 12, mobil, echt
+   gedrosselt; die simulierte Messung ueberschaetzt den Abstand). Faellt
    das Skript aus, kam sie gar nicht - und mit ihr die zwei Hauptknoepfe.
    Jetzt steht alles ohne Skript da. Am Telefon bewusst ohne Einblenden
    (keine Bewegung ueber Text und Knopf). Am Rechner bleibt der gestaffelte

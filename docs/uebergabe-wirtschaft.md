@@ -240,8 +240,9 @@ WordPress-Seite ist sofort wieder da, denn sie wurde nie angefasst.
   Server. Der Dienst gibt Takeaway-Bestellungen heute noch an den
   Lieferservice weiter; das bleibt so, bis ihr das anders entscheidet.
 - **Alte Links** auf Plakaten, Google oder gedruckten Karten führen auf die
-  passende neue Seite. Alle 45 Adressen der alten Seite sind geprüft
-  (`npm run check:umzug`).
+  passende neue Seite. Alle 54 Adressen der alten Seite sind geprüft
+  (`npm run check:umzug`). Die Adresse eines einzelnen Abends führt direkt
+  zu diesem Abend.
 - **Eine Entscheidung braucht es: woher kommen neue Abende?** Heute findet
   der Dienst neue Abende auf euren WordPress-Eventseiten. Nach dem Umzug
   gibt es diese Seiten unter der Domain nicht mehr. Drei Wege:

@@ -26,16 +26,35 @@ const json = async url => {
 let fehler = 0;
 const melde = (ok, text) => { if (!ok) fehler += 1; console.log(`${ok ? '  ✓' : '  ✗'} ${text}`); };
 
+// Eine Quelle zaehlt nur, solange die Antwort aus ihrem eigenen Ordner kommt.
+// Nach dem Domainwechsel leitet wirtschaft-dornbirn.at/event/ auf die neue
+// Events-Seite um. Die verlinkt nur, was der Dienst ihr geliefert hat: der
+// Abgleich wuerde sich selbst bestaetigen und bliebe gruen, auch wenn ein
+// Abend fehlt (nachgestellt am 22.12.2026). Dann lieber rot mit Ansage.
+const bleibtQuelle = (angefragt, erhalten) => {
+  try {
+    const ordner = `/${new URL(angefragt).pathname.split('/')[1]}/`;
+    return `${new URL(erhalten).pathname}/`.startsWith(ordner);
+  } catch { return false; }
+};
+
 const quellenErreichbar = new Set();
+const umgeleitet = new Map();
 const { kennungen: aufSeiten } = await entdecke({}, {
   hoechstens: 40,
   hol: async (url, opts) => {
     const antwort = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+    if (!bleibtQuelle(url, antwort.url || url)) {
+      if (QUELLSEITEN.includes(url)) umgeleitet.set(url, antwort.url);
+      return new Response('', { status: 404 });
+    }
     if (antwort.ok && QUELLSEITEN.includes(url)) quellenErreichbar.add(url);
     return antwort;
   }
 });
-for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), `Programmquelle erreichbar: ${quelle}`);
+for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), umgeleitet.has(quelle)
+  ? `Programmquelle ${quelle} leitet um auf ${umgeleitet.get(quelle)} und ist damit keine Quelle mehr: QUELLSEITEN anpassen (docs/betriebshandbuch.md, Abschnitt 8)`
+  : `Programmquelle erreichbar: ${quelle}`);
 melde(aufSeiten.length > 0, `Eigene Eventseiten gelesen: ${aufSeiten.length} Ticketwege verlinkt`);
 
 const dienst = await json(`${DIENST}/api/termine`);
