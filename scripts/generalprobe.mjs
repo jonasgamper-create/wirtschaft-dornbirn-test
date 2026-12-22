@@ -12,7 +12,8 @@
 //      laesst sich beim Aufruf nicht umstellen. Seine Adresse muss ein
 //      Testwort tragen (probe, test, staging) und darf nicht die des echten
 //      Dienstes sein. Der Hausschluessel geht nur an genau diese Adresse:
-//      einer Weiterleitung folgt die Probe nicht.
+//      einer Weiterleitung folgt die Probe nicht, und sie wertet sie auch
+//      nicht aus - sie bricht ab.
 //   2. Vor dem ersten Schreiben fragt das Skript den Dienst, ob er Mails
 //      verschicken darf. Nur wenn er selbst "nein" sagt, geht es weiter.
 //   3. Jeder Eintrag heisst "TEST Generalprobe ...", die Mailadresse liegt auf
@@ -35,7 +36,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { TABELLEN, pruefeSicherung } from '../server/src/sicherung.mjs';
 import { istFeiertag } from '../site/feiertage.mjs';
-import { istTestdienst } from './generalprobe-schranke.mjs';
+import { istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
 
 const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.meta.url), 'utf8'));
 // Das Ziel steht in der Datei, nicht in der Umgebung: bis 22.12.2026 liess
@@ -75,6 +76,11 @@ async function ruf(pfad, { methode = 'GET', koerper, formular, mitSchluessel = f
   // redirect 'manual': eine Weiterleitung wird nicht verfolgt. Sonst ginge der
   // Hausschluessel mit an eine Adresse, die niemand geprueft hat.
   const antwort = await fetch(`${DIENST}${pfad}`, { method: methode, headers: kopf, body, redirect: 'manual', signal: AbortSignal.timeout(20000) });
+  // Und sie zaehlt auch nicht als Antwort: der Testdienst leitet nirgends
+  // weiter. Was in einer Weiterleitung steht, kommt nicht von ihm.
+  if (istWeiterleitung(antwort.status)) {
+    throw new Error(`Der Dienst leitet weiter (Antwort ${antwort.status} auf ${pfad.split('?')[0]}). Die Probe folgt dem nicht.`);
+  }
   const text = await antwort.text();
   let daten = null;
   try { daten = JSON.parse(text); } catch { /* eine Seite fuer den Gast, kein JSON */ }
@@ -123,10 +129,11 @@ const angelegt = { reservierungen: new Set(), bestellungen: new Set(), anfragen:
  */
 async function stand() {
   const antwort = await ruf('/api/stand', { mitSchluessel: true });
-  if (antwort.status !== 200 || !antwort.daten?.stand) {
-    throw new Error(`Der Stand des Testdienstes ist nicht lesbar (Antwort ${antwort.status}).`);
+  const bestand = standAus(antwort);
+  if (!bestand) {
+    throw new Error(`Der Stand des Testdienstes ist nicht lesbar oder unvollständig (Antwort ${antwort.status}).`);
   }
-  return antwort.daten.stand;
+  return bestand;
 }
 const reservierung = async id => (await stand()).parties?.find(party => party.id === id) || null;
 
@@ -170,12 +177,13 @@ async function raeumeAuf() {
 console.log(`Generalprobe gegen ${DIENST}`);
 console.log(`Herkunft der Aufrufe: ${SEITE}`);
 
-const gesund = await ruf('/api/gesundheit');
+const gesund = await ruf('/api/gesundheit').catch(fehler => abbruch(fehler.message));
 if (gesund.status !== 200 || gesund.daten?.ok !== true) abbruch('Der Testdienst antwortet nicht.');
 if (gesund.daten.offen !== false) abbruch('Der Testdienst läuft im offenen Betrieb (ohne Schlüssel). So wird nicht geprobt.');
-const versand = await ruf('/api/mail/versand', { mitSchluessel: true });
+const versand = await ruf('/api/mail/versand', { mitSchluessel: true }).catch(fehler => abbruch(fehler.message));
 if (versand.status === 401) abbruch('Der Schlüssel passt nicht zum Testdienst.');
-if (versand.daten?.ok !== true || versand.daten.erlaubt !== false) {
+// Nur eine glatte Antwort (200) des Dienstes selbst zaehlt als sein "nein".
+if (!verschicktNie(versand)) {
   abbruch('Dieser Dienst darf Mails verschicken. Die Generalprobe läuft nur gegen einen Dienst, der nie verschickt.');
 }
 
@@ -473,7 +481,7 @@ try {
     const rest = await stand();
     const uebrig = [...(rest.parties || []), ...(rest.takeaway || []), ...(rest.anfragen || [])]
       .filter(eintrag => String(eintrag.name || '').startsWith(MARKE)).length;
-    melde(uebrig === 0, `Alle Probe-Einträge entfernt (${entfernt}), nichts bleibt im Testdienst zurück`);
+    melde(uebrig === 0, `Alle Probe-Einträge entfernt (${entfernt}): keine Reservierung, Bestellung oder Anfrage der Probe steht mehr im Testdienst`);
     // Auch was der Lauf am Tag selbst gestellt hat: die Probetage waren
     // vorher weder voll gemeldet noch gesperrt, also muessen sie es wieder sein.
     const nochVoll = [...angelegt.voll].filter(tag => (rest.annahme?.voll || []).includes(tag));
@@ -484,6 +492,9 @@ try {
   } catch (fehler) {
     melde(false, `Aufräumen fehlgeschlagen: ${fehler.message}`);
   }
+  // Was die Probe nicht zuruecknimmt - damit "aufgeraeumt" nicht mehr
+  // verspricht, als stimmt.
+  console.log('  · Es bleiben die Zähler des Testdienstes: Monatszahlen, die Stundenbremse und die laufenden Nummern haben die Probe mitgezählt.');
 }
 
 if (fehlerBeimLauf) {

@@ -44,6 +44,21 @@ export const TABELLEN = {
 const ERST_SEIT_VERSION_2 = ['terminstopp', 'gastprofile'];
 
 /**
+ * Einstellungen, die der Dienst als Liste liest - und solche, die er als
+ * Objekt liest. Er schreibt sie selbst nie anders; steht in einer Datei
+ * trotzdem etwas anderes (ein Objekt statt der Warteliste, ein leerer Wert
+ * statt der Abende), scheitert jeder Ablauf, der sie liest. Welche das sind,
+ * steht im Dienst an den Vorgaben (`#lies('name', [])`, `#lies('name', {...})`;
+ * dazu die zwei Stundenfenster der Mailpruefung) - check-generalprobe.mjs
+ * vergleicht beide Listen damit, damit hier keine neue Einstellung fehlt.
+ */
+export const EINSTELLUNG_LISTEN = [
+  'anfragen', 'blocked', 'eigeneKennungen', 'eventWarteliste', 'geschlosseneTage', 'mailversandFenster',
+  'mailversandVersuche', 'pushHaus', 'reservierungVoll', 'takeawayKarte', 'warteliste', 'wirtEvents', 'zeitSperren'
+];
+export const EINSTELLUNG_OBJEKTE = ['anfrageFenster', 'fenster', 'quellSeiten', 'taFenster', 'taNummern', 'termine'];
+
+/**
  * Welche Tabellen traegt eine Datei dieser Version? Unbekannte Version: null.
  * Diese eine Stelle entscheidet, was beim Einspielen ersetzt wird.
  */
@@ -77,10 +92,12 @@ export function ausBase64(text) {
  * erwartet, auch eines? `null`, eine Zahl oder eine Liste sind gueltiges JSON,
  * aber keine Reservierung.
  */
+const istObjekt = wert => wert !== null && typeof wert === 'object' && !Array.isArray(wert);
+
 function istJson(text, alsObjekt) {
   try {
     const wert = JSON.parse(text);
-    return !alsObjekt || (wert !== null && typeof wert === 'object' && !Array.isArray(wert));
+    return !alsObjekt || istObjekt(wert);
   } catch { return false; }
 }
 
@@ -97,6 +114,11 @@ function istJson(text, alsObjekt) {
  * von Hand bearbeitete Datei genuegt - haette nach dem Einspielen jeden Aufruf
  * gesprengt, der die Tabelle liest. Und das Einspielen war zu dem Zeitpunkt
  * schon festgeschrieben, der alte Bestand also weg (Gegenpruefung).
+ *
+ * Und dass eine Einstellung, die der Dienst als Liste oder als Objekt liest,
+ * auch eine ist (zweite Runde der Gegenpruefung). Was darueber hinausgeht -
+ * ob der Dienst mit dem Inhalt arbeiten kann -, prueft er beim Einspielen
+ * selbst, indem er den neuen Bestand probeliest (wiederherstellen).
  */
 export function pruefeSicherung(roh) {
   if (!roh || typeof roh !== 'object') return { ok: false, grund: 'kein_objekt' };
@@ -120,6 +142,15 @@ export function pruefeSicherung(roh) {
         // `daten` ist immer ein Objekt, `wert` (Einstellungen) irgendein JSON.
         if ((spalte === 'daten' || spalte === 'wert') && !istJson(wert, spalte === 'daten')) {
           return { ok: false, grund: `${name}_${n}_${spalte}_json` };
+        }
+      }
+      if (name === 'einstellungen') {
+        const wert = JSON.parse(zeile.wert);
+        if (EINSTELLUNG_LISTEN.includes(zeile.schluessel) && !Array.isArray(wert)) {
+          return { ok: false, grund: `${name}_${n}_wert_liste` };
+        }
+        if (EINSTELLUNG_OBJEKTE.includes(zeile.schluessel) && !istObjekt(wert)) {
+          return { ok: false, grund: `${name}_${n}_wert_objekt` };
         }
       }
     }
