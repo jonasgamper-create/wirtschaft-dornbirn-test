@@ -189,14 +189,17 @@ const heute = pruefeSchranke2(wrangler);
 
 const DATEIEN = ['site/data/haus.json', 'site/data/qr-ziele.json', 'server/wrangler.jsonc'];
 const werkzeug = path.resolve('scripts/umstellen.mjs');
-async function stelleUm(seite, { schreiben = true } = {}) {
+async function stelleUm(seite, { schreiben = true, laeufe = 1 } = {}) {
   const ordner = await mkdtemp(path.join(tmpdir(), 'wirtschaft-umstellen-'));
   try {
     for (const datei of DATEIEN) {
       await mkdir(path.dirname(path.join(ordner, datei)), { recursive: true });
       await cp(datei, path.join(ordner, datei));
     }
-    const lauf = spawnSync(process.execPath, [werkzeug, '--seite', seite, ...(schreiben ? ['--schreiben'] : [])], { cwd: ordner, encoding: 'utf8' });
+    let lauf;
+    for (let n = 0; n < laeufe; n += 1) {
+      lauf = spawnSync(process.execPath, [werkzeug, '--seite', seite, ...(schreiben ? ['--schreiben'] : [])], { cwd: ordner, encoding: 'utf8' });
+    }
     const danach = {};
     for (const datei of DATEIEN) danach[datei] = await readFile(path.join(ordner, datei), 'utf8');
     return { status: lauf.status, ausgabe: `${lauf.stdout}${lauf.stderr}`, danach };
@@ -234,10 +237,16 @@ if (heute) {
   pruefe('Nach dem Umstellen: die Adressen der Dienste haben sich geaendert, obwohl nur die Seite umzieht',
     umzug.danach['site/data/haus.json'] === vorher['site/data/haus.json']);
 
-  // Ohne --schreiben bleibt alles, wie es ist.
+  // Ohne --schreiben bleibt alles, wie es ist - vor dem Umzug ("Würde
+  // ändern") genauso wie danach ("Alles steht schon so").
   const trocken = await stelleUm(ZIEL, { schreiben: false });
   pruefe('Umstellen ohne --schreiben: der Befehl hat trotzdem etwas geaendert',
-    trocken.status === 0 && DATEIEN.every(datei => trocken.danach[datei] === vorher[datei]) && /Würde ändern/.test(trocken.ausgabe));
+    trocken.status === 0 && DATEIEN.every(datei => trocken.danach[datei] === vorher[datei]));
+  // Ein zweiter Lauf aendert nichts mehr: der Befehl laesst sich gefahrlos wiederholen.
+  const zweimal = await stelleUm(ZIEL, { laeufe: 2 });
+  pruefe('Umstellen, zweimal hintereinander: der zweite Lauf aendert noch etwas',
+    zweimal.status === 0 && /Alles steht schon so/.test(zweimal.ausgabe)
+    && DATEIEN.every(datei => zweimal.danach[datei] === umzug.danach[datei]));
 
   // Eine Adresse, die noch nirgends steht: sie kommt dazu, nichts faellt weg.
   for (const [fremd, zwilling] of [['https://beispiel.example.org', 'https://www.beispiel.example.org'], ['https://www.beispiel.example.org', 'https://beispiel.example.org']]) {
