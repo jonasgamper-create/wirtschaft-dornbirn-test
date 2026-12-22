@@ -62,7 +62,7 @@ import {
   statistik, VORAUS_TAGE
 } from './takeaway.mjs';
 import { fortgeschrieben, montagDanach, naechsteWoche, normalisiereMenueplan, takeawayAusPlan } from './menueplan.mjs';
-import { TABELLEN, pruefeSicherung, tabellenFuer, zeileNachAussen, zeileNachInnen, SICHERUNG_VERSION } from './sicherung.mjs';
+import { TABELLEN, pruefeSicherung, pruefsummeVon, tabellenFuer, zeileNachAussen, zeileNachInnen, SICHERUNG_VERSION } from './sicherung.mjs';
 import {
   BREVO_API, HAUS_ABSENDER, PRUEFUNG_GILT_MS, PRUEFUNGEN_JE_STUNDE, VERSUCHE_JE_STUNDE, absenderFuer,
   gueltigeEinrichtung, liesAdresse, liesSchluessel, pruefeVersand, pruefungGilt, schluesselEnde
@@ -105,7 +105,7 @@ const ONLINE_PRO_STUNDE = 200;
  * Auch der Schluessel eines Gastprofils bleibt drinnen: eine interne Kennung,
  * die bis 22.12.2026 in der Antwort auf eine Buchung mitging (Gegenpruefung).
  */
-const ohneGeheimnis = ({ token, gastSchluessel, ...rest }) => rest;
+const ohneGeheimnis = ({ token, gastSchluessel, gast, ...rest }) => rest;
 
 /** Zeitstempel in der Form, die der Kalender verlangt. */
 const jetztFuerKalender = () =>
@@ -791,14 +791,21 @@ export class Haus extends DurableObject {
   }
 
   #sichere(party) {
+    // Das Gastprofil ist nie Teil der Reservierung. Es haengt am
+    // gastSchluessel und wird beim Lesen dazugeholt (#stand, als `gast`). Die
+    // Seite im Haus bekommt es so mit dem Stand geliefert - schickt sie einen
+    // Eintrag zurueck (/api/reservierung/intern), stuende sonst eine Kopie
+    // fest in der Reservierung: Besuche und Unvertraeglichkeiten, auch nach
+    // einem Widerruf und im offenen Betrieb (dritte Gegenpruefung, 22.12.2026).
+    const { gast, ...ohneProfil } = party || {};
     // Den gemerkten Kalender-Veranstalter nie verlieren (#merkeOrganisator):
     // wer eine aeltere Fassung des Eintrags speichert, kennt ihn noch nicht.
-    let daten = party;
+    let daten = ohneProfil;
     if (party && !party.organisator) {
       const zeile = this.ctx.storage.sql.exec('SELECT daten FROM reservierungen WHERE id = ?', party.id).toArray()[0];
       try {
         const alt = zeile ? JSON.parse(zeile.daten) : null;
-        if (alt?.organisator) daten = { ...party, organisator: alt.organisator };
+        if (alt?.organisator) daten = { ...ohneProfil, organisator: alt.organisator };
       } catch { /* kaputte Zeile: dann eben ohne */ }
     }
     this.ctx.storage.sql.exec(
@@ -928,13 +935,18 @@ export class Haus extends DurableObject {
     // Im offenen Betrieb (OFFEN=ja: Bedienung ohne Schluessel) geht das Profil
     // an niemanden. Der Stand ist dann ohne jeden Nachweis abrufbar, und eine
     // Unvertraeglichkeit ist ein Gesundheitsdatum (Gegenpruefung, 22.12.2026).
+    //
+    // Ein `gast`, das schon in der Zeile steht, geht nie hinaus: gespeichert
+    // wird es nicht mehr (#sichere), aber eine eingespielte Datei oder eine
+    // Zeile von frueher kann es tragen - und es ueberlebte bis 22.12.2026
+    // beide Filter hier (dritte Gegenpruefung).
     const offenerBetrieb = String(this.env?.OFFEN || '').toLowerCase() === 'ja';
     const fuerRolle = party => {
       if (rolle === 'schirm') {
-        const { kontakt, gastSchluessel, ...rest } = party;
+        const { kontakt, gastSchluessel, gast, ...rest } = party;
         return rest;
       }
-      const { gastSchluessel, ...rest } = party;
+      const { gastSchluessel, gast, ...rest } = party;
       const profil = gastSchluessel ? fuerDenWirt(this.#gastLies(gastSchluessel)) : null;
       return profil && !offenerBetrieb ? { ...rest, gast: profil } : rest;
     };
@@ -1000,16 +1012,29 @@ export class Haus extends DurableObject {
     };
   }
 
-  #meldeAenderung() {
+  /**
+   * Eine Aenderung melden, in zwei Schritten: den Stand hochzaehlen und fuer
+   * Wirt und Bildschirm bauen - das kann scheitern -, dann verschicken - das
+   * nicht. Getrennt, damit das Einspielen einer Sicherung den ersten Schritt
+   * noch in seiner Transaktion gehen kann (wiederherstellen).
+   */
+  #bauePakete() {
     const version = (Number(this.#lies('version', 0)) || 0) + 1;
     this.#schreib('version', version);
-    const pakete = {
+    return {
       haus: JSON.stringify({ art: 'aenderung', stand: this.#stand('haus') }),
       schirm: JSON.stringify({ art: 'aenderung', stand: this.#stand('schirm') })
     };
+  }
+
+  #verschicke(pakete) {
     for (const socket of this.ctx.getWebSockets()) {
       try { socket.send(pakete[this.#rolleVon(socket)]); } catch { /* gleich weg, kein Grund zum Abbruch */ }
     }
+  }
+
+  #meldeAenderung() {
+    this.#verschicke(this.#bauePakete());
   }
 
   // ---- Oeffentlich: eine Onlinebuchung -------------------------------------
@@ -2056,7 +2081,9 @@ export class Haus extends DurableObject {
       tabellen[name] = this.ctx.storage.sql.exec(`SELECT * FROM ${name}`).toArray()
         .map(row => zeileNachAussen(name, row));
     }
-    return { version: SICHERUNG_VERSION, erstellt: new Date().toISOString(), dienst: 'wirtschaft-dornbirn', tabellen };
+    const datei = { version: SICHERUNG_VERSION, erstellt: new Date().toISOString(), dienst: 'wirtschaft-dornbirn', tabellen };
+    // Die Pruefsumme steht vor den Tabellen, damit man sie in der Datei findet.
+    return { version: datei.version, erstellt: datei.erstellt, dienst: datei.dienst, pruefsumme: await pruefsummeVon(datei), tabellen };
   }
 
   /**
@@ -2066,12 +2093,23 @@ export class Haus extends DurableObject {
    * Ein Zusammenmischen von altem und neuem Bestand gibt es absichtlich
    * nicht; das ist die Art Bequemlichkeit, die Wochen spaeter niemand mehr
    * erklaeren kann.
+   *
+   * Eingespielt wird nur eine Datei, die noch so ist, wie der Dienst sie
+   * geliefert hat - das sagt ihre Pruefsumme (sicherung.mjs). Eine Datei ohne
+   * Pruefsumme (jede vor dem 22.12.2026 gezogene) oder eine bewusst
+   * bearbeitete geht nur mit `ohnePruefsumme: true`. Dann gelten allein die
+   * Formpruefung und das Probelesen unten - und die sehen nicht jeden Inhalt.
    */
-  async wiederherstellen(roh, { ersetzen = false } = {}) {
+  async wiederherstellen(roh, { ersetzen = false, ohnePruefsumme = false } = {}) {
     if (!ersetzen) return { ok: false, grund: 'ersetzen_fehlt' };
     const geprueft = pruefeSicherung(roh);
     if (!geprueft.ok) return geprueft;
+    if (!ohnePruefsumme) {
+      if (roh.pruefsumme === undefined || roh.pruefsumme === null || roh.pruefsumme === '') return { ok: false, grund: 'pruefsumme_fehlt' };
+      if (roh.pruefsumme !== await pruefsummeVon(roh)) return { ok: false, grund: 'pruefsumme_falsch' };
+    }
     let unlesbar = false;
+    let pakete = null;
     try {
       this.ctx.storage.transactionSync(() => {
         // Ersetzt wird genau, was die Datei traegt: eine aeltere Datei kennt
@@ -2102,13 +2140,23 @@ export class Haus extends DurableObject {
         // Sicherung lesen konnte, kann er auch danach lesen.
         //
         // Nicht gelesen wird, was nur in einzelnen Ablaeufen vorkommt (das
-        // Programm der Abende, die angemeldeten Geraete des Hauses). Dort
-        // faengt die Formpruefung das Groebste ab.
+        // Programm der Abende, die angemeldeten Geraete des Hauses, die Karte
+        // beim Bestellen). Das Probelesen ist deshalb ein Fangnetz, keine
+        // vollstaendige Pruefung - die leistet die Pruefsumme oben: was der
+        // Dienst unveraendert zurueckbekommt, hat er schon einmal gelesen.
+        //
+        // Der Stand fuer Wirt und Bildschirm entsteht dabei in #bauePakete():
+        // das ist die Meldung an die offenen Geraete, bis aufs Verschicken.
+        // Bis 22.12.2026 lief sie erst NACH dem Festschreiben - scheiterte sie
+        // dort (ein Zaehlerstand, der keine Zahl ist), stand der neue Bestand
+        // fest, und der Aufruf meldete trotzdem einen Fehler (dritte
+        // Gegenpruefung). Verschickt wird erst, wenn alles feststeht. Was die
+        // Kueche bekommt, liest der Stand des Hauses schon mit; ob ein Tag zu
+        // ist, kann an keinem Inhalt scheitern - beides stand hier bis dahin
+        // eigens und pruefte nichts.
         try {
-          for (const rolle of ['haus', 'schirm', 'kueche']) this.#stand(rolle);
-          const heute = jetztImHaus().datum;
-          this.#tagIstZu(heute);
-          this.#onlineGesperrt(heute, '12:00');
+          this.#onlineGesperrt(jetztImHaus().datum, '12:00');
+          pakete = this.#bauePakete();
         } catch (fehler) {
           unlesbar = true;
           throw fehler;
@@ -2123,8 +2171,11 @@ export class Haus extends DurableObject {
     // die Loeschfristen liefen erst wieder an, wenn zufaellig jemand buchte.
     // Gestellt wird er erst hier: nur wenn wirklich etwas eingespielt ist.
     await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
-    this.#meldeAenderung();
-    return { ok: true, eingespielt: geprueft.zaehler, erstellt: roh.erstellt || null };
+    this.#verschicke(pakete);
+    return {
+      ok: true, eingespielt: geprueft.zaehler, erstellt: roh.erstellt || null,
+      pruefsumme: ohnePruefsumme ? 'nicht geprueft' : 'stimmt'
+    };
   }
 
   async menueplan() {
@@ -3981,7 +4032,10 @@ export default {
       if (url.pathname === '/api/sicherung' && request.method === 'POST') {
         if (!echterSchluessel()) return json({ ok: false, grund: 'token' }, 401, kopf);
         const roh = await request.json().catch(() => null);
-        const ergebnis = await haus.wiederherstellen(roh, { ersetzen: url.searchParams.get('ersetzen') === '1' });
+        const ergebnis = await haus.wiederherstellen(roh, {
+          ersetzen: url.searchParams.get('ersetzen') === '1',
+          ohnePruefsumme: url.searchParams.get('ohne-pruefsumme') === '1'
+        });
         return json(ergebnis, ergebnis.ok ? 200 : 400, kopf);
       }
 

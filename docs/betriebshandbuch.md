@@ -236,7 +236,7 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 Der Import leert jede Tabelle und befüllt sie neu, in einer Transaktion;
 ohne `ersetzen=1` passiert nichts. Beide Wege verlangen den Hausschlüssel,
 auch wenn `OFFEN` gilt (seit 22.12.2026). Vor dem Ersetzen prüft der Dienst
-die ganze Datei in zwei Schritten, und in beiden bleibt der Bestand bei einer
+die ganze Datei in drei Schritten, und in jedem bleibt der Bestand bei einer
 Ablehnung, wie er war:
 
 1. **Die Form.** Fehlt eine Tabelle oder Spalte, ist eine Zeile nicht als
@@ -244,16 +244,38 @@ Ablehnung, wie er war:
    Dienst als Liste oder als Objekt liest, etwas anderes (Grund endet auf
    `_wert_liste` oder `_wert_objekt`, die Zahl davor ist die Zeile in
    `einstellungen`), lehnt er die Datei ab, bevor er etwas anfasst.
-2. **Das Probelesen.** Noch in der Transaktion baut der Dienst aus dem neuen
-   Bestand, was Wirt-Ansicht, Bildschirm und Küche sehen, und liest die
-   Sperren, die jede Buchung zuerst liest. Scheitert das (Grund
-   `bestand_unlesbar`), rollt er alles zurück. Das fängt Inhalte, die der
-   Form nach stimmen und mit denen er trotzdem nicht arbeiten kann – etwa
-   ein Menüplan ohne Inhalt. Nicht probegelesen werden das Programm der
-   Abende und die angemeldeten Geräte des Hauses.
+2. **Die Prüfsumme** (seit 22.12.2026). Jede Sicherung trägt im Feld
+   `pruefsumme` einen Fingerabdruck ihres Inhalts (SHA-256 über die Version
+   und jede Zeile jeder Tabelle). Beim Einspielen rechnet der Dienst nach.
+   Stimmt die Summe nicht, ist die Datei nicht mehr die, die er geschrieben
+   hat – ein Editor hat die Umlaute anders gespeichert, jemand hat eine Zeile
+   geändert, eine fehlt. Grund `pruefsumme_falsch`. Fehlt das Feld, lautet
+   der Grund `pruefsumme_fehlt`. Die Summe hängt nur am Inhalt, nicht an der
+   Schreibweise: Einrückung und Reihenfolge der Schlüssel dürfen sich ändern.
+3. **Das Probelesen.** Noch in der Transaktion baut der Dienst aus dem neuen
+   Bestand, was Wirt-Ansicht und Bildschirm sehen – samt der Meldung, die
+   danach an die offenen Geräte geht –, und liest die gesperrten Zeiten.
+   Scheitert das (Grund `bestand_unlesbar`), rollt er alles zurück. Das
+   fängt Inhalte, die der Form nach stimmen und mit denen er trotzdem nicht
+   arbeiten kann – etwa ein Menüplan ohne Inhalt. Es ist ein Fangnetz, keine
+   vollständige Prüfung: Nicht probegelesen werden das Programm der Abende,
+   die angemeldeten Geräte des Hauses und die Karte beim Bestellen.
 
-Eine Datei, die der Dienst selbst geschrieben hat, besteht beides immer. Die
-Ablehnung trifft nur von Hand bearbeitete oder beschädigte Dateien.
+Warum die Prüfsumme: Form und Probelesen sehen nicht jeden Inhalt. Eine von
+Hand veränderte Datei kann beides bestehen und den Dienst später an einer
+Stelle stören, die beim Einspielen niemand gelesen hat. Die Gegenprüfung der
+Generalprobe fand in drei Runden jedes Mal eine tiefere solche Stelle. Was
+der Dienst unverändert zurückbekommt, hat er dagegen schon einmal gelesen.
+
+**Eine Datei ohne Prüfsumme** – jede, die vor dem 22.12.2026 gezogen wurde –
+oder eine bewusst bearbeitete spielt der Dienst nur auf ausdrücklichen Wunsch
+ein: `…/api/sicherung?ersetzen=1&ohne-pruefsumme=1`. Dann gelten allein
+Schritt 1 und 3. Das ist der Ausnahmeweg für ein altes Backup im Notfall;
+besser ist, vorher eine frische Sicherung zu ziehen. Die Antwort sagt, was
+galt: `"pruefsumme": "stimmt"` oder `"pruefsumme": "nicht geprueft"`.
+
+Eine Datei, die der Dienst selbst geschrieben hat und die unverändert
+zurückkommt, besteht alle drei Schritte.
 Nach dem Einspielen stellt er den Wecker für das tägliche
 Aufräumen neu – der gehört zum Dienst, nicht zur Datei. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
