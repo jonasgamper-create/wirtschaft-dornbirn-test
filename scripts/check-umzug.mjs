@@ -100,16 +100,26 @@ zeile(!falsch.length, falsch.length
   : `alle ${mitAbend.length} leiten dauerhaft (301) auf /events#abend=<ihr Abend> – jede auf genau ihren`);
 try {
   const dienst = String((istTestadresse ? haus.probe : haus.api) || '').replace(/\/+$/, '');
-  const programm = await (await fetch(`${dienst}/api/termine`)).json();
+  const antwort = await fetch(`${dienst}/api/termine`);
+  const programm = await antwort.json();
+  // Nur ein Programm ist ein Programm: eine Fehlermeldung ohne Liste liess
+  // bis 22.12.2026 alle 34 Adressen als "nicht mehr im Programm" dastehen.
+  if (!antwort.ok || programm?.ok !== true || !Array.isArray(programm.termine)) {
+    throw new Error(`Antwort ${antwort.status} ohne Programm`);
+  }
   // Kennung → Tag des Abends; ein zweiter Ticketweg gehoert zum selben Abend.
-  const tagVon = new Map((programm.termine || []).flatMap(t => [[t.id, t.date], ...(t.varianten || []).map(v => [v.id, t.date])]));
+  const tagVon = new Map(programm.termine.flatMap(t => [[t.id, t.date], ...(t.varianten || []).map(v => [v.id, t.date])]));
   const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+  // Gezaehlt wird nur, was richtig weiterleitet: eine Adresse, die woanders
+  // landet, springt zu keiner Kachel - sie steht oben als Fehler.
+  const richtige = mitAbend.filter(a => a.richtig);
   // Nur ein KOMMENDER Abend hat eine Kachel, zu der die Seite springt
   // (events.js). Ein Abend der letzten Woche steht unten unter "schon
   // gelaufen"; dorthin springt sie nicht, sie zeigt das Programm von oben.
-  const kommend = mitAbend.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) >= heute);
-  const geradeVorbei = mitAbend.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) < heute);
-  const nichtMehr = mitAbend.filter(a => !tagVon.has(a.abend));
+  const kommend = richtige.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) >= heute);
+  const geradeVorbei = richtige.filter(a => tagVon.has(a.abend) && tagVon.get(a.abend) < heute);
+  const nichtMehr = richtige.filter(a => !tagVon.has(a.abend));
+  if (falsch.length) console.log(`  · Die folgenden Zahlen gelten für die ${richtige.length} richtig weitergeleiteten Adressen.`);
   console.log(`  · ${kommend.length} davon sind kommende Abende: die Seite springt zu ihrer Kachel`);
   if (geradeVorbei.length) console.log(`  · ${geradeVorbei.length} sind gerade vorbei (stehen unter „schon gelaufen“, die Seite zeigt das Programm von oben): ${geradeVorbei.map(a => a.abend).join(', ')}`);
   if (nichtMehr.length) console.log(`  · ${nichtMehr.length} stehen nicht mehr im Programm (länger vorbei oder umbenannt, die Seite zeigt das Programm von oben): ${nichtMehr.map(a => a.abend).join(', ')}`);

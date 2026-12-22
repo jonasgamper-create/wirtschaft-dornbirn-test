@@ -52,8 +52,14 @@ const { kennungen: aufSeiten, neuGelesen } = await entdecke({}, {
   hol: async (url, opts) => {
     const istQuelle = QUELLSEITEN.includes(url);
     let antwort;
+    let inhalt;
     try {
       antwort = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+      // Der Inhalt gehoert dazu: eine Seite, die nach der ersten Zeile haengen
+      // bleibt, ist nicht gelesen. entdecke() machte daraus bis 22.12.2026
+      // still eine leere Seite - die Quelle galt als erreichbar, ihre
+      // Ticketlinks fehlten, und nichts davon stand da (Gegenpruefung).
+      inhalt = await antwort.text();
     } catch (fehlerNetz) {
       if (!istQuelle) unlesbar.push(`${url} (${fehlerNetz.name})`);
       throw fehlerNetz;
@@ -65,7 +71,8 @@ const { kennungen: aufSeiten, neuGelesen } = await entdecke({}, {
     }
     if (istQuelle && antwort.ok) quellenErreichbar.add(url);
     if (!istQuelle && !antwort.ok) unlesbar.push(`${url} (${antwort.status})`);
-    return antwort;
+    // entdecke() braucht nur das: ob die Seite kam, und was darin steht.
+    return { ok: antwort.ok, text: async () => inhalt };
   }
 });
 for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), umgeleitet.has(quelle)

@@ -13,6 +13,11 @@
 //
 // Danach: npm run ci, Pull Request, Dienst neu ausrollen (beide Umgebungen),
 // npm run check:umzug gegen die neue Seite.
+//
+// --seite setzt die Adresse der Gaesteseite (Links in Mails, QR-Ziele) und
+// nimmt sie in die erlaubten Herkuenfte beider Dienste auf. Was dort schon
+// steht, bleibt stehen. check-testseite.mjs laesst genau diesen Aufruf auf
+// einer Kopie laufen und prueft das Ergebnis.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const arg = name => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -58,9 +63,22 @@ await datei('server/wrangler.jsonc', text => {
   let t = text;
   if (seite) {
     const www = seite.replace('https://', 'https://www.');
-    const herkunft = [...new Set([seite, seite.startsWith('https://www.') ? seite.replace('www.', '') : www,
-      'http://localhost:4321', 'http://localhost:4322', 'http://localhost:4323'])].join(',');
-    t = t.replace(/"ALLOWED_ORIGINS": "[^"]*"/g, `"ALLOWED_ORIGINS": "${herkunft}"`);
+    const neu = [seite, seite.startsWith('https://www.') ? seite.replace('www.', '') : www];
+    // Die neue Adresse kommt DAZU - was heute erlaubt ist, bleibt erlaubt.
+    // Bis 22.12.2026 ersetzte dieser Schritt beide Listen durch die neue
+    // Adresse allein. Am Umzugstag haette das zweierlei abgeschnitten: die
+    // Wirt-Ansicht unter der Adresse, die das Haus heute benutzt (und die
+    // gedruckten QR-Codes, die dorthin zeigen), und die Testseite vom
+    // Testdienst. `npm run ci` waere danach rot gewesen (check:testseite) -
+    // gefunden beim Trockenlauf der Generalprobe. Eine alte Adresse wieder
+    // herauszunehmen ist ein eigener, bewusster Schritt von Hand, wenn kein
+    // Geraet und keine gedruckte Karte sie mehr braucht
+    // (docs/uebergabe-wirtschaft.md, Etappe 7).
+    t = t.replace(/"ALLOWED_ORIGINS": "([^"]*)"/g, (ganz, bisher) => {
+      const liste = bisher.split(',').map(eintrag => eintrag.trim()).filter(Boolean);
+      const fehlt = neu.filter(adresse => !liste.includes(adresse));
+      return fehlt.length ? `"ALLOWED_ORIGINS": "${[...fehlt, ...liste].join(',')}"` : ganz;
+    });
     t = t.replace(/"GAESTE_SEITE": "[^"]*"/g, `"GAESTE_SEITE": "${seite}"`);
   }
   let n = 0;

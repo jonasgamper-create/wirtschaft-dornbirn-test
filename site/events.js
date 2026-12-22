@@ -212,31 +212,50 @@
    * leere Seite. Der Browser des Gastes fragt nie beim Ticketdienst an;
    * auch die Bilder liegen bei uns.
    */
+  /**
+   * Ein Abruf mit Frist. Haengt er, statt zu scheitern, wartete die Seite
+   * sonst ohne Ende - nach sechs Sekunden gilt er als gescheitert, und was
+   * dahinter als Ersatz steht, springt ein. Mit eigenem Abbruch statt
+   * AbortSignal.timeout: das fehlt aelteren Telefonen (vor iOS 16), und dort
+   * gab es die Frist dann gar nicht.
+   */
+  function holeMitFrist(adresse) {
+    const frist = new AbortController();
+    setTimeout(() => frist.abort(), 6000);
+    return fetch(adresse, { cache: 'no-store', signal: frist.signal }).then(antwort => antwort.json());
+  }
+
+  /**
+   * Sieht der Eintrag aus wie ein Abend? Kennung, Titel, ein Tag im Kalender -
+   * und Listen dort, wo die Seite Listen erwartet. Ein Eintrag mit
+   * `varianten: {}` oder einem Datum, das keines ist, brachte bis 22.12.2026
+   * die ganze Seite auf "konnten nicht geladen werden" (Gegenpruefung).
+   */
+  const listeOderNichts = wert => wert === undefined || wert === null || Array.isArray(wert);
+  const istAbend = termin => Boolean(termin) && typeof termin === 'object'
+    && typeof termin.id === 'string' && termin.id !== ''
+    && typeof termin.title === 'string' && termin.title.trim() !== ''
+    && typeof termin.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(termin.date)
+    && !Number.isNaN(Date.parse(`${termin.date}T12:00:00`))
+    && listeOderNichts(termin.preise) && listeOderNichts(termin.varianten);
+
   async function holeTermine() {
     // Beide Wege werden zugleich angestossen: die hinterlegte Liste und der
     // Dienst (seine Adresse steht in data/haus.json). Nacheinander waren es
     // drei Abrufe in Folge, am Telefon mit langsamem Netz standen die
     // Kacheln erst nach rund 5,4 s da (Messung 22.12.).
-    const ausDatei = fetch('data/termine.json', { cache: 'no-store' })
-      .then(a => a.json()).then(d => d?.termine || []).catch(() => []);
-    const ausDienst = fetch('data/haus.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(a => a.json())
+    const ausDatei = holeMitFrist('data/termine.json')
+      .then(d => (Array.isArray(d?.termine) ? d.termine.filter(istAbend) : [])).catch(() => []);
+    const ausDienst = holeMitFrist('data/haus.json?t=' + Date.now())
       .then(haus => {
         // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
         const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
         if (!/^https?:\/\//.test(basis)) return null;
-        // Haengt der Dienst, statt abzulehnen, wartete die Seite bisher ohne
-        // Ende auf ihn. Nach sechs Sekunden gilt der hinterlegte Stand. Mit
-        // eigenem Abbruch statt AbortSignal.timeout: das fehlt aelteren
-        // Telefonen (vor iOS 16), und dort gab es die Frist dann gar nicht.
-        const frist = new AbortController();
-        setTimeout(() => frist.abort(), 6000);
-        return fetch(`${basis}/api/termine`, { cache: 'no-store', signal: frist.signal }).then(a => a.json());
+        return holeMitFrist(`${basis}/api/termine`);
       })
       // Nur was wie ein Abend aussieht: eine Antwort ohne Liste oder mit
       // kaputten Eintraegen soll die hinterlegte Liste nicht verdraengen.
-      .then(antwort => (antwort?.ok && Array.isArray(antwort.termine)
-        ? antwort.termine.filter(termin => termin?.id && termin?.date) : []))
+      .then(antwort => (antwort?.ok && Array.isArray(antwort.termine) ? antwort.termine.filter(istAbend) : []))
       .catch(() => []);
     const hinterlegt = await ausDatei;
 
@@ -271,7 +290,18 @@
     };
 
     const liste = await ausDienst;
-    return liste.length ? liste.map(ergaenze) : hinterlegt;
+    if (!liste.length) return hinterlegt;
+    // Die Probe aufs Exempel: laesst sich aus jedem Abend des Dienstes eine
+    // Kachel bauen? Was die Formpruefung oben nicht sieht - eine Preiszeile,
+    // die keine ist -, faellt hier auf. Dann gilt der hinterlegte Stand statt
+    // "konnten nicht geladen werden".
+    try {
+      const frisch = liste.map(ergaenze);
+      frisch.forEach((termin, index) => kachel(termin, index));
+      return frisch;
+    } catch {
+      return hinterlegt;
+    }
   }
 
   /** Kennung beim Ticketdienst aus einem Ticketweg: .../events/<kennung>. */
@@ -563,7 +593,7 @@
   }
 
   Promise.all([
-    fetch('data/event-medien.json', { cache: 'no-store' }).then(antwort => antwort.json()).catch(() => ({ bilder: [], videos: [] })),
+    holeMitFrist('data/event-medien.json').catch(() => ({ bilder: [], videos: [] })),
     holeTermine()
   ])
     .then(([medien, termine]) => {

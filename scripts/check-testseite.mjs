@@ -12,8 +12,15 @@
 //
 // Diese Pruefung haelt beide fest - und prueft den Namensabgleich, indem sie
 // ihn wirklich laufen laesst: an den echten Namen darf er nicht anschlagen.
+//
+// Seit 22.12.2026 laeuft hier auch der Umstell-Befehl des Umzugstags
+// (scripts/umstellen.mjs) auf einer Kopie: danach muessen beide Schranken
+// noch stehen, und keine Adresse, die heute erlaubt ist, darf fehlen.
 
-import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import vm from 'node:vm';
 
 const probe = await readFile('site/probe.js', 'utf8');
@@ -151,20 +158,97 @@ for (const [datei, statusId, formId] of [
 
 // ---- Schranke 2: der echte Dienst weist Testadressen ab ---------------------
 
-const listen = [...wrangler.matchAll(/"ALLOWED_ORIGINS": "([^"]*)"/g)].map(m => m[1]);
-pruefe(`ALLOWED_ORIGINS steht nicht genau zweimal (gefunden: ${listen.length})`, listen.length === 2);
-if (listen.length === 2) {
+const herkuenfte = text => [...text.matchAll(/"ALLOWED_ORIGINS": "([^"]*)"/g)].map(m => m[1].split(',').map(eintrag => eintrag.trim()).filter(Boolean));
+/** Schranke 2 an einer wrangler.jsonc - der heutigen und der nach dem Umstellen. */
+function pruefeSchranke2(text, wann = '') {
+  const listen = herkuenfte(text);
+  pruefe(`${wann}ALLOWED_ORIGINS steht nicht genau zweimal (gefunden: ${listen.length})`, listen.length === 2);
+  if (listen.length !== 2) return null;
   const [echt, probeListe] = listen;
   const testnamen = /\/\/(test|probe|staging)[-.]/;
-  for (const herkunft of echt.split(',')) {
-    pruefe(`Der ECHTE Dienst erlaubt eine Testadresse: ${herkunft}`, !testnamen.test(herkunft));
+  for (const herkunft of echt) {
+    pruefe(`${wann}Der ECHTE Dienst erlaubt eine Testadresse: ${herkunft}`, !testnamen.test(herkunft));
   }
-  pruefe('Der ECHTE Dienst erlaubt neu.wirtschaft-dornbirn.at nicht - das ist die echte neue Seite',
+  pruefe(`${wann}Der ECHTE Dienst erlaubt neu.wirtschaft-dornbirn.at nicht - das ist die echte neue Seite`,
     echt.includes('https://neu.wirtschaft-dornbirn.at'));
-  pruefe('Der Probe-Dienst erlaubt neu.wirtschaft-dornbirn.at - das gehoert zum echten Dienst',
+  pruefe(`${wann}Der Probe-Dienst erlaubt neu.wirtschaft-dornbirn.at - das gehoert zum echten Dienst`,
     !probeListe.includes('https://neu.wirtschaft-dornbirn.at'));
-  pruefe('Der Probe-Dienst erlaubt die kostenlose Testadresse nicht',
+  pruefe(`${wann}Der Probe-Dienst erlaubt die kostenlose Testadresse nicht`,
     probeListe.includes('https://probe-wirtschaft-dornbirn.pages.dev'));
+  return listen;
+}
+const heute = pruefeSchranke2(wrangler);
+
+// ---- Der Umstell-Befehl des Umzugstags laesst beides stehen -------------------
+//
+// Genau der Aufruf aus docs/uebergabe-wirtschaft.md (Etappe 6, Teil C), auf
+// einer Kopie der drei Dateien, die er anfasst. Bis 22.12.2026 ersetzte er
+// beide Listen durch die neue Adresse allein: die Wirt-Ansicht unter der
+// heutigen Adresse und die Testseite waeren vom Dienst abgeschnitten gewesen,
+// und diese Pruefung danach rot.
+
+const DATEIEN = ['site/data/haus.json', 'site/data/qr-ziele.json', 'server/wrangler.jsonc'];
+const werkzeug = path.resolve('scripts/umstellen.mjs');
+async function stelleUm(seite, { schreiben = true } = {}) {
+  const ordner = await mkdtemp(path.join(tmpdir(), 'wirtschaft-umstellen-'));
+  try {
+    for (const datei of DATEIEN) {
+      await mkdir(path.dirname(path.join(ordner, datei)), { recursive: true });
+      await cp(datei, path.join(ordner, datei));
+    }
+    const lauf = spawnSync(process.execPath, [werkzeug, '--seite', seite, ...(schreiben ? ['--schreiben'] : [])], { cwd: ordner, encoding: 'utf8' });
+    const danach = {};
+    for (const datei of DATEIEN) danach[datei] = await readFile(path.join(ordner, datei), 'utf8');
+    return { status: lauf.status, ausgabe: `${lauf.stdout}${lauf.stderr}`, danach };
+  } finally {
+    await rm(ordner, { recursive: true, force: true });
+  }
+}
+const vorher = {};
+for (const datei of DATEIEN) vorher[datei] = await readFile(datei, 'utf8');
+const gaesteSeiten = text => [...text.matchAll(/"GAESTE_SEITE": "([^"]*)"/g)].map(m => m[1]);
+
+if (heute) {
+  const ZIEL = 'https://wirtschaft-dornbirn.at';
+  const umzug = await stelleUm(ZIEL);
+  pruefe(`Umstellen auf ${ZIEL}: der Befehl bricht ab (${umzug.ausgabe.trim().slice(0, 120)})`, umzug.status === 0);
+  const nachher = pruefeSchranke2(umzug.danach['server/wrangler.jsonc'], 'Nach dem Umstellen: ');
+  if (nachher) {
+    for (const [nr, wo] of [[0, 'Der ECHTE Dienst'], [1, 'Der Probe-Dienst']]) {
+      const verloren = heute[nr].filter(herkunft => !nachher[nr].includes(herkunft));
+      pruefe(`Nach dem Umstellen: ${wo} erlaubt nicht mehr, was er heute erlaubt: ${verloren.join(', ')}`, verloren.length === 0);
+      pruefe(`Nach dem Umstellen: ${wo} erlaubt die neue Adresse nicht (mit und ohne www)`,
+        nachher[nr].includes(ZIEL) && nachher[nr].includes('https://www.wirtschaft-dornbirn.at'));
+    }
+    // Die Wirt-Ansicht, die das Haus heute benutzt, und die gedruckten QR-Codes
+    // liegen unter dieser Adresse - sie muss den echten Dienst weiter erreichen.
+    pruefe('Nach dem Umstellen: die heutige Adresse der Wirt-Ansicht erreicht den echten Dienst nicht mehr',
+      nachher[0].includes('https://wirtschaft-dornbirn.pages.dev'));
+  }
+  const seiten = gaesteSeiten(umzug.danach['server/wrangler.jsonc']);
+  pruefe(`Nach dem Umstellen: die Links in den Mails zeigen nicht auf die neue Adresse (${seiten.join(', ')})`,
+    seiten.length === 2 && seiten.every(seite => seite === ZIEL));
+  const qr = JSON.parse(umzug.danach['site/data/qr-ziele.json']);
+  pruefe(`Nach dem Umstellen: die QR-Ziele zeigen nicht auf die neue Adresse (${qr.events?.url}, ${qr.takeaway?.url})`,
+    qr.events?.url === `${ZIEL}/events` && qr.takeaway?.url === `${ZIEL}/takeaway`);
+  pruefe('Nach dem Umstellen: die Adressen der Dienste haben sich geaendert, obwohl nur die Seite umzieht',
+    umzug.danach['site/data/haus.json'] === vorher['site/data/haus.json']);
+
+  // Ohne --schreiben bleibt alles, wie es ist.
+  const trocken = await stelleUm(ZIEL, { schreiben: false });
+  pruefe('Umstellen ohne --schreiben: der Befehl hat trotzdem etwas geaendert',
+    trocken.status === 0 && DATEIEN.every(datei => trocken.danach[datei] === vorher[datei]) && /Würde ändern/.test(trocken.ausgabe));
+
+  // Eine Adresse, die noch nirgends steht: sie kommt dazu, nichts faellt weg.
+  for (const [fremd, zwilling] of [['https://beispiel.example.org', 'https://www.beispiel.example.org'], ['https://www.beispiel.example.org', 'https://beispiel.example.org']]) {
+    const lauf = await stelleUm(fremd);
+    const listen = herkuenfte(lauf.danach['server/wrangler.jsonc']);
+    pruefe(`Umstellen auf ${fremd}: die neue Adresse und ihr Zwilling stehen nicht in beiden Listen`,
+      lauf.status === 0 && listen.length === 2 && listen.every(liste => liste.includes(fremd) && liste.includes(zwilling)));
+    pruefe(`Umstellen auf ${fremd}: eine Adresse von heute fehlt danach`,
+      listen.length === 2 && listen.every((liste, nr) => heute[nr].every(herkunft => liste.includes(herkunft))
+        && liste.length === heute[nr].length + 2));
+  }
 }
 
 if (fehler.length) {
@@ -173,4 +257,4 @@ if (fehler.length) {
   process.exit(1);
 }
 console.log(`Testseiten-Prüfung OK: ${FAELLE.length} Adressen wirklich durch probe.js geschickt, `
-  + 'Dienstwahl ohne Produktionsrückfall und beide Anfrageformulare geprüft.');
+  + 'Dienstwahl ohne Produktionsrückfall, beide Anfrageformulare und der Umstell-Befehl des Umzugstags geprüft.');
