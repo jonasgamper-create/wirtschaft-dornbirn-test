@@ -9,10 +9,19 @@
 // Was hier feststeht (Generalprobe 22.12.2026 und ihre Gegenpruefung):
 //   - antwortet der Dienst sauber, gilt sein Stand, mit unseren Bildern
 //   - antwortet er gar nicht, falsch oder haengt er, gilt der hinterlegte
-//   - ein Eintrag, der kein Abend ist, verdraengt nichts und sprengt nichts
+//   - ein Eintrag, der kein Abend ist, verdraengt nichts und sprengt nichts -
+//     beim Dienst nicht und in der hinterlegten Liste nicht
 //   - laesst sich aus einem Abend des Dienstes keine Kachel bauen, gilt der
 //     hinterlegte Stand - nicht "konnten nicht geladen werden"
 //   - jeder Abruf hat eine Frist, auch der der hinterlegten Dateien
+//   - "es steht nichts an" sagt die Seite nur, wenn eine Quelle das gesagt
+//     hat; hat sie nichts erreicht, scheitert holeTermine() - und die Seite
+//     zeigt die Telefonnummer (dritte Gegenpruefung)
+//   - ein Weg ohne Adresse beim Ticketdienst bekommt keinen Knopf
+//
+// Was hier NICHT laeuft: der Abruf der Medienliste, das Einsetzen der
+// Kacheln in die Seite und der Fehlertext selbst - das braucht einen Browser
+// und ist am 22.12.2026 dort nachgesehen (docs/generalprobe-januar-2027.md).
 //
 // Alle Abende und Adressen hier sind erfunden.
 
@@ -116,6 +125,9 @@ const OHNE_DIENST = [
   [HAENGT, 'haengt, statt abzulehnen'],
   [KEIN_JSON, 'antwortet ohne JSON'],
   [{ ok: false, grund: 'fehler' }, 'meldet einen Fehler'],
+  [{ ok: 'false', termine: FRISCH.termine }, 'meldet ok als Text statt als Ja'],
+  [{ ok: 1, termine: FRISCH.termine }, 'meldet ok als Zahl'],
+  [{ termine: FRISCH.termine }, 'schickt eine Liste ohne ok'],
   [{ ok: true }, 'antwortet ohne Liste'],
   [{ ok: true, termine: {} }, 'schickt ein Objekt statt einer Liste'],
   [{ ok: true, termine: [] }, 'schickt eine leere Liste'],
@@ -139,6 +151,13 @@ const KEIN_ABEND = [
   [abend({ preise: {} }), 'Preise als Objekt statt als Liste'],
   [abend({ preise: 'ab 39' }), 'Preise als Text'],
   [abend({ date: '2027-13-45' }), 'ein Datum, das es nicht gibt'],
+  [abend({ date: '2027-02-31' }), 'der 31. Februar'],
+  [abend({ date: '2027-02-29' }), 'der 29. Februar in einem Jahr ohne Schalttag'],
+  [abend({ preise: [null] }), 'eine Preiszeile ohne Inhalt'],
+  [abend({ preise: ['ab 39'] }), 'eine Preiszeile als Text'],
+  [abend({ varianten: [null] }), 'ein zweiter Weg ohne Inhalt'],
+  [abend({ varianten: [{ id: 'abend-x-spaet', label: 'spaet', preise: [null] }] }), 'ein zweiter Weg mit einer Preiszeile ohne Inhalt'],
+  [abend({ varianten: [{ id: 'abend-x-spaet', label: 'spaet', preise: {} }] }), 'ein zweiter Weg mit Preisen als Objekt'],
   [abend({ date: '05.03.2027' }), 'ein Datum in anderer Schreibweise'],
   [abend({ date: 20270305 }), 'ein Datum als Zahl'],
   [abend({ date: '' }), 'ohne Datum'],
@@ -154,6 +173,12 @@ const KEIN_ABEND = [
   const { istAbend } = seite({});
   check('Ein vollstaendiger Abend ist ein Abend', istAbend(abend()) && istAbend(abend({ preise: [], varianten: [] }))
     && istAbend(abend({ preise: null, varianten: null })));
+  check('Den 29. Februar gibt es im Schaltjahr, Silvester und Neujahr auch',
+    istAbend(abend({ date: '2028-02-29' })) && istAbend(abend({ date: '2026-12-31' })) && istAbend(abend({ date: '2027-01-01' })));
+  check('Ein Abend mit zwei Wegen und Preisen auf beiden ist ein Abend', istAbend(abend({
+    preise: [{ name: 'dinner & comedy', preis: 59, frei: 3 }],
+    varianten: [{ id: 'abend-x-spaet', label: 'comedy only', ticketUrl: weg('abend-x-spaet'), preise: [{ name: 'stehplatz', preis: 19, frei: 0 }] }]
+  })));
   for (const [eintrag, was] of KEIN_ABEND) {
     check(`Kein Abend: ${was}`, istAbend(eintrag) === false);
     // Allein: der hinterlegte Stand gilt. Neben einem guten: nur der gute bleibt.
@@ -162,31 +187,101 @@ const KEIN_ABEND = [
     const daneben = await seite({ dienst: { ok: true, termine: [eintrag, FRISCH.termine[1]] }, datei: HINTERLEGT }).holeTermine();
     check(`Kein Abend (${was}), neben einem guten: der gute steht da, nichts bricht`, kennungen(daneben) === 'abend-c', kennungen(daneben));
   }
-  // Dieselbe Regel fuer die hinterlegte Liste selbst.
-  const gemischt = await seite({ dienst: undefined, datei: { termine: [abend({ varianten: {} }), ...HINTERLEGT.termine] } }).holeTermine();
-  check('Ein kaputter Eintrag in der hinterlegten Liste faellt heraus, die anderen bleiben', kennungen(gemischt) === HINTERLEGTE, kennungen(gemischt));
+  // Dieselbe Regel fuer die hinterlegte Liste selbst - ob der Dienst fehlt
+  // oder antwortet. Bis 22.12.2026 warf ein hinterlegter Abend mit
+  // `varianten: [null]` beim Zusammenfuehren, obwohl der Dienst gesund war,
+  // und einer mit `preise: [null]` erst beim Zeichnen (dritte Gegenpruefung).
+  for (const [eintrag, was] of KEIN_ABEND) {
+    const datei = { termine: [eintrag, ...HINTERLEGT.termine] };
+    let ohneDienst;
+    try { ohneDienst = await seite({ dienst: undefined, datei }).holeTermine(); } catch (fehlerInnen) { ohneDienst = [{ id: `geworfen: ${fehlerInnen.message}` }]; }
+    check(`Kein Abend (${was}) in der hinterlegten Liste, kein Dienst: er faellt heraus, die anderen bleiben`, kennungen(ohneDienst) === HINTERLEGTE, kennungen(ohneDienst));
+    let mitDienst;
+    try { mitDienst = await seite({ dienst: FRISCH, datei }).holeTermine(); } catch (fehlerInnen) { mitDienst = [{ id: `geworfen: ${fehlerInnen.message}` }]; }
+    check(`Kein Abend (${was}) in der hinterlegten Liste, Dienst gesund: sein Stand gilt, mit unseren Bildern`,
+      kennungen(mitDienst) === 'abend-a,abend-c' && mitDienst[0].bild === 'assets/events/abend-a.webp', kennungen(mitDienst));
+  }
 }
 
 // ---- 4. Der Form nach ein Abend - aber es laesst sich keine Kachel bauen ---------------
+//
+// Die Formpruefung sieht Listen und Zeilen, nicht jeden Wert darin. Was sie
+// durchlaesst und der Zeichner trotzdem nicht kann, faengt die Probe aufs
+// Exempel: jede Kachel wird einmal gebaut, bevor sie gilt.
+const spaet = (mehr = {}) => ({ id: 'abend-x-spaet', label: 'comedy only', ticketUrl: weg('abend-x-spaet'), ...mehr });
 const KEINE_KACHEL = [
-  [abend({ preise: [null] }), 'eine Preiszeile ohne Inhalt'],
-  [abend({ varianten: [null] }), 'ein zweiter Weg ohne Inhalt'],
-  [abend({ id: 'abend-a', varianten: [null] }), 'ein zweiter Weg ohne Inhalt bei einem Abend, den wir kennen']
+  [abend({ preise: [{ name: 7, preis: 39, frei: 2 }], varianten: [spaet()] }), 'eine Kategorie mit einer Zahl als Namen, bei zwei Wegen'],
+  [abend({ varianten: [spaet({ label: 7, preise: [{ name: 'stehplatz', preis: 19, frei: 3 }] })] }), 'ein zweiter Weg mit einer Zahl als Namen'],
+  [abend({ id: 'abend-a', varianten: [spaet({ label: 7, preise: [{ name: 'stehplatz', preis: 19, frei: 3 }] })] }), 'dasselbe bei einem Abend, den wir kennen']
 ];
 for (const [eintrag, was] of KEINE_KACHEL) {
   const s = seite({ dienst: { ok: true, termine: [FRISCH.termine[1], eintrag] }, datei: HINTERLEGT });
   check(`Keine Kachel (${was}): der Eintrag sieht der Form nach wie ein Abend aus`, s.istAbend(eintrag) === true);
+  let wirft = false;
+  try { s.kachel(eintrag, 0); } catch { wirft = true; }
+  check(`Keine Kachel (${was}): der Zeichner kann ihn wirklich nicht`, wirft);
   let liste;
   try { liste = await s.holeTermine(); } catch (fehlerInnen) { liste = [{ id: `geworfen: ${fehlerInnen.message}` }]; }
-  check(`Keine Kachel (${was}): der hinterlegte Stand gilt, nichts bricht`, kennungen(liste) === HINTERLEGTE, kennungen(liste));
+  check(`Keine Kachel (${was}), vom Dienst: der hinterlegte Stand gilt, nichts bricht`, kennungen(liste) === HINTERLEGTE, kennungen(liste));
+  // Steht so ein Abend in der hinterlegten Liste und der Dienst fehlt, faellt
+  // er allein heraus - die anderen stehen da.
+  let ersatz;
+  try { ersatz = await seite({ dienst: undefined, datei: { termine: [{ ...eintrag, id: 'abend-kaputt' }, ...HINTERLEGT.termine] } }).holeTermine(); }
+  catch (fehlerInnen) { ersatz = [{ id: `geworfen: ${fehlerInnen.message}` }]; }
+  check(`Keine Kachel (${was}), in der hinterlegten Liste ohne Dienst: er faellt heraus, die anderen bleiben`, kennungen(ersatz) === HINTERLEGTE, kennungen(ersatz));
 }
 
 // ---- 5. Die hinterlegte Liste fehlt oder haengt -----------------------------------------
-for (const [datei, was] of [[undefined, 'nicht erreichbar'], [HAENGT, 'haengt'], [KEIN_JSON, 'ist kein JSON'], [{ termine: {} }, 'traegt keine Liste']]) {
-  const liste = await seite({ dienst: FRISCH, datei }).holeTermine();
-  check(`Hinterlegte Liste ${was}: das Programm des Dienstes steht trotzdem da`, kennungen(liste) === 'abend-a,abend-c', kennungen(liste));
-  const nichts = await seite({ dienst: undefined, datei }).holeTermine();
-  check(`Hinterlegte Liste ${was} und kein Dienst: eine leere Liste, kein Fehler`, Array.isArray(nichts) && nichts.length === 0);
+//
+// "Nichts erreicht" ist nicht "nichts los". Hat keine Quelle geantwortet,
+// scheitert holeTermine(), und die Seite zeigt "konnten gerade nicht geladen
+// werden" mit der Telefonnummer. Eine leere Liste - "Gerade steht kein
+// Termin fest" - gibt es nur, wenn eine Quelle wirklich nichts gemeldet hat.
+const ausgang = async fall => {
+  try { const liste = await seite(fall).holeTermine(); return Array.isArray(liste) ? `liste:${kennungen(liste)}` : 'keine Liste'; }
+  catch { return 'gescheitert'; }
+};
+const NUR_KAPUTT = { termine: [abend({ varianten: {} }), null] };
+for (const [datei, was] of [[undefined, 'nicht erreichbar'], [HAENGT, 'haengt'], [KEIN_JSON, 'ist kein JSON'], [{ termine: {} }, 'traegt keine Liste'],
+  [NUR_KAPUTT, 'traegt nur Unbrauchbares']]) {
+  const mitDienst = await ausgang({ dienst: FRISCH, datei });
+  check(`Hinterlegte Liste ${was}: das Programm des Dienstes steht trotzdem da`, mitDienst === 'liste:abend-a,abend-c', mitDienst);
+  for (const [dienst, wasDienst] of [[undefined, 'der Dienst ist nicht erreichbar'], [HAENGT, 'der Dienst haengt'], [{ ok: false }, 'der Dienst meldet einen Fehler'],
+    [{ ok: true, termine: [null, abend({ date: '' })] }, 'der Dienst schickt nur Unbrauchbares'],
+    [{ ok: true, termine: [KEINE_KACHEL[0][0]] }, 'aus dem Abend des Dienstes wird keine Kachel']]) {
+    const nichts = await ausgang({ dienst, datei });
+    check(`Hinterlegte Liste ${was} und ${wasDienst}: die Seite weiss es nicht und sagt das (kein "kein Termin")`, nichts === 'gescheitert', nichts);
+  }
+  const leer = await ausgang({ dienst: { ok: true, termine: [] }, datei });
+  check(`Hinterlegte Liste ${was}, der Dienst meldet ein leeres Programm: es steht wirklich nichts an`, leer === 'liste:', leer);
+}
+{
+  const leereDatei = await ausgang({ dienst: undefined, datei: { termine: [] } });
+  check('Hinterlegte Liste ist leer, kein Dienst: es steht nichts an (die Datei sagt es)', leereDatei === 'liste:', leereDatei);
+}
+
+// ---- 5b. Ein Weg ohne Adresse beim Ticketdienst --------------------------------------------
+{
+  const { kachel } = seite({});
+  const mitAdresse = kachel(abend(), 0);
+  check('Ein Abend mit Adresse: der Knopf oeffnet sie', mitAdresse.includes(`data-buchen="${weg('abend-x')}"`));
+  for (const [ticketUrl, was] of [[undefined, 'ohne Adresse'], ['', 'mit leerer Adresse'], ['javascript:alert(1)', 'mit einer Adresse, die keine https-Adresse ist'],
+    ['/events/abend-x', 'mit einer Adresse ohne Rechner']]) {
+    const html = kachel(abend({ ticketUrl }), 0);
+    check(`Ein Abend ${was}: kein Ticketknopf, kein "undefined", der Kalender bleibt`,
+      !html.includes('data-buchen') && !html.includes('undefined') && !html.includes('javascript:') && html.includes('data-kalender="abend-x"'), html.match(/data-buchen="[^"]*"/)?.[0] || '');
+  }
+  const zweiterOhne = kachel(abend({ preise: [{ name: 'dinner & comedy', preis: 59, frei: 3 }], varianten: [spaet({ ticketUrl: undefined })] }), 0);
+  check('Zwei Wege, der zweite ohne Adresse: nur der erste hat einen Knopf',
+    (zweiterOhne.match(/data-buchen=/g) || []).length === 1 && !zweiterOhne.includes('data-buchen="undefined"'));
+  const ausverkauftOhne = kachel(abend({ ticketUrl: undefined, preise: [{ name: 'sitzplatz', preis: 39, frei: 0 }] }), 0);
+  check('Ausverkauft und ohne Adresse: "ausverkauft" und die Warteliste stehen da',
+    ausverkauftOhne.includes('kachel-ausverkauft') && ausverkauftOhne.includes('data-warteliste="abend-x"') && !ausverkauftOhne.includes('data-buchen'));
+  const start = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+  const vorverkauf = kachel(abend({ verkaufsstart: start }), 0);
+  check('Vorverkauf mit Adresse: der Link fuehrt zum Ticketdienst', vorverkauf.includes(`href="${weg('abend-x')}"`) && vorverkauf.includes('kachel-vorverkauf'));
+  const vorverkaufOhne = kachel(abend({ verkaufsstart: start, ticketUrl: undefined }), 0);
+  check('Vorverkauf ohne Adresse: kein Link ins Leere', !vorverkaufOhne.includes('kachel-vorverkauf') && !vorverkaufOhne.includes('undefined'));
 }
 
 // ---- 6. Die echten Daten -----------------------------------------------------------------

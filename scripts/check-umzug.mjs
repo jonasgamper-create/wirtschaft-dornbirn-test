@@ -10,6 +10,7 @@
 // landen, die Hauptseiten, die QR-Ziele (auf die gepruefte Seite
 // umgerechnet) und ob der Dienst diese Herkunft annimmt.
 import { readFile } from 'node:fs/promises';
+import { herkuenfte, istTestname, sollAnnehmen } from './umzug-erwartung.mjs';
 
 const SEITE = (process.env.SEITE || 'https://wirtschaft-dornbirn.pages.dev').replace(/\/+$/, '');
 const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.meta.url), 'utf8'));
@@ -50,8 +51,7 @@ for (const p of alte.pfade) {
 // Eine Testadresse erkennt sich am Namen (siehe site/probe.js). Daran haengt
 // weiter unten, welcher Dienst diese Seite annehmen muss - und hier, in
 // welchem Programm die alten Abende gesucht werden.
-const istTestadresse = new URL(SEITE).hostname.split('.')
-  .some(teil => /^(test|probe|staging)(-|$)/i.test(teil));
+const istTestadresse = istTestname(new URL(SEITE).hostname);
 
 // ---- Alte Eventadressen: landen sie bei ihrem Abend? ------------------------
 //
@@ -135,24 +135,33 @@ for (const [name, ziel] of Object.entries(qr).filter(([k]) => !k.startsWith('_')
 }
 
 // Eine Testadresse muss vom ECHTEN Dienst abgewiesen werden - das ist die
-// zweite Schranke gegen eine Probe, die im echten Bestand landet. Fuer eine
-// echte Adresse gilt das Gegenteil. Darum haengt die Erwartung daran, was
-// hier geprueft wird (istTestadresse, siehe oben).
+// zweite Schranke gegen eine Probe, die im echten Bestand landet - und vom
+// Probe-Dienst angenommen. Eine echte Adresse muss der echte Dienst annehmen.
+// Den Probe-Dienst misst die Pruefung bei ihr an seiner eigenen Liste in
+// server/wrangler.jsonc: die echten Adressen stehen dort absichtlich, damit
+// ?probe=1 auf der echten Seite laeuft. Die Regel steht in
+// umzug-erwartung.mjs; check-testseite.mjs haelt sie mit Beispielen fest.
+
+const probeListe = herkuenfte(await readFile(new URL('../server/wrangler.jsonc', import.meta.url), 'utf8'))[1] || [];
+const probeAufEchterSeite = art => art === 'Probe' && !istTestadresse;
 
 console.log('\nDienst');
 for (const [art, adresse] of [['Echtbetrieb', haus.api], ['Probe', haus.probe]]) {
   if (!adresse) continue;
-  const sollAnnehmen = art === 'Probe' ? istTestadresse : !istTestadresse;
   try {
     const antwort = await fetch(`${adresse.replace(/\/+$/, '')}/api/gesundheit`, { headers: { origin: SEITE } });
     const erlaubt = antwort.headers.get('access-control-allow-origin');
     const nimmtAn = erlaubt === SEITE;
-    if (sollAnnehmen) {
+    if (sollAnnehmen(art, SEITE, probeListe)) {
       zeile(antwort.ok && nimmtAn,
-        `${art}: erreichbar ${antwort.status}, nimmt ${SEITE} ${nimmtAn ? 'an' : 'NICHT an – ALLOWED_ORIGINS ergaenzen und neu ausrollen'}`);
+        `${art}: erreichbar ${antwort.status}, nimmt ${SEITE} ${nimmtAn
+          ? `an${probeAufEchterSeite(art) ? ' (so laeuft ?probe=1 auf dieser Seite)' : ''}`
+          : 'NICHT an – ALLOWED_ORIGINS ergaenzen und neu ausrollen'}`);
     } else {
       zeile(!nimmtAn,
-        `${art}: weist ${SEITE} ${nimmtAn ? 'NICHT ab – das waere die falsche Richtung' : 'ab (richtig so)'}`);
+        `${art}: weist ${SEITE} ${nimmtAn
+          ? `NICHT ab – ${probeAufEchterSeite(art) ? 'in seiner Liste in server/wrangler.jsonc steht die Adresse nicht: neu ausrollen' : 'das waere die falsche Richtung'}`
+          : `ab (${probeAufEchterSeite(art) ? 'steht nicht in seiner Liste, ?probe=1 laeuft hier nicht' : 'richtig so'})`}`);
     }
   } catch (e) {
     zeile(false, `${art}: nicht erreichbar (${e.message})`);

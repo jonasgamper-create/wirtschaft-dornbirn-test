@@ -37,6 +37,11 @@
     const preise = weg.preise || [];
     return preise.length > 0 && preise.every(p => p.frei === 0);
   };
+  // Ein Weg ohne Adresse beim Ticketdienst bekommt keinen Knopf. Bis
+  // 22.12.2026 stand dann ein Knopf da, der "undefined" oeffnete - ein toter
+  // Knopf ist schlimmer als keiner (dritte Gegenpruefung). Der Abend selbst
+  // bleibt stehen, mit Tag, Uhrzeit und Kalender.
+  const hatAdresse = weg => /^https:\/\//.test(String(weg?.ticketUrl || ''));
 
   // Die Adresse des eigenen Dienstes - einmal gelesen, dann gemerkt. Im
   // Probemodus der Testdienst, sonst der echte (siehe probe.js).
@@ -154,10 +159,12 @@
     // Bei einem Weg genuegt "ausverkauft"; bei zweien muss dabeistehen,
     // WELCHER weg ist - sonst weiss der Gast nicht, ob der andere noch geht.
     const zweiWege = Boolean(termin.varianten?.length);
-    const knopf = (weg, beschriftung, art) => vorverkauf(weg)
-      ? `<a class="button ${art} kachel-vorverkauf" href="${escapeHtml(weg.ticketUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(zweiWege ? `${beschriftung} · ${vorverkaufText(weg)}` : vorverkaufText(weg))}</a>`
-      : ausverkauft(weg)
+    const knopf = (weg, beschriftung, art) => ausverkauft(weg)
       ? `<span class="button ${art} kachel-ausverkauft" aria-disabled="true">${escapeHtml(zweiWege ? `${beschriftung} · ausverkauft` : 'ausverkauft')}</span>`
+      : !hatAdresse(weg)
+      ? ''
+      : vorverkauf(weg)
+      ? `<a class="button ${art} kachel-vorverkauf" href="${escapeHtml(weg.ticketUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(zweiWege ? `${beschriftung} · ${vorverkaufText(weg)}` : vorverkaufText(weg))}</a>`
       : `<button class="button ${art}" type="button" data-buchen="${escapeHtml(weg.ticketUrl)}" data-titel="${escapeHtml(termin.title)}">${escapeHtml(beschriftung)}</button>`;
 
     const wege = [knopf(termin, zweiWege ? erstesWort(termin) : 'tickets buchen', 'light')];
@@ -230,17 +237,41 @@
 
   /**
    * Sieht der Eintrag aus wie ein Abend? Kennung, Titel, ein Tag im Kalender -
-   * und Listen dort, wo die Seite Listen erwartet. Ein Eintrag mit
-   * `varianten: {}` oder einem Datum, das keines ist, brachte bis 22.12.2026
-   * die ganze Seite auf "konnten nicht geladen werden" (Gegenpruefung).
+   * und Listen dort, wo die Seite Listen erwartet, mit Zeilen, die Zeilen
+   * sind. Ein Eintrag mit `varianten: {}` oder einem Datum, das keines ist,
+   * brachte bis 22.12.2026 die ganze Seite auf "konnten nicht geladen
+   * werden" (Gegenpruefung).
    */
-  const listeOderNichts = wert => wert === undefined || wert === null || Array.isArray(wert);
+  const zeilenOderNichts = wert => wert === undefined || wert === null
+    || (Array.isArray(wert) && wert.every(zeile => Boolean(zeile) && typeof zeile === 'object'));
+  // Den Tag muss es geben: der Browser rechnet den 31. Februar still in den
+  // 3. Maerz um, und der Abend stuende am falschen Tag.
+  const istKalendertag = text => {
+    const tag = new Date(`${text}T12:00:00Z`);
+    return !Number.isNaN(tag.getTime()) && tag.toISOString().slice(0, 10) === text;
+  };
   const istAbend = termin => Boolean(termin) && typeof termin === 'object'
     && typeof termin.id === 'string' && termin.id !== ''
     && typeof termin.title === 'string' && termin.title.trim() !== ''
     && typeof termin.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(termin.date)
-    && !Number.isNaN(Date.parse(`${termin.date}T12:00:00`))
-    && listeOderNichts(termin.preise) && listeOderNichts(termin.varianten);
+    && istKalendertag(termin.date)
+    && zeilenOderNichts(termin.preise) && zeilenOderNichts(termin.varianten)
+    && (termin.varianten || []).every(weg => zeilenOderNichts(weg.preise));
+
+  /**
+   * Aus einer Antwort die Abende - oder null, wenn sie keine Auskunft ist:
+   * nicht angekommen, keine Liste, oder eine Liste nur aus Unbrauchbarem.
+   * Der Unterschied zaehlt am Ende: "es steht nichts an" darf die Seite nur
+   * sagen, wenn eine Quelle das wirklich gesagt hat. Bis 22.12.2026 wurde aus
+   * zwei haengenden Abrufen eine leere Liste, und die Seite meldete "Gerade
+   * steht kein Termin fest", obwohl sie nur nichts erreicht hatte
+   * (dritte Gegenpruefung).
+   */
+  const abendeAus = roh => {
+    if (!Array.isArray(roh)) return null;
+    const abende = roh.filter(istAbend);
+    return roh.length && !abende.length ? null : abende;
+  };
 
   async function holeTermine() {
     // Beide Wege werden zugleich angestossen: die hinterlegte Liste und der
@@ -248,7 +279,7 @@
     // drei Abrufe in Folge, am Telefon mit langsamem Netz standen die
     // Kacheln erst nach rund 5,4 s da (Messung 22.12.).
     const ausDatei = holeMitFrist('data/termine.json')
-      .then(d => (Array.isArray(d?.termine) ? d.termine.filter(istAbend) : [])).catch(() => []);
+      .then(d => abendeAus(d?.termine)).catch(() => null);
     const ausDienst = holeMitFrist('data/haus.json?t=' + Date.now())
       .then(haus => {
         // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
@@ -258,8 +289,8 @@
       })
       // Nur was wie ein Abend aussieht: eine Antwort ohne Liste oder mit
       // kaputten Eintraegen soll die hinterlegte Liste nicht verdraengen.
-      .then(antwort => (antwort?.ok && Array.isArray(antwort.termine) ? antwort.termine.filter(istAbend) : []))
-      .catch(() => []);
+      .then(antwort => (antwort?.ok === true ? abendeAus(antwort.termine) : null))
+      .catch(() => null);
     const hinterlegt = await ausDatei;
 
     // Was bei uns liegt: die Bilder (sie sollen nicht von aussen
@@ -267,7 +298,7 @@
     // liefert der Dienst seit 10.11.2026 selbst mit, frisch vom
     // Ticketdienst; die hinterlegten springen nur ein, wo er (noch) keine
     // hat. Beides kommt ueber die Kennung an den frischen Termin.
-    const dazu = new Map(hinterlegt.map(t => [t.id, {
+    const dazu = new Map((hinterlegt || []).map(t => [t.id, {
       bild: t.bild || '',
       bild2x: t.bild2x || '',
       preise: t.preise || [],
@@ -293,18 +324,31 @@
     };
 
     const liste = await ausDienst;
-    if (!liste.length) return hinterlegt;
     // Die Probe aufs Exempel: laesst sich aus jedem Abend des Dienstes eine
-    // Kachel bauen? Was die Formpruefung oben nicht sieht - eine Preiszeile,
-    // die keine ist -, faellt hier auf. Dann gilt der hinterlegte Stand statt
+    // Kachel bauen? Was die Formpruefung oben nicht sieht - ein Name, der
+    // eine Zahl ist -, faellt hier auf. Dann gilt der hinterlegte Stand statt
     // "konnten nicht geladen werden".
-    try {
-      const frisch = liste.map(ergaenze);
-      frisch.forEach((termin, index) => kachel(termin, index));
-      return frisch;
-    } catch {
-      return hinterlegt;
+    if (liste?.length) {
+      try {
+        const frisch = liste.map(ergaenze);
+        frisch.forEach((termin, index) => kachel(termin, index));
+        return frisch;
+      } catch { /* weiter mit dem hinterlegten Stand */ }
     }
+    // Der hinterlegte Stand springt ein - jeder Abend einzeln geprueft: einer,
+    // aus dem sich keine Kachel bauen laesst, faellt heraus, statt die Seite
+    // mitzunehmen. Im Normalfall oben laeuft diese zweite Probe nicht.
+    if (hinterlegt) {
+      const brauchbar = hinterlegt.filter((termin, index) => {
+        try { kachel(termin, index); return true; } catch { return false; }
+      });
+      if (brauchbar.length || !hinterlegt.length) return brauchbar;
+    }
+    // Ohne hinterlegten Stand: hat der Dienst geantwortet und nichts gemeldet,
+    // steht wirklich nichts an. Sonst weiss die Seite es nicht - und sagt das
+    // auch ("konnten nicht geladen werden", mit der Telefonnummer).
+    if (liste && !liste.length) return [];
+    throw new Error('Programm nicht erreichbar');
   }
 
   /** Kennung beim Ticketdienst aus einem Ticketweg: .../events/<kennung>. */
@@ -431,7 +475,7 @@
     // Was noch zu haben ist: alles vom selben Abend, dazu hoechstens die
     // naechsten drei anderen Tage. "dinner & comedy" gibt es sechsmal im
     // Halbjahr - sechs Knoepfe waeren kein Hinweis mehr, sondern eine Liste.
-    const nochAlle = alleWege.filter(w => !w.ausverkauft);
+    const nochAlle = alleWege.filter(w => !w.ausverkauft && hatAdresse(w));
     const noch = [
       ...nochAlle.filter(w => w.datum === termin.date),
       ...nochAlle.filter(w => w.datum !== termin.date).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 3)

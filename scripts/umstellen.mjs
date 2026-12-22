@@ -22,19 +22,30 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const arg = name => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
 const schreiben = process.argv.includes('--schreiben');
-const ohneSchraegstrich = w => w?.replace(/\/+$/, '');
-const seite = ohneSchraegstrich(arg('seite'));
-const dienst = ohneSchraegstrich(arg('dienst'));
-const probe = ohneSchraegstrich(arg('probe'));
+// Eine Adresse so, wie der Browser sie als Herkunft schickt: klein
+// geschrieben, ohne Schraegstrich am Ende. Der Dienst vergleicht Herkuenfte
+// buchstabengenau - bis 22.12.2026 kam "https://WWW.Beispiel.at/" so in die
+// Liste, wie es getippt war, samt einem Zwilling "https://www.WWW.Beispiel.at";
+// beide haetten nie gepasst (dritte Gegenpruefung).
+const adresse = name => {
+  const roh = arg(name)?.replace(/\/+$/, '');
+  if (!roh) return undefined;
+  let herkunft = null;
+  if (/^https:\/\/[a-z0-9.-]+$/i.test(roh)) {
+    try { herkunft = new URL(roh).origin; } catch { /* keine lesbare Adresse */ }
+  }
+  if (!herkunft) { console.error(`--${name} muss eine https-Adresse ohne Pfad sein: ${roh}`); process.exit(1); }
+  return herkunft;
+};
+const seite = adresse('seite');
+const dienst = adresse('dienst');
+const probe = adresse('probe');
 const wirtMail = arg('wirt-mail');
 const anfrageMail = arg('anfrage-mail');
 const takeawayMail = arg('takeaway-mail');
 if (!seite && !dienst && !probe && !wirtMail && !anfrageMail && !takeawayMail) {
   console.error('Nichts zu tun. Aufruf siehe Kopf von scripts/umstellen.mjs.');
   process.exit(1);
-}
-for (const [n, w] of [['seite', seite], ['dienst', dienst], ['probe', probe]]) {
-  if (w && !/^https:\/\/[a-z0-9.-]+$/i.test(w)) { console.error(`--${n} muss eine https-Adresse ohne Pfad sein: ${w}`); process.exit(1); }
 }
 for (const [n, w] of [['wirt-mail', wirtMail], ['anfrage-mail', anfrageMail], ['takeaway-mail', takeawayMail]]) {
   if (w && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(w)) { console.error(`--${n} ist keine Mailadresse: ${w}`); process.exit(1); }
@@ -62,8 +73,8 @@ await datei('site/data/haus.json', text => {
 await datei('server/wrangler.jsonc', text => {
   let t = text;
   if (seite) {
-    const www = seite.replace('https://', 'https://www.');
-    const neu = [seite, seite.startsWith('https://www.') ? seite.replace('www.', '') : www];
+    const name = new URL(seite).hostname;
+    const neu = [seite, `https://${name.startsWith('www.') ? name.slice(4) : `www.${name}`}`];
     // Die neue Adresse kommt DAZU - was heute erlaubt ist, bleibt erlaubt.
     // Bis 22.12.2026 ersetzte dieser Schritt beide Listen durch die neue
     // Adresse allein. Am Umzugstag haette das zweierlei abgeschnitten: die
