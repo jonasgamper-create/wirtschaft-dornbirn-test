@@ -105,8 +105,10 @@ am Laufen.
    Abend. Entscheiden muss Hannah, wer das im Haus macht.
 2. *Die Quelle am Tag des Wechsels umstellen.* In `server/src/ticketist.mjs`
    die alte Adresse aus der Liste `QUELLSEITEN` nehmen und den Dienst
-   ausrollen. Bis das geschehen ist, meldet die tägliche Prüfung rot. Das ist
-   gewollt, sie erinnert daran. Zuständig ist Jonas.
+   ausrollen. Am einfachsten geht das im selben Pull Request, der am Tag des
+   Wechsels ohnehin alle Adressen umstellt. Wird es vergessen, meldet die
+   tägliche Prüfung rot. Das ist gewollt, sie erinnert daran. Zuständig ist
+   Jonas.
 3. *Die Startseite braucht am Tag des Wechsels einen frischen Stand.* Die
    Startseite trägt eine feste Liste der nächsten Abende im Quelltext, damit
    sie auch ohne Dienst etwas zeigt. Diese Liste wird beim Veröffentlichen
@@ -479,22 +481,26 @@ Der Wechsel findet nur statt, wenn jede Zeile ein Ja hat.
 Die Reihenfolge steht in [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
 Etappe 6, Teil C. Aus der Probe kommen diese Punkte dazu:
 
-1. **Vor dem Umschalten das Programm ein letztes Mal vergleichen:**
-   `npm run check:live`. Solange die alte Seite noch unter der Domain liegt,
-   ist das der letzte Vergleich mit ihren Eventseiten. Er muss grün sein.
-2. **Mit dem richtigen Schalter veröffentlichen.** Die neue Seite trägt
-   überall den Vermerk „nicht in Suchmaschinen aufnehmen“. Aufgehoben wird er
-   nur so: `PUBLIC_ENV=production npm run deploy:seite`. Ohne diesen Schalter
-   geht die Seite live und ist für Google unsichtbar.
-3. **Danach prüfen:** `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`.
-   Die Prüfung meldet, ob alle alten Adressen landen, ob der Dienst die
-   Domain annimmt und ob Google die Seite sehen darf.
-4. **Die Programmquelle umstellen.** In `server/src/ticketist.mjs` die Zeile
-   mit `https://wirtschaft-dornbirn.at/event/` aus `QUELLSEITEN` nehmen und
-   den Dienst ausrollen. Danach meldet
-   `SEITE=https://wirtschaft-dornbirn.at npm run check:live` wieder grün.
-   Vorher meldet sie rot, mit genau diesem Hinweis. Ab jetzt trägt das Haus
-   neue Abende selbst ein (Abschnitt 3.1).
+1. **Ganz am Anfang, vor jeder Änderung, das Programm ein letztes Mal
+   vergleichen:** `npm run check:live`. Solange die alte Seite noch unter der
+   Domain liegt, ist das der letzte Vergleich mit ihren Eventseiten. Er muss
+   grün sein.
+2. **Die Programmquelle mit umstellen.** Teil C beginnt mit
+   `npm run umstellen`. In denselben Pull Request gehört eine Zeile mehr: in
+   `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/`
+   aus `QUELLSEITEN` nehmen. Die Änderung geht dann mit demselben Ausrollen
+   des Dienstes mit. Ab jetzt trägt das Haus neue Abende selbst ein
+   (Abschnitt 3.1).
+3. **Die Seite mit dem richtigen Schalter veröffentlichen.** Die neue Seite
+   trägt überall den Vermerk „nicht in Suchmaschinen aufnehmen“. Aufgehoben
+   wird er nur so: `PUBLIC_ENV=production npm run deploy:seite`. Ohne diesen
+   Schalter geht die Seite live und ist für Google unsichtbar.
+4. **Nach dem Umschalten prüfen:**
+   `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`. Die Prüfung
+   meldet, ob alle alten Adressen landen, ob der Dienst die Domain annimmt
+   und ob Google die Seite sehen darf. Danach
+   `SEITE=https://wirtschaft-dornbirn.at npm run check:live`. Meldet sie rot
+   mit dem Hinweis auf `QUELLSEITEN`, fehlt Schritt 2.
 5. **Eine echte Reservierung** mit einer eigenen Mailadresse anlegen. Die
    Bestätigung muss ankommen. Über den Link in der Mail absagen.
 6. **Eine echte Bestellung** zum Mitnehmen und **eine echte Anfrage**
