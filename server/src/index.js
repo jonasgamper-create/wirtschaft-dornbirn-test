@@ -3067,8 +3067,11 @@ export class Haus extends DurableObject {
       this.#schreib('probeTerminAbgleich', jetzt);
       this.ctx.waitUntil(this.entdeckeAbende().catch(error => console.warn('Probe-Terminabgleich:', error.message)));
     }
+    const importiertAm = this.env?.TERMINE_PROBE_ABGLEICH === 'ja'
+      ? Date.parse(terminStand.abgerufenAm || '') || 0 : 0;
+    const aeltesterFrischerAbruf = Math.max(jetzt - TICKETIST_FRISCH_MS, importiertAm);
     const veraltet = this.#alleKennungen()
-      .filter(k => !stand[k] || (jetzt - (stand[k].geholtAm || 0)) > TICKETIST_FRISCH_MS
+      .filter(k => !stand[k] || (stand[k].geholtAm || 0) < aeltesterFrischerAbruf
         // Vor dem 10.11.2026 Gelesenes hat noch keine Kategorien: einmal
         // nachholen, nicht zwoelf Stunden warten.
         || (stand[k].termin && stand[k].preise === undefined))
