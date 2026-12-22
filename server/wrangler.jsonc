@@ -216,6 +216,7 @@
         "EVENTS_ABSENDER": "",
         // Die Probe verschickt nie Mails - auch nicht, wenn jemand dort einen
         // Brevo-Schluessel eintraegt.
+        "TERMINE_PROBE_ABGLEICH": "ja",
         "MAILVERSAND_EINRICHTEN": "nein",
         "GAESTE_SEITE": "https://wirtschaft-dornbirn.pages.dev"
       }

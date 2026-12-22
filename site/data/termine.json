@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-10",
+  "updatedAt": "2026-12-22",
   "quelle": "https://www.ticketist.io/events/<kennung>",
   "kennungen": [
     "arnarn-2027",
@@ -31,6 +31,7 @@
     "dinner-comedy-08-only-2026",
     "einarsson-sitzplatz-2027",
     "einarsson-stehplatz-2027",
+    "fabio-landert-2027",
     "faschingsball",
     "faschingsball-only",
     "gabrielcastaneda-2027",
@@ -60,7 +61,6 @@
     "luis-02-2026",
     "luis-03-2026",
     "luis-2026",
-    "martinimarkt-afterparty-2",
     "maxjoseph-2027",
     "maxjoseph-only-2027",
     "meyle-2026",
@@ -82,8 +82,11 @@
     "schicksisters-2027",
     "schicksisters-only-2027",
     "singmit-konzertonly",
+    "singsalong-2027",
     "spoerk-2026",
     "spoerk-2026-only",
+    "stefan-voegel",
+    "stefanvoegel-only-2027",
     "themonroes-2026",
     "themonroes-2026-only",
     "tobiasgnacke-2027",
@@ -250,7 +253,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 8
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/dinner-comedy-04-2026.webp",
@@ -388,7 +391,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 7
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/rock4-2026.webp",
@@ -576,30 +579,6 @@
       "bild2x": "assets/events/ticketist/singmit-konzertonly@2x.webp"
     },
     {
-      "id": "martinimarkt-afterparty-2",
-      "eventId": 1807,
-      "date": "2026-11-06",
-      "zeit": "21:00",
-      "title": "Martinimarkt-Afterparty",
-      "untertitel": "Live-Band: Katzasprung",
-      "ort": "\"wirtschaft\" Dornbirn",
-      "haus": "wirtschaft",
-      "adresse": "Bahnhofstraße 24, Dornbirn",
-      "beschreibung": "Der Ticketvorverkauf läuft bis Freitag, 06.11.2026, 20:00 Uhr. Danach gibt es Tickets nur noch an der Abendkassa - nur solange der Vorrat reicht. - Martinimarkt-Afterparty im Gänsemarsch in die „wirtschaft“ Am Freitag, 06. November 2026 heißt es wieder: „Eduard, butz do Bart, z’Dorobiro ischt Martinimart!\" Lasst uns den Martinimarkt perfekt ausklingen & feiert mit Katzasprung bei der Afterparty in der \"wirtschaft\" eine unvergessliche Party! ⚠️ Tickets nur, solange der Vorrat reicht. ⚠️ Katzasprung ist eine Coverband aus Vorarlberg, die durch die gemeinsame Leidenschaft für Musik zusammengefund",
-      "ticketUrl": "https://www.ticketist.io/events/martinimarkt-afterparty-2",
-      "buchbar": false,
-      "verkaufsstart": "2026-10-20T14:00:00+02:00",
-      "preise": [
-        {
-          "name": "Stehplatz",
-          "preis": 10,
-          "frei": 0
-        }
-      ],
-      "bild": "assets/events/ticketist/martinimarkt-afterparty-2.webp",
-      "bild2x": "assets/events/ticketist/martinimarkt-afterparty-2@2x.webp"
-    },
-    {
       "id": "meyle-2026",
       "eventId": 1244,
       "date": "2026-11-08",
@@ -645,7 +624,7 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "nach dem vorbild des comic strip live clubs in new york, des comedy stores in london oder auch des quatsch comedy clubs in berlin sorgen wir einmal im monat mit drei comedians aus österreich, deutschland und der schweiz für großartige unterhaltung. in einer abwechslungsreichen und schnellen show bleibt kein auge trocken und unsere comedy-kollegen und wir haben nur ein ziel: wir bringen dich zum lachen. das schnelle format, bei dem mehrere künstler jeweils 20 minuten highlights aus ihren programmen bieten, garantiert bestes entertainment und einen abwechslungsreichen abend. wir wollen weder pol",
       "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-05-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -662,12 +641,12 @@
           "label": "comedy only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-05-only-2026",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 16
+              "frei": 0
             }
           ]
         }
@@ -685,7 +664,7 @@
       "adresse": "Rathausplatz 1, Dornbirn",
       "beschreibung": "Der preisgekrönte Ostschweizer Stand-Up-Comedian öffnet mit seinem zweiten Solo-Programm \"Die verbotene Frucht\" die Tür zu einer Welt, die perfekt erscheint. Fabio Landert malt ein Bild von einem Paradies, in dem alle Fehler vergeben sind. Doch inmitten dieser makellosen Welt fehlt etwas Wesentliches: Humor und Spaß. Obwohl man glaubt, frei zu sein, fühlt man sich immer, als würde man etwas falsch machen. Landert verführt das Publikum dazu, die verbotene Frucht zu probieren. Mit seinem eigenen, authentischen und trockenen Stil entführt er die Gäste in eine Welt ohne Tabus, in der jeder über al",
       "ticketUrl": "https://www.ticketist.io/events/landert-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -714,13 +693,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "willkommen in philipp lingg’s musikzimmer - dem neuen, intimen konzertformat des bregenzerwälder singer-songwriters, bei dem echte emotionen und besondere musikalische begegnungen im vordergrund stehen. wenn sich die tür zu philipp’s musikzimmer öffnet, wissen die besucher:innen nicht, was sie erwartet - und vor allem nicht, wer auf der bühne stehen wird. zwei auserlesene musiker:innen - ob bekannte stimme oder vielversprechender geheimtipp - treten ans mikrofon und sorgen für gänsehautmomente, die lange nachklingen. philipp lingg führt durch den abend, erzählt, spielt, singt und begeistert - ",
       "ticketUrl": "https://www.ticketist.io/events/philippsmusikzimmer-02-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 81
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/philippsmusikzimmer-02-2026.webp",
@@ -731,12 +710,12 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/philippsmusikzimmer-02-only-2026",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 4
+              "frei": 0
             }
           ]
         }
@@ -754,13 +733,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "in ihrem neuen programm begeben sich george nußbaumer und hanskaspas enkel (ulli troy, richard & jos natter) auf eine ganz besondere und kurvenreiche reise. viele neue lieder umrahmen die erzählungen - wa(h)rheiten - aus dem leben von george und seinem vater hubert nußbaumer. auf dieser „reise ins glück“ wird aber nicht nur neben, sondern auch miteinander musiziert. freuen sie sich auf ein spannendes, v.a. aber humorvolles „reiseprogramm“. ❗️für den fall von unverträglichkeiten oder dem wunsch nach einem vegetarischen menü, bitten wir um eine rechtzeitige information unter veranstaltungen@wirt",
       "ticketUrl": "https://www.ticketist.io/events/hanskaspasenkel-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 71
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/hanskaspasenkel-2026.webp",
@@ -771,12 +750,12 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/hanskaspasenkel-2026-only",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 19
+              "frei": 0
             }
           ]
         }
@@ -794,13 +773,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "zwei typen, zwei keyboards, zwei stimmen und ein abend voller überraschungen pusch & speckmann geben die „living jukebox“ und präsentieren ein wunschkonzert der extraklasse, das man so noch nie gehört hat – und das auch jedes mal anders klingt. ganz nach lust, laune und kreativität der gäste. die sind nicht nur live mit dabei, sondern gestalten den abend auch aktiv mit! im duett und im duell improvisieren sich die beiden ausnahmemusiker kunterbunt durch klassik, jazz, musical und pop. ohne playback, ohne hilfsmittel und ohne noten führen sie sich und ihre pianos an die leistungsgrenze. zum bei",
       "ticketUrl": "https://www.ticketist.io/events/notenlos-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 115
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/notenlos-2026.webp",
@@ -811,12 +790,12 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/notenlos-2026-only",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 14
+              "frei": 0
             }
           ]
         }
@@ -834,7 +813,7 @@
       "adresse": "Rathausplatz 1, Dornbirn",
       "beschreibung": "Nach über zwei Jahrzehnten auf den Kabarett- und Kleinkunstbühnen verabschiedet sich Luis aus Südtirol alias Manfred Zöschg mit einer letzten großen Tournee von seinem Publikum. Die „Pfiati“-Tour markiert den Abschluss einer einzigartigen Bühnenkarriere – und bietet zugleich eine einmalige Gelegenheit, den beliebten Südtiroler Kabarettisten noch ein letztes Mal live zu erleben. Mit im Gepäck: neue Nummern, altbewährte Klassiker und jede Menge Geschichten aus dem echten Leben – witzig, berührend und typisch Luis. Das Publikum darf sich auf ein sehr persönliches Programm freuen, das Rückblicke a",
       "ticketUrl": "https://www.ticketist.io/events/luis-03-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -845,7 +824,7 @@
         {
           "name": "Kategorie 2",
           "preis": 36,
-          "frei": 1
+          "frei": 0
         },
         {
           "name": "Kategorie 3",
@@ -868,13 +847,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "die kultige montafoner mundart band krauthobel hat neue wege eingeschlagen. seit ende 2015 sind sie mit ihrer akustik-tour, bis über die landesgrenzen hinaus, unterwegs. krauthobel steht für selbst komponierte lieder im montafoner dialekt, in deren texten sie geschichten aus dem alltag aufgreifen und songs daraus zaubern. die besten lieder schreibt bekanntlich das leben selbst. das beweist krauthobel seit mehr als 20 jahren immer wieder aufs neue – mit einer beachtlichen anzahl von veröffentlichten alben. ihr beeindruckendes repertoire an nummern, das die vollblutmusiker schon seit 1996 sehr e",
       "ticketUrl": "https://www.ticketist.io/events/krauthobel-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 78,
-          "frei": 87
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/krauthobel-2026.webp",
@@ -885,12 +864,12 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/krauthobel-2026-only",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
               "preis": 38,
-              "frei": 16
+              "frei": 0
             }
           ]
         }
@@ -908,13 +887,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "ein bunter sänger mit backenbart und rhythmusgitarre, ein mann in tigershorts am kontrabass, ein angemalter e-gitarrist der noten lesen kann und ein holländer in roten socken und breitem grinsen hinter dem schlagzeug: das sind die einzigen konstanten bei einem auftritt von rebel tell. alles andere unterliegt dem kausalgesetz von ursache und wirkung. vier echte authentische typen, vier instrumente und eine mission: das sind die zutaten aus denen die band vom niederrhein ihre bühneshow zaubert. mit jeder menge herzblut, ein bißchen heimatliches „watt“ und „datt“, gerne auch gedöns und gelaber un",
       "ticketUrl": "https://www.ticketist.io/events/rebeltell-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 58
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/rebeltell-2026.webp",
@@ -925,12 +904,12 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/rebeltell-2026-only",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 15
+              "frei": 0
             }
           ]
         }
@@ -948,7 +927,7 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "the monroes setzen der musikalischen ära der 50er und 60er jahre und ihren ikonen des rock’n’roll mit maximaler spielfreude, mehrstimmigem gesang und einer energiegeladenen bühnenshow ein denkmal. seit über 25 jahren gilt auf der bühne: krawatte an – rock’n’roll an. bereits kurz nach der gründung 1997 wurden the monroes von presse und fans als „local heroes“ gefeiert. mit über 1500 shows im in- und ausland, zahlreichen tv‑auftritten und starken platzierungen in radio‑ und streaming‑charts zählen sie heute zu den erfolgreichsten und erfahrensten rock’n’roll‑bands des landes. für viele sind sie ",
       "ticketUrl": "https://www.ticketist.io/events/themonroes-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -965,7 +944,7 @@
           "label": "konzert only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/themonroes-2026-only",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "konzert only (stehplatz)",
@@ -988,7 +967,7 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "nach dem vorbild des comic strip live clubs in new york, des comedy stores in london oder auch des quatsch comedy clubs in berlin sorgen wir einmal im monat mit drei comedians aus österreich, deutschland und der schweiz für großartige unterhaltung. in einer abwechslungsreichen und schnellen show bleibt kein auge trocken und unsere comedy-kollegen und wir haben nur ein ziel: wir bringen dich zum lachen. das schnelle format, bei dem mehrere künstler jeweils 20 minuten highlights aus ihren programmen bieten, garantiert bestes entertainment und einen abwechslungsreichen abend. wir wollen weder pol",
       "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-06-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -1005,12 +984,12 @@
           "label": "comedy only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-06-only-2026",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 14
+              "frei": 12
             }
           ]
         }
@@ -1028,7 +1007,7 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "nach dem vorbild des comic strip live clubs in new york, des comedy stores in london oder auch des quatsch comedy clubs in berlin sorgen wir einmal im monat mit drei comedians aus österreich, deutschland und der schweiz für großartige unterhaltung. in einer abwechslungsreichen und schnellen show bleibt kein auge trocken und unsere comedy-kollegen und wir haben nur ein ziel: wir bringen dich zum lachen. das schnelle format, bei dem mehrere künstler jeweils 20 minuten highlights aus ihren programmen bieten, garantiert bestes entertainment und einen abwechslungsreichen abend. wir wollen weder pol",
       "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-07-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
@@ -1045,7 +1024,7 @@
           "label": "comedy only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-07-only-2026",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "comedy only (stehplatz)",
@@ -1068,13 +1047,13 @@
       "adresse": "Bahnhofstraße 24, Dornbirn",
       "beschreibung": "nach dem vorbild des comic strip live clubs in new york, des comedy stores in london oder auch des quatsch comedy clubs in berlin sorgen wir einmal im monat mit drei comedians aus österreich, deutschland und der schweiz für großartige unterhaltung. in einer abwechslungsreichen und schnellen show bleibt kein auge trocken und unsere comedy-kollegen und wir haben nur ein ziel: wir bringen dich zum lachen. das schnelle format, bei dem mehrere künstler jeweils 20 minuten highlights aus ihren programmen bieten, garantiert bestes entertainment und einen abwechslungsreichen abend. wir wollen weder pol",
       "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-08-2026",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": null,
       "preise": [
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 96
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/dinner-comedy-08-2026.webp",
@@ -1085,12 +1064,12 @@
           "label": "comedy only",
           "zeit": "21:00",
           "ticketUrl": "https://www.ticketist.io/events/dinner-comedy-08-only-2026",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 0
             }
           ]
         }
@@ -1106,15 +1085,15 @@
       "ort": "Kulturhaus Dornbirn",
       "haus": "kulturhaus",
       "adresse": "Rathausplatz 1, Dornbirn",
-      "beschreibung": "Eine lange Nacht. Jede Menge Live-Musik. Und das alles für den guten Zweck. Am Samstag, 19. Dezember 2026 geht das dabado charity • clubbing in die zweite Runde - diesmal im Kulturhaus Dornbirn. Von 19:00 bis 03:00 Uhr erwartet euch ein abwechslungsreicher Konzert- und Clubbingabend mit einem Line-Up quer durch die Vorarlberger Musikszene. Line-Up: Stereo Ida • Bada & special Guest • dabado & friends • dabado ft. DBA Dancecrew • dabado HYPER EXTENDED | Aftershow: DJ LUIFF 100% der Ticketeinnahmen für das Clubbing wandern in den Spendentopf. Unser Spendenprojekt Mit dem diesjährigen Charity Clu",
+      "beschreibung": "⚠️ Der Vorverkauf läuft bis Samstag, 19.12., 17:30 Uhr. Danach gibt es Tickets nur noch an der Abendkassa im Kulturhaus Dornbirn. Nur solange der Vorrat reicht. ⚠️ - Eine lange Nacht. Jede Menge Live-Musik. Und das alles für den guten Zweck. Am Samstag, 19. Dezember 2026 geht das dabado charity • clubbing in die zweite Runde - diesmal im Kulturhaus Dornbirn. Von 19:00 bis 03:00 Uhr erwartet euch ein abwechslungsreicher Konzert- und Clubbingabend mit einem Line-Up quer durch die Vorarlberger Musikszene. Line-Up: Stereo Ida • Bada & special Guest • dabado & friends • dabado ft. DBA Dancecrew • d",
       "ticketUrl": "https://www.ticketist.io/events/dabado-charity",
-      "buchbar": true,
+      "buchbar": false,
       "verkaufsstart": "2026-09-14T10:00:00+02:00",
       "preise": [
         {
           "name": "Stehplatz (Parterre)",
           "preis": 27,
-          "frei": 472
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/dabado-charity.webp",
@@ -1125,12 +1104,12 @@
           "label": "Dinner & Konzert",
           "zeit": "17:30",
           "ticketUrl": "https://www.ticketist.io/events/dabado-charity-dinner",
-          "buchbar": true,
+          "buchbar": false,
           "preise": [
             {
               "name": "Sitzplatz mit 3-Gänge-Menü (Galerie)",
               "preis": 68,
-              "frei": 28
+              "frei": 0
             }
           ]
         }
@@ -1154,7 +1133,7 @@
         {
           "name": "Sitzplatz inkl. 3-Gänge Menü",
           "preis": 78,
-          "frei": 134
+          "frei": 54
         }
       ],
       "bild": "assets/events/ticketist/faschingsball.webp",
@@ -1171,7 +1150,7 @@
             {
               "name": "Stehplatz",
               "preis": 28,
-              "frei": 290
+              "frei": 283
             }
           ]
         }
@@ -1195,7 +1174,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 88,
-          "frei": 180
+          "frei": 51
         }
       ],
       "bild": "assets/events/ticketist/comedynacht-01-2027.webp",
@@ -1219,7 +1198,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 88,
-          "frei": 149
+          "frei": 30
         }
       ],
       "bild": "assets/events/ticketist/comedynacht-02-2027.webp",
@@ -1243,7 +1222,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 78,
-          "frei": 96
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/naturally7-2027.webp",
@@ -1283,7 +1262,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 190
+          "frei": 186
         }
       ],
       "bild": "assets/events/ticketist/loveandtheft-2027.webp",
@@ -1299,7 +1278,7 @@
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 18
             }
           ]
         }
@@ -1323,7 +1302,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 167
+          "frei": 149
         }
       ],
       "bild": "assets/events/ticketist/tobiasgnacke-2027.webp",
@@ -1339,7 +1318,7 @@
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 18
             }
           ]
         }
@@ -1363,7 +1342,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 110
+          "frei": 0
         }
       ],
       "bild": "assets/events/ticketist/comedy-01-2027.webp",
@@ -1379,7 +1358,7 @@
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 18
+              "frei": 10
             }
           ]
         }
@@ -1403,7 +1382,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 190
+          "frei": 131
         }
       ],
       "bild": "assets/events/ticketist/philippsmusikzimmer-01-2027.webp",
@@ -1419,7 +1398,7 @@
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 18
             }
           ]
         }
@@ -1443,7 +1422,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 172
+          "frei": 121
         }
       ],
       "bild": "assets/events/ticketist/notenlos-2027.webp",
@@ -1459,11 +1438,35 @@
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 17
             }
           ]
         }
       ]
+    },
+    {
+      "id": "singsalong-2027",
+      "eventId": 1840,
+      "date": "2027-03-11",
+      "zeit": "20:00",
+      "title": "SingSalong | Das Mitsing-Konzert für alle",
+      "untertitel": "Liveband: Notenlos",
+      "ort": "Kulturhaus Dornbirn",
+      "haus": "kulturhaus",
+      "adresse": "Rathausplatz 1, Dornbirn",
+      "beschreibung": "Unser offenes Gesangsevent lädt jede:n zum Mitsingen ein: Wer Spaß am Singen und an Musik hat, ist hier richtig! Wir singen uns quer durch ein buntes Repertoire aus bekannten Evergreens, Gassenhauern, Schlagern und aktueller Pop-Rock-Musik. Wer im Publikum sitzt, kann den ganzen Abend mitsingen – so laut er will. Vorkenntnisse brauchst du keine, nur Freude am Singen sollte jeder mitbringen. Die Texte werden zum Mitlesen an die Leinwand projiziert, du wirst live von der Band „Notenlos“ angeleitet und begleitet. Echt und in Farbe, purer Spaß – sei dabei und mach mit! In Zusammenarbeit mit dem Ch",
+      "ticketUrl": "https://www.ticketist.io/events/singsalong-2027",
+      "buchbar": true,
+      "verkaufsstart": null,
+      "preise": [
+        {
+          "name": "Sitzplatz (freie Platzwahl)",
+          "preis": 22,
+          "frei": 185
+        }
+      ],
+      "bild": "assets/events/ticketist/singsalong-2027.webp",
+      "bild2x": "assets/events/ticketist/singsalong-2027@2x.webp"
     },
     {
       "id": "einarsson-stehplatz-2027",
@@ -1483,7 +1486,7 @@
         {
           "name": "Stehplatz (Parterre)",
           "preis": 28,
-          "frei": 488
+          "frei": 396
         }
       ],
       "bild": "assets/events/ticketist/einarsson-stehplatz-2027.webp",
@@ -1499,7 +1502,7 @@
             {
               "name": "Sitzplatz",
               "preis": 38,
-              "frei": 109
+              "frei": 73
             }
           ]
         }
@@ -1523,7 +1526,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 168
+          "frei": 59
         }
       ],
       "bild": "assets/events/ticketist/comedy-02-2027.webp",
@@ -1539,6 +1542,46 @@
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
+              "frei": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stefan-voegel",
+      "eventId": 1844,
+      "date": "2027-03-31",
+      "zeit": "19:00",
+      "title": "stefan vögel",
+      "untertitel": "programm: endstation mama",
+      "ort": "\"wirtschaft\" Dornbirn",
+      "haus": "wirtschaft",
+      "adresse": "Bahnhofstraße 24, Dornbirn",
+      "beschreibung": "das neue solo-kabarett von und mit stefan vögel ein verspäteter zug, ein mann am bahnsteig und jede menge gesprächsstoff: mit seinem neuen solo-kabarett „endstation mama“ nimmt stefan vögel das publikum mit auf eine ebenso humorvolle wie berührende reise in die tiefen der menschlichen seele. text und spiel kommen von ihm selbst, die regie übernimmt diesmal seine langjährige bühnenpartnerin maria neuschmid. im mittelpunkt steht bruno schnetzer, ein mann mittleren alters, den das leben vermeintlich nicht gerade verwöhnt hat. nach einem weiteren tiefschlag macht er sich auf den weg zu seiner mutt",
+      "ticketUrl": "https://www.ticketist.io/events/stefan-voegel",
+      "buchbar": true,
+      "verkaufsstart": null,
+      "preise": [
+        {
+          "name": "dinner & comedy (sitzplatz)",
+          "preis": 78,
+          "frei": 99
+        }
+      ],
+      "bild": "assets/events/ticketist/stefan-voegel.webp",
+      "bild2x": "assets/events/ticketist/stefan-voegel@2x.webp",
+      "varianten": [
+        {
+          "id": "stefanvoegel-only-2027",
+          "label": "comedy only",
+          "zeit": "21:00",
+          "ticketUrl": "https://www.ticketist.io/events/stefanvoegel-only-2027",
+          "buchbar": true,
+          "preise": [
+            {
+              "name": "comedy only (stehplatz)",
+              "preis": 38,
               "frei": 20
             }
           ]
@@ -1551,7 +1594,7 @@
       "date": "2027-04-07",
       "zeit": "19:00",
       "title": "gabriel castañeda",
-      "untertitel": "programm: el besto of - die comedy highlights der letzten jahre",
+      "untertitel": "programm: extra scharf - el besto of",
       "ort": "\"wirtschaft\" Dornbirn",
       "haus": "wirtschaft",
       "adresse": "Bahnhofstraße 24, Dornbirn",
@@ -1563,7 +1606,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 186
+          "frei": 172
         }
       ],
       "bild": "assets/events/ticketist/gabrielcastaneda-2027.webp",
@@ -1603,7 +1646,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 163
+          "frei": 149
         }
       ],
       "bild": "assets/events/ticketist/ganschbreinschmid-2027.webp",
@@ -1619,7 +1662,7 @@
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 16
+              "frei": 12
             }
           ]
         }
@@ -1643,7 +1686,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 68,
-          "frei": 180
+          "frei": 143
         }
       ],
       "bild": "assets/events/ticketist/comedy-03-2027.webp",
@@ -1659,7 +1702,7 @@
             {
               "name": "comedy only (stehplatz)",
               "preis": 28,
-              "frei": 20
+              "frei": 14
             }
           ]
         }
@@ -1683,7 +1726,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 183
+          "frei": 169
         }
       ],
       "bild": "assets/events/ticketist/maxjoseph-2027.webp",
@@ -1699,7 +1742,7 @@
             {
               "name": "konzert only (stehplatz)",
               "preis": 28,
-              "frei": 18
+              "frei": 16
             }
           ]
         }
@@ -1723,7 +1766,7 @@
         {
           "name": "Dinner & Konzert (3-Gänge Menü)",
           "preis": 78,
-          "frei": 165
+          "frei": 114
         }
       ],
       "bild": "assets/events/ticketist/italiantribute-2027.webp",
@@ -1739,7 +1782,7 @@
             {
               "name": "Konzert Only (Stehplatz)",
               "preis": 38,
-              "frei": 200
+              "frei": 188
             }
           ]
         }
@@ -1763,7 +1806,7 @@
         {
           "name": "dinner & konzert (sitzplatz)",
           "preis": 68,
-          "frei": 169
+          "frei": 157
         }
       ],
       "bild": "assets/events/ticketist/schicksisters-2027.webp",
@@ -1803,7 +1846,7 @@
         {
           "name": "Sitzplatz",
           "preis": 28,
-          "frei": 347
+          "frei": 328
         }
       ],
       "bild": "assets/events/ticketist/heidelbeerhugo.webp",
@@ -1827,7 +1870,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 75,
-          "frei": 168
+          "frei": 145
         }
       ],
       "bild": "assets/events/ticketist/arnarn-2027.webp",
@@ -1867,7 +1910,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 78,
-          "frei": 131
+          "frei": 33
         }
       ],
       "bild": "assets/events/ticketist/kernoelamazonen-2027.webp",
@@ -1883,7 +1926,7 @@
             {
               "name": "comedy only (stehplatz)",
               "preis": 38,
-              "frei": 20
+              "frei": 18
             }
           ]
         }
@@ -1907,12 +1950,12 @@
         {
           "name": "Kategorie 1",
           "preis": 42,
-          "frei": 172
+          "frei": 131
         },
         {
           "name": "Kategorie 2",
           "preis": 39,
-          "frei": 257
+          "frei": 243
         }
       ],
       "bild": "assets/events/ticketist/geschwister-pfister-1.webp",
@@ -1936,7 +1979,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 88,
-          "frei": 184
+          "frei": 177
         }
       ],
       "bild": "assets/events/ticketist/comedynacht-03-2027.webp",
@@ -1960,7 +2003,7 @@
         {
           "name": "dinner & comedy (sitzplatz)",
           "preis": 88,
-          "frei": 186
+          "frei": 177
         }
       ],
       "bild": "assets/events/ticketist/comedynacht-04-2027.webp",
@@ -1984,31 +2027,60 @@
         {
           "name": "Start-Location: \"wirtschaft\"",
           "preis": 88,
-          "frei": 36
+          "frei": 33
         },
         {
           "name": "Start-Location: Gasthaus Schiffle",
           "preis": 88,
-          "frei": 51
+          "frei": 45
         },
         {
           "name": "Start-Location: Gasthaus Gemsle",
           "preis": 88,
-          "frei": 66
+          "frei": 63
         },
         {
           "name": "Start-Location: Panoramarestaurant Karren",
           "preis": 88,
-          "frei": 111
+          "frei": 99
         },
         {
           "name": "Start-Location: Emma&Eugen im Kulturhaus",
           "preis": 88,
-          "frei": 65
+          "frei": 63
         }
       ],
       "bild": "assets/events/ticketist/genussroute.webp",
       "bild2x": "assets/events/ticketist/genussroute@2x.webp"
+    },
+    {
+      "id": "fabio-landert-2027",
+      "eventId": 1828,
+      "date": "2027-10-29",
+      "zeit": "20:00",
+      "title": "Fabio Landert",
+      "untertitel": "Programm: Softe Zerstörung",
+      "ort": "Kulturhaus Dornbirn",
+      "haus": "kulturhaus",
+      "adresse": "Rathausplatz 1, Dornbirn",
+      "beschreibung": "Der Titel klingt harmlos. Der Abend wird es nicht. Mit seinem dritten Comedy-Solo „Softe Zerstörung“ möchte Fabio Landert nochmal einen draufsetzen. Mit unverkennbarem Storytelling hinterfragt, provoziert und übertreibt Fabio Landert. Charmant im Ton, brutal in der Pointe. Zwischen Selbstironie, Alltagswahnsinn und herrlich unangenehmen Wahrheiten nimmt der preisgekrönte Ostschweizer Stand-up-Comedian nicht nur die Welt auseinander, sondern das Publikum und sich selber. Erleben Sie einen der erfolgreichsten Stand-up-Comedians live und lassen Sie sich zerstören von Humor. Stock aus dem Arsch un",
+      "ticketUrl": "https://www.ticketist.io/events/fabio-landert-2027",
+      "buchbar": true,
+      "verkaufsstart": null,
+      "preise": [
+        {
+          "name": "Kategorie 1",
+          "preis": 44,
+          "frei": 5
+        },
+        {
+          "name": "Kategorie 2",
+          "preis": 40,
+          "frei": 19
+        }
+      ],
+      "bild": "assets/events/ticketist/fabio-landert-2027.webp",
+      "bild2x": "assets/events/ticketist/fabio-landert-2027@2x.webp"
     }
   ]
 }

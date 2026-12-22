@@ -40,6 +40,7 @@ import {
   raeumeEventWartelisteAb, setzeNotiz, setzeStatus, wartelisteUebersicht, wegAusTermin, wegStand, wiederBuchbar
 } from './event-warteliste.mjs';
 import ticketistPreise from '../../site/data/ticketist-preise.json';
+import terminStand from '../../site/data/termine.json';
 
 // Ausverkauft laut hinterlegter Kartenliste - derselbe Stand, den die
 // Eventseite als Rueckfall liest. Gilt nur fuer Wege, deren Kategorien der
@@ -2804,7 +2805,11 @@ export class Haus extends DurableObject {
    */
   #alleKennungen() {
     const eigene = this.#lies('eigeneKennungen', []);
-    return [...new Set([...KENNUNGEN, ...(Array.isArray(eigene) ? eigene : [])])];
+    const importiert = this.env?.TERMINE_PROBE_ABGLEICH === 'ja'
+      ? terminStand.termine.filter(t => t.date >= jetztImHaus().datum)
+        .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)])
+      : [];
+    return [...new Set([...KENNUNGEN, ...importiert, ...(Array.isArray(eigene) ? eigene : [])])];
   }
 
   /**
@@ -3056,6 +3061,12 @@ export class Haus extends DurableObject {
   async termine() {
     const stand = this.#lies('termine', {});
     const jetzt = Date.now();
+    // Die Probe hat keinen eigenen Cron. Beim Besuch im Hintergrund suchen,
+    // ohne den Gast aufzuhalten oder den Abruf bei jedem Seitenaufruf zu wiederholen.
+    if (this.env?.TERMINE_PROBE_ABGLEICH === 'ja' && jetzt - this.#lies('probeTerminAbgleich', 0) >= 10 * 60 * 1000) {
+      this.#schreib('probeTerminAbgleich', jetzt);
+      this.ctx.waitUntil(this.entdeckeAbende().catch(error => console.warn('Probe-Terminabgleich:', error.message)));
+    }
     const veraltet = this.#alleKennungen()
       .filter(k => !stand[k] || (jetzt - (stand[k].geholtAm || 0)) > TICKETIST_FRISCH_MS
         // Vor dem 10.11.2026 Gelesenes hat noch keine Kategorien: einmal
