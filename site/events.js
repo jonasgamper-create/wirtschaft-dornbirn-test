@@ -9,6 +9,9 @@
   let alleEvents = [];
   let vorhandeneVideos = new Set();
   const MONATE = new Intl.DateTimeFormat('de-AT', { month: 'short' });
+  // Einmal gebaut statt je Kachel: jede Kachel wird zweimal gezeichnet
+  // (zur Probe und echt), und ein Formatierer kostet am Telefon spuerbar Zeit.
+  const WOCHENTAGE = new Intl.DateTimeFormat('de-AT', { weekday: 'long' });
 
   const escapeHtml = wert => String(wert).replace(/[&<>"']/g, zeichen => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[zeichen]
@@ -80,7 +83,7 @@
     const datum = new Date(`${termin.date}T12:00:00`);
     const tag = termin.date.slice(8, 10);
     const monat = MONATE.format(datum).replace('.', '');
-    const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'long' }).format(datum);
+    const wochentag = WOCHENTAGE.format(datum);
     const fallback = FALLBACK_BILDER[index % FALLBACK_BILDER.length];
     const bild = termin.bild || fallback;
     const video = vorhandeneVideos.has(termin.id) ? `assets/events/${encodeURIComponent(termin.id)}.mp4` : '';
