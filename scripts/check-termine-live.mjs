@@ -11,7 +11,7 @@
 // schickt bei einem Fehlschlag eine Mail. Abende ohne eigenes Pressefoto
 // sind nur ein Hinweis: sie stehen mit Ersatzbild auf der Seite, bis
 // `npm run sync:termine` gelaufen ist.
-import { entdecke, holeTermin } from '../server/src/ticketist.mjs';
+import { entdecke, holeTermin, QUELLSEITEN } from '../server/src/ticketist.mjs';
 
 const DIENST = process.env.DIENST || 'https://wirtschaft-reservierung.jonas-gamper.workers.dev';
 const SEITE = process.env.SEITE || 'https://wirtschaft-dornbirn.pages.dev';
@@ -26,7 +26,16 @@ const json = async url => {
 let fehler = 0;
 const melde = (ok, text) => { if (!ok) fehler += 1; console.log(`${ok ? '  ✓' : '  ✗'} ${text}`); };
 
-const { kennungen: aufSeiten } = await entdecke({}, { hoechstens: 0 });
+const quellenErreichbar = new Set();
+const { kennungen: aufSeiten } = await entdecke({}, {
+  hoechstens: 40,
+  hol: async (url, opts) => {
+    const antwort = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+    if (antwort.ok && QUELLSEITEN.includes(url)) quellenErreichbar.add(url);
+    return antwort;
+  }
+});
+for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), `Programmquelle erreichbar: ${quelle}`);
 melde(aufSeiten.length > 0, `Eigene Eventseiten gelesen: ${aufSeiten.length} Ticketwege verlinkt`);
 
 const dienst = await json(`${DIENST}/api/termine`);
@@ -60,6 +69,12 @@ for (const kennung of aufSeiten) {
 melde(!fehlen.length, fehlen.length
   ? `${fehlen.length} kommende Abende fehlen auf der Webseite: ${fehlen.join(', ')}`
   : 'Jeder kommende Abend der Eventseiten steht auf der Webseite');
+const imBuild = new Set((seite.termine || []).filter(t => t.date >= heute)
+  .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)]));
+const fehltAusBuild = [...imBuild].filter(k => !imDienst.has(k));
+melde(!fehltAusBuild.length, fehltAusBuild.length
+  ? `Kommende Ticketwege aus dem veröffentlichten Stand fehlen im Dienst: ${fehltAusBuild.join(', ')}`
+  : `Alle ${imBuild.size} kommenden Ticketwege aus dem veröffentlichten Stand im Dienst`);
 if (ohneBild.length) console.log(`  · Hinweis: ${ohneBild.length} Abende noch mit Ersatzbild (npm run sync:termine): ${ohneBild.join(', ')}`);
 
 // Gegenprobe: jeder Ticketlink im Dienst zeigt auf seine eigene Kennung.
