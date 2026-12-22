@@ -23,9 +23,7 @@ import { gleicherKontakt, pruefeKontakt } from './kontakt.mjs';
 import { pruefePushAnmeldung, schickePush } from './push.mjs';
 import { fuerDieGaesteseite, ordneEigeneEvents, pruefeEigenesEvent } from './eigene-events.mjs';
 import { feiertageImJahr, istFeiertag } from '../../site/feiertage.mjs';
-import {
-  fuerDenWirt, pruefeWunsch, raeumeAufProfile, schluesselFuer, widerrufe, zaehleBesuch
-} from './gast.mjs';
+import { fuerDenWirt, raeumeAufProfile, schluesselFuer, widerrufe } from './gast.mjs';
 import {
   bestaetige, empfaenger, machEintrag, pruefeAnmeldung, raeumeAufOffene, sperrschluessel
 } from './newsletter.mjs';
@@ -104,8 +102,10 @@ const ONLINE_PRO_STUNDE = 200;
 /**
  * Was den Dienst verlaesst, enthaelt kein Geheimnis. Der Token ist der
  * Schluessel zur Absage: er steht in genau einer Mail und sonst nirgends.
+ * Auch der Schluessel eines Gastprofils bleibt drinnen: eine interne Kennung,
+ * die bis 22.12.2026 in der Antwort auf eine Buchung mitging (Gegenpruefung).
  */
-const ohneGeheimnis = ({ token, ...rest }) => rest;
+const ohneGeheimnis = ({ token, gastSchluessel, ...rest }) => rest;
 
 /** Zeitstempel in der Form, die der Kalender verlangt. */
 const jetztFuerKalender = () =>
@@ -924,6 +924,11 @@ export class Haus extends DurableObject {
     // Der Bildschirm am Eingang bekommt weder Kontaktdaten noch das Profil:
     // dort schaut jeder Gast hin, und "4. Besuch, glutenfrei" neben einem
     // Namen waere genau die Art Aushang, die niemand ueber sich will.
+    //
+    // Im offenen Betrieb (OFFEN=ja: Bedienung ohne Schluessel) geht das Profil
+    // an niemanden. Der Stand ist dann ohne jeden Nachweis abrufbar, und eine
+    // Unvertraeglichkeit ist ein Gesundheitsdatum (Gegenpruefung, 22.12.2026).
+    const offenerBetrieb = String(this.env?.OFFEN || '').toLowerCase() === 'ja';
     const fuerRolle = party => {
       if (rolle === 'schirm') {
         const { kontakt, gastSchluessel, ...rest } = party;
@@ -931,7 +936,7 @@ export class Haus extends DurableObject {
       }
       const { gastSchluessel, ...rest } = party;
       const profil = gastSchluessel ? fuerDenWirt(this.#gastLies(gastSchluessel)) : null;
-      return profil ? { ...rest, gast: profil } : rest;
+      return profil && !offenerBetrieb ? { ...rest, gast: profil } : rest;
     };
     return {
       floorplan: this.#plan(),
@@ -1032,25 +1037,37 @@ export class Haus extends DurableObject {
     // Oeffnungszeiten an, aber die Seite ist nicht die Grenze. Ein Aufruf mit
     // 20:00 Uhr wurde bis 22.09. angenommen - abends ist die "wirtschaft"
     // aber zu (Tischreservierung nur mittags, abends zaehlt das Ticket).
-    const oeffnung = await this.oeffnung();
+    const oeffnung = this.#oeffnung();
     const minuten = wert => Number(String(wert).slice(0, 2)) * 60 + Number(String(wert).slice(3, 5));
     const gewuenscht = minuten(gecheckt.anfrage.time);
     if (gewuenscht < minuten(oeffnung.von) || gewuenscht > minuten(oeffnung.bis)) {
       return { ok: false, grund: 'uhrzeit' };
     }
 
-    // Das Gastprofil - nur wenn der Gast ausdruecklich zugestimmt hat. Sein
-    // Schluessel wird HIER gerechnet, vor allem, was den Bestand liest: das
-    // Rechnen wartet (await). Bis 22.12.2026 stand es zwischen "Belegung
-    // lesen" und "speichern". Kommt in dieser Pause eine zweite Buchung
-    // dran, sehen beide denselben freien Tisch und keinen Doppelklick - in
-    // der Pruefung (check-generalprobe.mjs) passiert genau das. Ob die
-    // Laufzeit bei Cloudflare an dieser Stelle wirklich eine zweite Buchung
-    // dazwischenlaesst, ist nicht belegt; der Dienst soll davon nicht
-    // abhaengen (Gegenpruefung). Ab hier bis zum Speichern wartet diese
-    // Funktion auf nichts mehr.
-    const wunsch = pruefeWunsch(roh?.profil);
-    const gastSchluessel = wunsch.merken ? await schluesselFuer(kontaktCheck.kontakt) : null;
+    // Bis zum Speichern wartet diese Funktion auf nichts (kein await): vom
+    // ersten Blick in den Bestand - Tag zu, Zeit gesperrt - bis #sichere()
+    // laeuft sie in einem Zug. Zwei Buchungen im selben Augenblick koennen
+    // einander deshalb nicht uebersehen, und was das Haus sperrt, gilt schon
+    // fuer die naechste Buchung.
+    //
+    // Bis 22.12.2026 gab es hier zwei Pausen: die Oeffnungszeiten wurden
+    // "erwartet", und fuer ein Gastprofil wurde ein Schluessel gerechnet - der
+    // stand sogar zwischen "Belegung lesen" und "speichern". In der Pruefung
+    // (check-generalprobe.mjs) bekamen zwei gleichzeitige Buchungen so
+    // denselben Tisch. Ob die Laufzeit bei Cloudflare an diesen Stellen
+    // wirklich eine zweite Buchung dazwischenlaesst, ist nicht belegt; der
+    // Dienst soll davon nicht abhaengen (Gegenpruefung).
+    //
+    // Ein Gastprofil legt eine Buchung nicht mehr an und aendert auch keines.
+    // Die Seite fragt seit 23.08.2026 nicht mehr danach, und die
+    // Datenschutzerklaerung beschreibt es seither nicht mehr - der Dienst nahm
+    // den Wunsch (`profil`) trotzdem weiter an. Wer eine fremde Adresse
+    // nannte, konnte so deren Profil hochzaehlen und die gespeicherte
+    // Unvertraeglichkeit ueberschreiben, ohne jeden Nachweis (Gegenpruefung).
+    // Bestehende Profile bleiben: das Haus sieht sie an ihren Reservierungen,
+    // der Widerruf loescht sie (gastAuskunft), nach zwei Jahren fallen sie
+    // weg. Wer den Baustein wieder will, braucht zuerst eine Bestaetigung der
+    // Adresse; die Bausteine dafuer liegen in gast.mjs.
 
     // Notbremse: Zaehler je angefangener Stunde, ohne irgendeine Kennung des
     // Absenders zu speichern. Eine IP zu hinterlegen waere mehr Datenhaltung,
@@ -1079,7 +1096,7 @@ export class Haus extends DurableObject {
     // - Hinaus geht nur, was die Seite fuer ihren Satz braucht.
     const doppelt = parties.find(party => party.status !== 'storniert'
       && party.date === anfrage.date && party.time === anfrage.time
-      && party.name.toLowerCase() === anfrage.name.toLowerCase()
+      && String(party.name || '').toLowerCase() === anfrage.name.toLowerCase()
       && gleicherKontakt(party.kontakt, kontaktCheck.kontakt));
     if (doppelt) {
       return {
@@ -1142,18 +1159,6 @@ export class Haus extends DurableObject {
       quelle: 'online',
       eingegangen: new Date().toISOString()
     };
-    // Das Profil haengt am Kontakt, nicht an der Reservierung: die verfaellt
-    // nach dreissig Tagen, das Profil ueberlebt sie.
-    if (gastSchluessel) {
-      this.#gastSichere(gastSchluessel, zaehleBesuch(this.#gastLies(gastSchluessel), {
-        jetzt: new Date().toISOString(), datum: anfrage.date, wunsch
-      }));
-      // Der Schluessel kommt an die Reservierung, damit der Wirt das Profil
-      // sehen kann, ohne dass der Stand den Hash erst rechnen muss - er
-      // wird bei jeder Aenderung neu gebaut, auch mitten im Mittag.
-      party.gastSchluessel = gastSchluessel;
-    }
-
     this.#sichere(party);
     this.#zaehle(party.date, 'reservierungen', '-', 1);
     this.#zaehle(party.date, 'gaeste', '-', Number(party.guests) || 0);
@@ -1836,9 +1841,14 @@ export class Haus extends DurableObject {
     return { ok: true, ...this.hinweis() };
   }
 
-  async oeffnung() {
+  /** Die Mittagszeiten des Hauses. Ohne Warten lesbar - siehe buche(). */
+  #oeffnung() {
     const roh = this.#lies('oeffnungszeiten', null);
-    return { ok: true, von: roh?.von || '11:30', bis: roh?.bis || '13:30' };
+    return { von: roh?.von || '11:30', bis: roh?.bis || '13:30' };
+  }
+
+  async oeffnung() {
+    return { ok: true, ...this.#oeffnung() };
   }
 
   async setzeOeffnung(von, bis) {
@@ -2061,23 +2071,57 @@ export class Haus extends DurableObject {
     if (!ersetzen) return { ok: false, grund: 'ersetzen_fehlt' };
     const geprueft = pruefeSicherung(roh);
     if (!geprueft.ok) return geprueft;
-    this.ctx.storage.transactionSync(() => {
-      // Ersetzt wird genau, was die Datei traegt: eine aeltere Datei kennt
-      // zwei Tabellen noch nicht und darf sie deshalb auch nicht leeren.
-      for (const [name, spalten] of Object.entries(tabellenFuer(roh.version))) {
-        this.ctx.storage.sql.exec(`DELETE FROM ${name}`);
-        const platzhalter = spalten.map(() => '?').join(', ');
-        for (const zeile of roh.tabellen[name]) {
-          this.ctx.storage.sql.exec(
-            `INSERT INTO ${name} (${spalten.join(', ')}) VALUES (${platzhalter})`,
-            ...zeileNachInnen(name, zeile)
-          );
+    let unlesbar = false;
+    try {
+      this.ctx.storage.transactionSync(() => {
+        // Ersetzt wird genau, was die Datei traegt: eine aeltere Datei kennt
+        // zwei Tabellen noch nicht und darf sie deshalb auch nicht leeren.
+        for (const [name, spalten] of Object.entries(tabellenFuer(roh.version))) {
+          this.ctx.storage.sql.exec(`DELETE FROM ${name}`);
+          const platzhalter = spalten.map(() => '?').join(', ');
+          for (const zeile of roh.tabellen[name]) {
+            this.ctx.storage.sql.exec(
+              `INSERT INTO ${name} (${spalten.join(', ')}) VALUES (${platzhalter})`,
+              ...zeileNachInnen(name, zeile)
+            );
+          }
         }
-      }
-    });
+        // Probelesen, noch in der Transaktion: baut der Dienst aus dem neuen
+        // Bestand seinen Stand - fuer Wirt, Bildschirm und Kueche - und liest
+        // er, was jede Buchung zuerst liest (Tag zu, Tag voll, Zeit
+        // gesperrt), kann er damit arbeiten. Scheitert das, rollt die
+        // Transaktion zurueck und der alte Bestand steht unveraendert da.
+        //
+        // pruefeSicherung() sieht nur die Form: Text ist Text, JSON ist JSON,
+        // eine Liste ist eine Liste. Eine Datei mit einem Menueplan ohne
+        // Inhalt kam bis 22.12.2026 durch, wurde festgeschrieben - und danach
+        // scheiterte jeder Aufruf der Wirt-Ansicht (Gegenpruefung). Jeden
+        // denkbaren Inhalt einzeln zu verbieten waere ein zweites Schema, das
+        // veraltet - und eines, das eine echte Sicherung irrtuemlich ablehnen
+        // kann. Der Dienst selbst ist der genauere Pruefer: was er vor der
+        // Sicherung lesen konnte, kann er auch danach lesen.
+        //
+        // Nicht gelesen wird, was nur in einzelnen Ablaeufen vorkommt (das
+        // Programm der Abende, die angemeldeten Geraete des Hauses). Dort
+        // faengt die Formpruefung das Groebste ab.
+        try {
+          for (const rolle of ['haus', 'schirm', 'kueche']) this.#stand(rolle);
+          const heute = jetztImHaus().datum;
+          this.#tagIstZu(heute);
+          this.#onlineGesperrt(heute, '12:00');
+        } catch (fehler) {
+          unlesbar = true;
+          throw fehler;
+        }
+      });
+    } catch (fehler) {
+      if (unlesbar) return { ok: false, grund: 'bestand_unlesbar' };
+      throw fehler;
+    }
     // Der Wecker fuers Aufraeumen gehoert nicht zum Bestand, er haengt am
     // Dienst. Nach einem Umzug in einen neuen Dienst gab es deshalb keinen -
     // die Loeschfristen liefen erst wieder an, wenn zufaellig jemand buchte.
+    // Gestellt wird er erst hier: nur wenn wirklich etwas eingespielt ist.
     await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
     this.#meldeAenderung();
     return { ok: true, eingespielt: geprueft.zaehler, erstellt: roh.erstellt || null };
@@ -2580,13 +2624,23 @@ export class Haus extends DurableObject {
     // - Die Frage kommt VOR der Kuechengrenze. Fuellt die erste Bestellung
     //   die Viertelstunde, hiess es beim zweiten Klick sonst "ausgelastet,
     //   waehl eine andere Zeit" - und der Gast bestellte ein zweites Mal.
+    //
+    // Und zwei aus der zweiten Runde der Gegenpruefung:
+    //
+    // - Verglichen wird die Zeit, die der Gast GENANNT hat. Verschiebt die
+    //   Kueche die Bestellung ("dauert laenger"), traegt sie eine neue
+    //   Abholzeit - wer dann noch einmal dieselbe Bestellung schickte, stand
+    //   zweimal da. Die urspruengliche Zeit steht in `verschobenVon`.
+    // - Die Reihenfolge der Gerichte zaehlt nicht: derselbe Korb bleibt
+    //   derselbe, egal wie er sortiert ankommt.
     const neu = gecheckt.bestellung;
     const zeitZaehlt = Boolean(neu) && (neu.vorbestellung || gecheckt.zeitGenannt === true);
-    const gerichte = bestellung => JSON.stringify((bestellung.posten || []).map(posten => [posten.id, posten.name, posten.menge]));
+    const gerichte = bestellung => JSON.stringify((bestellung.posten || [])
+      .map(posten => [posten.id, posten.name, posten.menge]).sort());
     const doppelt = neu && this.#takeawayAlle().find(bestellung => bestellung.status === 'offen'
       && bestellung.date === neu.date
-      && (!zeitZaehlt || bestellung.abholzeit === neu.abholzeit)
-      && bestellung.name.toLowerCase() === neu.name.toLowerCase()
+      && (!zeitZaehlt || (bestellung.verschobenVon || bestellung.abholzeit) === neu.abholzeit)
+      && String(bestellung.name || '').toLowerCase() === neu.name.toLowerCase()
       && bestellung.telefon === neu.telefon
       && gerichte(bestellung) === gerichte(neu));
     if (doppelt) {

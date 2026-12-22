@@ -134,7 +134,7 @@ drei Tage lang gingen keine Mails hinaus. Seither: zählen.
 | `ABSENDER_SERVICE`, `ABSENDER_WARTELISTE`, `ABSENDER_KULTURHAUS`, `EVENTS_ABSENDER` | Absender je Zweck (Reservierung/Takeaway, Warteliste „wirtschaft“, Warteliste Kulturhaus, Terminliste). **Alle leer, bis die Domains im Brevo-Konto des Hauses beglaubigt sind und dessen API-Schlüssel als `BREVO_KEY` im Dienst steht** (§9) – eine unbeglaubigte Adresse lässt Brevo gar nichts versenden. Leer heißt: es gilt `BREVO_ABSENDER`. |
 | `ANFRAGE_MAIL` | Wohin Anfragen aus Locations und Agentur gehen: `uri@eugen.family` (Hausentscheid 03.11., live seit 10.11.2026; vorher `willkommen@`). Seit 11.11. zeigen auch der Notweg der Formulare (Dienst nicht erreichbar → das Formular öffnet eine Mail) und die Vorgabe im Dienst dorthin. „Antworten“ in dieser Mail geht direkt an den Gast (`replyTo`); die Bestätigung an den Gast trägt `replyTo` `uri@eugen.family`. `willkommen@` bleibt Kontaktadresse der Seite. |
 | `ALT_RESERVIERUNG`, `ALT_TAKEAWAY` | Brücke ins Altsystem; leer heißt aus. Nach der Abschaltung der alten Seite beide leer. |
-| `OFFEN` | `"ja"` öffnet die Wirt-Ansicht **ohne** Hausschlüssel für jeden. Nur für Testphasen. Steht auf `"nein"`. |
+| `OFFEN` | `"ja"` öffnet die Wirt-Ansicht **ohne** Hausschlüssel für jeden. Nur für Testphasen. Steht auf `"nein"`. Gastprofile zeigt die Wirt-Ansicht in diesem Betrieb niemandem (seit 22.12.2026) – sie wäre sonst ohne jeden Nachweis lesbar. |
 | `VAPID_OEFFENTLICH`, `VAPID_KONTAKT` | Öffentlicher Teil des Push-Ausweises (kein Geheimnis). |
 
 **Erzeugte Dateien im Verzeichnis.** `npm run ci` baut `site/index.html`
@@ -236,9 +236,25 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 Der Import leert jede Tabelle und befüllt sie neu, in einer Transaktion;
 ohne `ersetzen=1` passiert nichts. Beide Wege verlangen den Hausschlüssel,
 auch wenn `OFFEN` gilt (seit 22.12.2026). Vor dem Ersetzen prüft der Dienst
-die ganze Datei: fehlt eine Tabelle oder Spalte oder ist eine Zeile nicht als
-JSON lesbar (Grund endet auf `_json`), lehnt er sie ab und der Bestand bleibt,
-wie er war. Nach dem Einspielen stellt er den Wecker für das tägliche
+die ganze Datei in zwei Schritten, und in beiden bleibt der Bestand bei einer
+Ablehnung, wie er war:
+
+1. **Die Form.** Fehlt eine Tabelle oder Spalte, ist eine Zeile nicht als
+   JSON lesbar (Grund endet auf `_json`) oder ist eine Einstellung, die der
+   Dienst als Liste oder als Objekt liest, etwas anderes (Grund endet auf
+   `_wert_liste` oder `_wert_objekt`, die Zahl davor ist die Zeile in
+   `einstellungen`), lehnt er die Datei ab, bevor er etwas anfasst.
+2. **Das Probelesen.** Noch in der Transaktion baut der Dienst aus dem neuen
+   Bestand, was Wirt-Ansicht, Bildschirm und Küche sehen, und liest die
+   Sperren, die jede Buchung zuerst liest. Scheitert das (Grund
+   `bestand_unlesbar`), rollt er alles zurück. Das fängt Inhalte, die der
+   Form nach stimmen und mit denen er trotzdem nicht arbeiten kann – etwa
+   ein Menüplan ohne Inhalt. Nicht probegelesen werden das Programm der
+   Abende und die angemeldeten Geräte des Hauses.
+
+Eine Datei, die der Dienst selbst geschrieben hat, besteht beides immer. Die
+Ablehnung trifft nur von Hand bearbeitete oder beschädigte Dateien.
+Nach dem Einspielen stellt er den Wecker für das tägliche
 Aufräumen neu – der gehört zum Dienst, nicht zur Datei. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
 Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
@@ -259,13 +275,23 @@ und Bestellungen werden spätestens 30 Tage nach dem Termin gelöscht;
 Wartelisten-Einträge nach dem Tag; Newsletter-Abonnenten bleiben bis zur
 Abmeldung. Gastprofile fallen zwei Jahre nach dem letzten Besuch weg.
 
-**Gastprofile:** Die Reservierungsseite legt seit 23.08.2026 keine mehr an.
-Der Dienst hat den Baustein noch. `POST /api/gast` ist öffentlich und dient
-nur dem Widerruf (`widerruf: "alles"` oder `"gesundheit"`): die Antwort ist
-immer dieselbe und nennt nie den Inhalt eines Profils. Bis 22.12.2026 gab
-dieser Weg jedem, der die Adresse eines Gastes nannte, dessen Besuchszahl und
-Unverträglichkeit zurück. Auskunft über ein Profil gibt das Haus selbst
-(Wirt-Ansicht, an der Reservierung).
+**Gastprofile:** Die Reservierungsseite fragt seit 23.08.2026 nicht mehr
+danach, und seit 22.12.2026 legt auch der Dienst über eine Buchung keines
+mehr an und ändert keines. Bis dahin nahm er den Wunsch (`profil` in der
+Buchung) weiter an, wenn ihn jemand von Hand mitschickte: wer die Adresse
+eines Gastes nannte, konnte dessen Besuche hochzählen und die gespeicherte
+Unverträglichkeit überschreiben – ohne jeden Nachweis. Profile, die es schon
+gibt, bleiben: Das Haus sieht sie in der Wirt-Ansicht an der Reservierung,
+nach zwei Jahren ohne Besuch fallen sie weg. `POST /api/gast` ist öffentlich
+und dient nur dem Widerruf (`widerruf: "alles"` oder `"gesundheit"`): die
+Antwort ist immer dieselbe und nennt nie den Inhalt eines Profils. Bis
+22.12.2026 gab dieser Weg jedem, der die Adresse eines Gastes nannte, dessen
+Besuchszahl und Unverträglichkeit zurück. Der Widerruf verlangt weiterhin
+keinen Nachweis – wer eine Adresse kennt, kann das Profil dazu löschen
+lassen. Ob der Baustein bleibt, entscheidet das Haus; wer ihn wieder
+einschaltet, braucht zuerst eine Bestätigung der Adresse (die Bausteine
+liegen in `server/src/gast.mjs`, der Dienst ruft sie beim Buchen nicht mehr
+auf).
 
 **Testdaten:** Namen mit `TEST` sind Testdaten. Vor dem echten Start in der
 Wirt-Ansicht entfernen (Reservierung: „entfernen“; Takeaway: „Tag leeren“)
