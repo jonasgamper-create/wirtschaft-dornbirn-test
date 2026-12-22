@@ -208,7 +208,7 @@ reine Infoseite.
 ## 6. Daten: Durable Object, Sicherung, Fristen
 
 Der Dienst hält alles in **einer** SQLite-Datenbank (Durable Object
-`Haus`), sieben Tabellen:
+`Haus`), zehn Tabellen – neun davon stehen in der Sicherung:
 
 | Tabelle | Inhalt |
 |---|---|
@@ -219,6 +219,8 @@ Der Dienst hält alles in **einer** SQLite-Datenbank (Durable Object
 | `zahlen` | Tageszähler für die Monatszahlen |
 | `sperrliste` | Fingerabdrücke abgewiesener Absender |
 | `mittagskarte` | die hochgeladene PDF-Karte in Teilen (BLOB) |
+| `terminstopp` | wer in seiner Bestätigung keine Veranstaltungshinweise mehr will – nur ein Fingerabdruck der Adresse. In der Sicherung seit 22.12.2026 (Version 2) |
+| `gastprofile` | Gastprofile mit Einwilligung (Besuche, Wünsche, freiwillig genannte Unverträglichkeit), Schlüssel ist ein Fingerabdruck. In der Sicherung seit 22.12.2026 (Version 2) |
 | `geheimnisse` | seit 15.11.2026: der Brevo-Schlüssel und die Absender, wenn das Haus den Versand selbst umgestellt hat (§5). **Nicht** in der Sicherung |
 
 **Sicherung – der ganze Bestand als Datei** (seit 30.09.):
@@ -234,8 +236,17 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 Der Import leert jede Tabelle und befüllt sie neu, in einer Transaktion;
 ohne `ersetzen=1` passiert nichts. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
-Datei enthält **Gästedaten** – nicht ins Repository, nicht per Mail, nach
-Gebrauch löschen. Empfehlung: einmal wöchentlich sichern (ein Cron-Job auf
+Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
+eine freiwillig genannte Unverträglichkeit stehen kann. Deshalb: nicht ins
+Repository, nicht per Mail, nach Gebrauch löschen.
+
+**Version 2 (22.12.2026):** Bis dahin fehlten `terminstopp` und
+`gastprofile` in der Datei. Bei einem Umzug in ein anderes Konto wären die
+Widersprüche gegen Terminhinweise und die Gastprofile verloren gegangen.
+Eine ältere Datei (Version 1) lässt sich weiter einspielen: sie ersetzt ihre
+sieben Tabellen und rührt die beiden anderen nicht an. `npm run ci` vergleicht
+seither die Tabellen des Dienstes mit denen der Sicherung – eine neue Tabelle
+ohne Sicherung fällt sofort auf. Empfehlung: einmal wöchentlich sichern (ein Cron-Job auf
 irgendeinem Rechner mit dem Hausschlüssel genügt).
 
 **Fristen** (so steht es auf der Seite, so tut es der Dienst): Reservierungen

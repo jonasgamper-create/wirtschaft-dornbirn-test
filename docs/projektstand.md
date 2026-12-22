@@ -17,7 +17,7 @@ Spezialdokumenten, auf die hier verwiesen wird.
 | Wirt-Ansicht | `/tischplan/wirt.html` | im täglichen Gebrauch, hinter Hausschlüssel |
 | Termine | ticketist.io, 46 Kennungen | live gelesen, 31 Abende |
 | Testumgebung | zweiter Worker, `?probe=1`; dazu die Testseite `https://probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb) | seit 17.09., siehe [testumgebung.md](testumgebung.md) |
-| Sicherung | `GET/POST /api/sicherung` | seit 30.09., alle sieben Tabellen als Datei; siehe [betriebshandbuch.md](betriebshandbuch.md) §6 |
+| Sicherung | `GET/POST /api/sicherung` | seit 30.09., seit 22.12. alle neun Tabellen mit Bestand als Datei (Version 2, ältere Dateien bleiben einspielbar); siehe [betriebshandbuch.md](betriebshandbuch.md) §6 |
 
 ## Was seit dem Kundendokument vom 16.09. passiert ist
 

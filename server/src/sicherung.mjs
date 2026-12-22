@@ -6,16 +6,26 @@
 // an den Kunden (eigenes Konto) braucht es deshalb Export und Import - und
 // dieselbe Datei ist danach das Backup, das bisher fehlte.
 //
-// Was drin ist: alle sieben Tabellen, Zeile fuer Zeile, so wie sie liegen.
-// Die JSON-Spalten (daten, wert) bleiben Text - nichts wird gedeutet oder
-// bereinigt, damit der Import exakt das zurueckschreibt, was der Export
+// Was drin ist: alle neun Tabellen mit Bestand, Zeile fuer Zeile, so wie sie
+// liegen. Die JSON-Spalten (daten, wert) bleiben Text - nichts wird gedeutet
+// oder bereinigt, damit der Import exakt das zurueckschreibt, was der Export
 // gelesen hat. Die PDF-Teile der Mittagskarte (BLOB) gehen als Base64.
 //
-// Was NICHT drin ist: die Geheimnisse (HAUS_TOKEN, BREVO_KEY, VAPID_PRIVAT).
-// Die gehoeren nie in eine Datei, die herumgereicht wird; der neue Betreuer
-// erzeugt eigene.
+// Was NICHT drin ist: die Geheimnisse (HAUS_TOKEN, BREVO_KEY, VAPID_PRIVAT)
+// und die Tabelle `geheimnisse`. Die gehoeren nie in eine Datei, die
+// herumgereicht wird; der neue Betreuer erzeugt eigene.
+//
+// Version 2 (22.12.2026): `terminstopp` und `gastprofile` sind dazugekommen.
+// Beide Tabellen gab es schon, als die Sicherung entstand - sie fehlten in
+// der Datei. Bei einem Umzug in ein anderes Konto waeren damit die
+// Widersprueche gegen Terminhinweise verloren gegangen (wer "keine Hinweise
+// mehr" gesagt hat, haette wieder welche bekommen) und die Gastprofile, denen
+// Gaeste ausdruecklich zugestimmt haben. Gefunden in der Generalprobe.
+// Dateien der Version 1 lassen sich weiter einspielen: sie ersetzen die
+// sieben Tabellen, die sie tragen, und ruehren die beiden neuen nicht an -
+// genau so, wie es bis dahin war.
 
-export const SICHERUNG_VERSION = 1;
+export const SICHERUNG_VERSION = 2;
 
 /** Die Tabellen in der Reihenfolge, in der sie gesichert werden. */
 export const TABELLEN = {
@@ -25,8 +35,25 @@ export const TABELLEN = {
   takeaway: ['id', 'tag', 'daten'],
   zahlen: ['tag', 'art', 'name', 'menge'],
   sperrliste: ['fingerabdruck', 'seit'],
-  mittagskarte: ['nr', 'teil']
+  mittagskarte: ['nr', 'teil'],
+  terminstopp: ['fingerabdruck', 'seit'],
+  gastprofile: ['schluessel', 'daten']
 };
+
+/** Was eine Datei der Version 1 noch nicht kannte. */
+const ERST_SEIT_VERSION_2 = ['terminstopp', 'gastprofile'];
+
+/**
+ * Welche Tabellen traegt eine Datei dieser Version? Unbekannte Version: null.
+ * Diese eine Stelle entscheidet, was beim Einspielen ersetzt wird.
+ */
+export function tabellenFuer(version) {
+  if (version === SICHERUNG_VERSION) return TABELLEN;
+  if (version === 1) {
+    return Object.fromEntries(Object.entries(TABELLEN).filter(([name]) => !ERST_SEIT_VERSION_2.includes(name)));
+  }
+  return null;
+}
 
 /** Bytes -> Base64 (ohne Node-Buffer, laeuft im Worker wie im Test). */
 export function alsBase64(bytes) {
@@ -48,19 +75,20 @@ export function ausBase64(text) {
 /**
  * Eine Sicherung pruefen, bevor sie eingespielt wird.
  *
- * Streng: jede Tabelle muss da sein (auch leer), jede Zeile muss genau die
- * Spalten tragen, Text muss Text sein und Zahlen Zahlen. Eine Datei, die
- * halb passt, wird ganz abgelehnt - lieber "unbrauchbar" als ein Bestand,
- * in dem die Haelfte fehlt.
+ * Streng: jede Tabelle ihrer Version muss da sein (auch leer), jede Zeile
+ * muss genau die Spalten tragen, Text muss Text sein und Zahlen Zahlen. Eine
+ * Datei, die halb passt, wird ganz abgelehnt - lieber "unbrauchbar" als ein
+ * Bestand, in dem die Haelfte fehlt.
  */
 export function pruefeSicherung(roh) {
   if (!roh || typeof roh !== 'object') return { ok: false, grund: 'kein_objekt' };
-  if (roh.version !== SICHERUNG_VERSION) return { ok: false, grund: 'version' };
+  const erwartet = tabellenFuer(roh.version);
+  if (!erwartet) return { ok: false, grund: 'version' };
   const tabellen = roh.tabellen;
   if (!tabellen || typeof tabellen !== 'object') return { ok: false, grund: 'tabellen' };
 
   const zaehler = {};
-  for (const [name, spalten] of Object.entries(TABELLEN)) {
+  for (const [name, spalten] of Object.entries(erwartet)) {
     const zeilen = tabellen[name];
     if (!Array.isArray(zeilen)) return { ok: false, grund: `tabelle_${name}` };
     for (const [n, zeile] of zeilen.entries()) {

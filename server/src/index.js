@@ -19,7 +19,7 @@ import {
 import standardPlan from '../../site/data/floorplan.json';
 import eventDaten from '../../site/data/events.json';
 import { shift } from '../../site/table-assignment.mjs';
-import { pruefeKontakt } from './kontakt.mjs';
+import { gleicherKontakt, pruefeKontakt } from './kontakt.mjs';
 import { pruefePushAnmeldung, schickePush } from './push.mjs';
 import { fuerDieGaesteseite, ordneEigeneEvents, pruefeEigenesEvent } from './eigene-events.mjs';
 import { feiertageImJahr, istFeiertag } from '../../site/feiertage.mjs';
@@ -65,7 +65,7 @@ import {
   statistik, VORAUS_TAGE
 } from './takeaway.mjs';
 import { fortgeschrieben, montagDanach, naechsteWoche, normalisiereMenueplan, takeawayAusPlan } from './menueplan.mjs';
-import { TABELLEN, pruefeSicherung, zeileNachAussen, zeileNachInnen, SICHERUNG_VERSION } from './sicherung.mjs';
+import { TABELLEN, pruefeSicherung, tabellenFuer, zeileNachAussen, zeileNachInnen, SICHERUNG_VERSION } from './sicherung.mjs';
 import {
   BREVO_API, HAUS_ABSENDER, PRUEFUNG_GILT_MS, PRUEFUNGEN_JE_STUNDE, VERSUCHE_JE_STUNDE, absenderFuer,
   gueltigeEinrichtung, liesAdresse, liesSchluessel, pruefeVersand, pruefungGilt, schluesselEnde
@@ -1052,10 +1052,29 @@ export class Haus extends DurableObject {
     const parties = this.#alle();
 
     // Dieselbe Person, derselbe Tag, dieselbe Zeit: das ist ein Doppelklick,
-    // keine zweite Gruppe.
-    const doppelt = parties.find(party => party.date === anfrage.date && party.time === anfrage.time
-      && party.name.toLowerCase() === anfrage.name.toLowerCase());
-    if (doppelt) return { ok: true, doppelt: true, reservierung: doppelt };
+    // keine zweite Gruppe. Seit der Generalprobe vom 22.12.2026 gilt dafuer:
+    //
+    // - "Dieselbe Person" heisst derselbe Name UND dieselbe Erreichbarkeit.
+    //   Der Name allein genuegte bis dahin - und die Antwort trug die ganze
+    //   gespeicherte Reservierung: wer Name, Tag und Zeit eines Gastes kannte,
+    //   bekam dessen Mailadresse, Telefonnummer, Wunsch und den Schluessel
+    //   zur Absage. Dieser Aufruf ist oeffentlich. Jetzt erfaehrt ein Fremder
+    //   nichts mehr, nicht einmal, ob es die Reservierung gibt - und zwei
+    //   Gaeste mit demselben Namen zur selben Zeit bekommen beide ihren Platz.
+    // - Eine abgesagte Reservierung zaehlt nicht. Wer absagte und dieselbe
+    //   Zeit noch einmal buchte, las "haben wir schon", waehrend im Haus nur
+    //   die stornierte stand.
+    // - Hinaus geht nur, was die Seite fuer ihren Satz braucht.
+    const doppelt = parties.find(party => party.status !== 'storniert'
+      && party.date === anfrage.date && party.time === anfrage.time
+      && party.name.toLowerCase() === anfrage.name.toLowerCase()
+      && gleicherKontakt(party.kontakt, kontaktCheck.kontakt));
+    if (doppelt) {
+      return {
+        ok: true, doppelt: true,
+        reservierung: { name: doppelt.name, date: doppelt.date, time: doppelt.time, guests: doppelt.guests }
+      };
+    }
 
     // Ist die Automatik aus, wird die Anfrage angenommen, aber nicht gesetzt -
     // Wolfgang teilt selbst ein. Der Gast erfaehrt das auch so.
@@ -2036,7 +2055,9 @@ export class Haus extends DurableObject {
     const geprueft = pruefeSicherung(roh);
     if (!geprueft.ok) return geprueft;
     this.ctx.storage.transactionSync(() => {
-      for (const [name, spalten] of Object.entries(TABELLEN)) {
+      // Ersetzt wird genau, was die Datei traegt: eine aeltere Datei kennt
+      // zwei Tabellen noch nicht und darf sie deshalb auch nicht leeren.
+      for (const [name, spalten] of Object.entries(tabellenFuer(roh.version))) {
         this.ctx.storage.sql.exec(`DELETE FROM ${name}`);
         const platzhalter = spalten.map(() => '?').join(', ');
         for (const zeile of roh.tabellen[name]) {
@@ -2531,14 +2552,28 @@ export class Haus extends DurableObject {
     });
     if (!gecheckt.ok) return { ok: false, grund: gecheckt.grund, frei: gecheckt.frei || null };
 
-    // Doppelklick: gleicher Name, gleiche Nummer, gleiche Summe am selben Tag
-    // ist keine zweite Bestellung.
-    const heutige = this.#takeawayAlle().filter(bestellung => bestellung.date === heute);
-    const doppelt = heutige.find(bestellung => bestellung.status === 'offen'
-      && bestellung.name.toLowerCase() === gecheckt.bestellung.name.toLowerCase()
-      && bestellung.telefon === gecheckt.bestellung.telefon
-      && bestellung.summe === gecheckt.bestellung.summe);
-    if (doppelt) return { ok: true, doppelt: true, nummer: doppelt.nummer, abholzeit: doppelt.abholzeit, summe: doppelt.summe };
+    // Doppelklick: gleicher Name, gleiche Nummer, gleiche Summe am selben
+    // ABHOLTAG ist keine zweite Bestellung. Bis 22.12.2026 verglich diese
+    // Stelle mit dem Tag von heute - eine Vorbestellung fuer morgen fand sich
+    // deshalb nie wieder, und wer nach einer haengenden Verbindung noch einmal
+    // drueckte, stand zweimal in der Kueche (Generalprobe). Bei einer
+    // Vorbestellung gehoert die Abholzeit dazu: dieselbe Person darf fuer
+    // denselben Tag sehr wohl ein zweites Mal bestellen, nur eben nicht
+    // dasselbe zur selben Zeit.
+    const neu = gecheckt.bestellung;
+    const doppelt = this.#takeawayAlle().find(bestellung => bestellung.status === 'offen'
+      && bestellung.date === neu.date
+      && (!neu.vorbestellung || bestellung.abholzeit === neu.abholzeit)
+      && bestellung.name.toLowerCase() === neu.name.toLowerCase()
+      && bestellung.telefon === neu.telefon
+      && bestellung.summe === neu.summe);
+    if (doppelt) {
+      return {
+        ok: true, doppelt: true, nummer: doppelt.nummer, abholzeit: doppelt.abholzeit,
+        // Der Tag gehoert dazu: ohne ihn nannte die Seite "demnaechst".
+        date: doppelt.date, vorbestellung: doppelt.vorbestellung === true, summe: doppelt.summe
+      };
+    }
 
     const laufend = (Number(this.#lies('taZaehler', 0)) || 0) + 1;
     this.#schreib('taZaehler', laufend);

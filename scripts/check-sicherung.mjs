@@ -5,9 +5,10 @@
 // Datenbank steht. Ob GET und POST /api/sicherung wirklich funktionieren,
 // zeigt der Durchlauf gegen die Probe (docs/uebergabe.md, Abschnitt Beleg).
 
+import { readFile } from 'node:fs/promises';
 import {
   SICHERUNG_VERSION, TABELLEN, alsBase64, ausBase64, leereSicherung,
-  pruefeSicherung, zeileNachAussen, zeileNachInnen
+  pruefeSicherung, tabellenFuer, zeileNachAussen, zeileNachInnen
 } from '../server/src/sicherung.mjs';
 
 let fehler = 0;
@@ -18,7 +19,28 @@ const check = (was, bedingung, detail = '') => {
 // --- Form -------------------------------------------------------------------
 const leer = leereSicherung('2026-09-30T10:00:00Z');
 check('Leere Sicherung ist gueltig', pruefeSicherung(leer).ok === true);
-check('Sieben Tabellen', Object.keys(TABELLEN).length === 7);
+check('Neun Tabellen', Object.keys(TABELLEN).length === 9);
+
+// --- Vollstaendigkeit: jede Tabelle des Dienstes ist gesichert ----------------
+//
+// Genau das fehlte bis 22.12.2026: der Dienst hatte zwei Tabellen mehr, als
+// die Sicherung kannte, und keine Pruefung merkte es. Deshalb wird hier der
+// Dienst selbst gelesen. Wer eine Tabelle anlegt, muss sie entweder sichern
+// oder hier ausdruecklich ausnehmen - mit Begruendung.
+const BEWUSST_NICHT_GESICHERT = ['geheimnisse']; // Schluessel gehoeren in keine Datei
+const dienst = await readFile(new URL('../server/src/index.js', import.meta.url), 'utf8');
+const imDienst = [...dienst.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(treffer => treffer[1]);
+check('Tabellen des Dienstes gefunden', imDienst.length >= 9, String(imDienst.length));
+const ungesichert = imDienst.filter(name => !TABELLEN[name] && !BEWUSST_NICHT_GESICHERT.includes(name));
+check('Jede Tabelle des Dienstes steht in der Sicherung', ungesichert.length === 0, ungesichert.join(', '));
+const unbekannt = Object.keys(TABELLEN).filter(name => !imDienst.includes(name));
+check('Die Sicherung nennt keine Tabelle, die es nicht gibt', unbekannt.length === 0, unbekannt.join(', '));
+check('Geheimnisse bleiben draussen', !TABELLEN.geheimnisse && imDienst.includes('geheimnisse'));
+for (const [name, spalten] of Object.entries(TABELLEN)) {
+  const anlage = dienst.match(new RegExp(`CREATE TABLE IF NOT EXISTS ${name} \\(([\\s\\S]*?)\\n\\s*\\)\\s*\``))?.[1] || '';
+  const angelegt = anlage.split('\n').map(zeile => zeile.trim().split(/\s+/)[0]).filter(wort => wort && wort !== 'PRIMARY');
+  check(`Spalten von ${name} stimmen mit dem Dienst ueberein`, JSON.stringify(angelegt) === JSON.stringify(spalten), `${angelegt.join(',')} statt ${spalten.join(',')}`);
+}
 check('Version stimmt', leer.version === SICHERUNG_VERSION);
 
 const voll = leereSicherung();
@@ -29,9 +51,36 @@ voll.tabellen.takeaway.push({ id: 't1', tag: '2026-10-01', daten: '{}' });
 voll.tabellen.zahlen.push({ tag: '2026-09-30', art: 'takeaway', name: 'x', menge: 3 });
 voll.tabellen.sperrliste.push({ fingerabdruck: 'f', seit: '2026-09-30' });
 voll.tabellen.mittagskarte.push({ nr: 0, teil: alsBase64(new Uint8Array([1, 2, 3])) });
+voll.tabellen.terminstopp.push({ fingerabdruck: 'a1', seit: '2026-10-02T08:00:00.000Z' });
+voll.tabellen.gastprofile.push({ schluessel: 'b2', daten: '{"besuche":2}' });
 const geprueft = pruefeSicherung(voll);
 check('Gefuellte Sicherung ist gueltig', geprueft.ok === true, geprueft.grund);
-check('Zaehler stimmen', geprueft.ok && geprueft.zaehler.reservierungen === 1 && geprueft.zaehler.zahlen === 1);
+check('Zaehler stimmen', geprueft.ok && geprueft.zaehler.reservierungen === 1 && geprueft.zaehler.zahlen === 1
+  && geprueft.zaehler.terminstopp === 1 && geprueft.zaehler.gastprofile === 1);
+
+// --- Aeltere Dateien bleiben brauchbar ---------------------------------------
+//
+// Version 1 kannte terminstopp und gastprofile noch nicht. Eine solche Datei
+// muss sich weiter einspielen lassen - und darf dabei nur ersetzen, was sie
+// traegt.
+check('Version 2 ist die aktuelle', SICHERUNG_VERSION === 2);
+check('Version 1 traegt sieben Tabellen', Object.keys(tabellenFuer(1)).length === 7
+  && !tabellenFuer(1).terminstopp && !tabellenFuer(1).gastprofile);
+check('Version 2 traegt alle neun', tabellenFuer(2) === TABELLEN);
+check('Unbekannte Version: keine Tabellen', tabellenFuer(3) === null && tabellenFuer(undefined) === null && tabellenFuer('1') === null);
+const alt = { version: 1, erstellt: '2026-09-30T10:00:00Z', tabellen: {} };
+for (const name of Object.keys(tabellenFuer(1))) alt.tabellen[name] = [];
+alt.tabellen.reservierungen.push({ id: 'r1', tag: '2026-10-01', daten: '{}' });
+const altGeprueft = pruefeSicherung(alt);
+check('Datei der Version 1 ist gueltig', altGeprueft.ok === true, altGeprueft.grund);
+check('Version 1 zaehlt nur ihre sieben Tabellen', altGeprueft.ok && Object.keys(altGeprueft.zaehler).length === 7
+  && altGeprueft.zaehler.reservierungen === 1 && !('gastprofile' in altGeprueft.zaehler));
+const neuOhne = leereSicherung(); delete neuOhne.tabellen.gastprofile;
+check('Version 2 ohne gastprofile wird abgelehnt', pruefeSicherung(neuOhne).grund === 'tabelle_gastprofile');
+const neuOhneStopp = leereSicherung(); delete neuOhneStopp.tabellen.terminstopp;
+check('Version 2 ohne terminstopp wird abgelehnt', pruefeSicherung(neuOhneStopp).grund === 'tabelle_terminstopp');
+const stoppKaputt = leereSicherung(); stoppKaputt.tabellen.terminstopp.push({ fingerabdruck: 'f' });
+check('terminstopp ohne Datum wird abgelehnt', pruefeSicherung(stoppKaputt).grund === 'terminstopp_0_seit');
 
 // --- Strenge: halb passend wird ganz abgelehnt ------------------------------
 check('Falsche Version wird abgelehnt', pruefeSicherung({ ...leer, version: 99 }).grund === 'version');
@@ -65,4 +114,4 @@ if (fehler) {
   console.error(`Sicherungs-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Sicherungs-Prüfung OK: Form, Strenge, Base64 und Zeilenwandlung geprüft (7 Tabellen).');
+console.log('Sicherungs-Prüfung OK: Form, Strenge, Vollständigkeit gegen den Dienst, Base64 und Zeilenwandlung geprüft (9 Tabellen, Version 1 bleibt lesbar).');
