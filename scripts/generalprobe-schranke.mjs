@@ -13,11 +13,16 @@
  * Testwoerter als eigenes Wort traegt (durch Bindestriche getrennt:
  * "wirtschaft-reservierung-probe") und sie nicht die des echten Dienstes ist.
  * "protest" oder "probezeit" zaehlen nicht - ein Wortteil ist kein Testwort.
+ *
+ * Und nur die blanke Adresse: kein Benutzername, kein Pfad, keine Abfrage.
+ * Die Probe haengt ihre Pfade selbst an und schickt den Hausschluessel mit -
+ * eine Adresse, die mehr traegt als den Namen des Dienstes, ist nie gemeint.
  */
 export function istTestdienst(adresse, echt = '') {
   let ziel;
   try { ziel = new URL(String(adresse || '')); } catch { return false; }
   if (ziel.protocol !== 'https:') return false;
+  if (ziel.username || ziel.password || ziel.pathname !== '/' || ziel.search || ziel.hash) return false;
   const host = ziel.hostname.toLowerCase();
   let echterHost = '';
   try { echterHost = new URL(String(echt || '')).hostname.toLowerCase(); } catch { /* kein echter Dienst genannt */ }

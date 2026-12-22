@@ -94,6 +94,37 @@ check('Menge muss Zahl sein', pruefeSicherung(zahl).grund === 'zahlen_0_menge');
 const nr = leereSicherung(); nr.tabellen.mittagskarte.push({ nr: '0', teil: '' });
 check('nr muss Zahl sein', pruefeSicherung(nr).grund === 'mittagskarte_0_nr');
 
+// --- Die JSON-Spalten muessen lesbar sein ------------------------------------
+//
+// Der Dienst liest `daten` ohne Fangnetz. Eine Datei mit einer unlesbaren
+// Zeile wurde bis 22.12.2026 eingespielt und festgeschrieben - danach scheiterte
+// jeder Aufruf, der die Tabelle las (Gegenpruefung).
+const mitDaten = (tabelle, spalte, wert) => {
+  const datei = leereSicherung();
+  const zeile = { id: 'x', tag: '2026-10-01', schluessel: 'x', email: 'a@b.at', token: 't', daten: '{}', wert: 'null' };
+  datei.tabellen[tabelle].push(Object.fromEntries(TABELLEN[tabelle].map(name => [name, name === spalte ? wert : zeile[name]])));
+  return pruefeSicherung(datei);
+};
+for (const tabelle of ['reservierungen', 'newsletter', 'takeaway', 'gastprofile']) {
+  check(`${tabelle}: ein Objekt ist gueltig`, mitDaten(tabelle, 'daten', '{"a":1}').ok === true);
+  for (const unlesbar of ['{"a":', '', 'null', '[]', '7', '"text"']) {
+    check(`${tabelle}: daten = ${JSON.stringify(unlesbar)} wird abgelehnt`,
+      mitDaten(tabelle, 'daten', unlesbar).grund === `${tabelle}_0_daten_json`, JSON.stringify(mitDaten(tabelle, 'daten', unlesbar)));
+  }
+}
+for (const gueltig of ['null', 'true', '7', '"text"', '[]', '{"montag":"2026-09-28"}']) {
+  check(`einstellungen: wert = ${gueltig} ist gueltig`, mitDaten('einstellungen', 'wert', gueltig).ok === true);
+}
+for (const unlesbar of ['{kaputt', '', 'undefined']) {
+  check(`einstellungen: wert = ${JSON.stringify(unlesbar)} wird abgelehnt`,
+    mitDaten('einstellungen', 'wert', unlesbar).grund === 'einstellungen_0_wert_json');
+}
+// Die anderen Textspalten sind kein JSON und bleiben frei.
+const freierText = leereSicherung();
+freierText.tabellen.sperrliste.push({ fingerabdruck: '{kein json', seit: 'irgendwann' });
+freierText.tabellen.zahlen.push({ tag: '{', art: '[', name: 'null', menge: 1 });
+check('Textspalten ohne JSON werden nicht als JSON geprueft', pruefeSicherung(freierText).ok === true);
+
 // --- Base64 hin und zurueck, auch ueber die 32-KB-Stueckgrenze ---------------
 const gross = new Uint8Array(70000).map((_, i) => i % 251);
 const zurueck = ausBase64(alsBase64(gross));
@@ -114,4 +145,4 @@ if (fehler) {
   console.error(`Sicherungs-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Sicherungs-Prüfung OK: Form, Strenge, Vollständigkeit gegen den Dienst, Base64 und Zeilenwandlung geprüft (9 Tabellen, Version 1 bleibt lesbar).');
+console.log('Sicherungs-Prüfung OK: Form, Strenge, lesbare JSON-Spalten, Vollständigkeit gegen den Dienst, Base64 und Zeilenwandlung geprüft (9 Tabellen, Version 1 bleibt lesbar).');
