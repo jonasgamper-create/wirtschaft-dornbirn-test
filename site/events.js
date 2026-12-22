@@ -85,6 +85,16 @@
     const bild = termin.bild || fallback;
     const video = vorhandeneVideos.has(termin.id) ? `assets/events/${encodeURIComponent(termin.id)}.mp4` : '';
     const imKulturhaus = termin.haus === 'kulturhaus';
+    // Zwei Fassungen je Bild: die leichte (1200 px breit) und die scharfe
+    // (bis 3000 px, seit 24.09.). Die scharfe gibt es nur am breiten
+    // Bildschirm mit doppelter Pixeldichte. Am Telefon bleibt die leichte -
+    // so war es am 24.09. gedacht. Tatsaechlich stand "1x, 2x" direkt am
+    // Bild, und weil jedes Telefon doppelte oder dreifache Dichte hat, lud
+    // es immer die scharfe Fassung: 2,9 statt 1,0 MB fuer das ganze Programm
+    // (Messung 22.12.). Dabei ist eine Kachel dort hoechstens rund 420
+    // Punkte breit; die leichte Fassung hat dafuer schon genug Pixel.
+    const scharf = termin.bild2x
+      ? `<source media="(min-width:901px)" srcset="${escapeHtml(bild)} 1x, ${escapeHtml(termin.bild2x)} 2x">` : '';
 
     // Jede Kategorie eine Zeile: was sie heisst, was sie kostet, ob noch
     // etwas da ist. Beim zweiten Weg steht sein Name davor, damit man sieht,
@@ -161,8 +171,8 @@
     return `
     <article class="event-kachel" data-haus="${escapeHtml(termin.haus || 'wirtschaft')}" data-status="${vorbei ? 'vorbei' : ausverkauft(termin) ? 'sold_out' : 'buchbar'}"${vorbei ? ' data-vorbei="ja"' : ''}>
       <div class="kachel-medien">
-        <img src="${escapeHtml(bild)}"${termin.bild2x ? ` srcset="${escapeHtml(bild)} 1x, ${escapeHtml(termin.bild2x)} 2x"` : ''} width="1200" height="750" loading="lazy" decoding="async"
-             alt="${escapeHtml(termin.title)}" data-fallback="${fallback}">
+        <picture>${scharf}<img src="${escapeHtml(bild)}" width="1200" height="750" loading="lazy" decoding="async"
+             alt="${escapeHtml(termin.title)}" data-fallback="${fallback}"></picture>
         ${video && !vorbei ? `<video preload="metadata" playsinline muted hidden src="${video}"></video>
         <button class="kachel-hoerprobe" type="button">Hörprobe ▶</button>` : ''}
         ${vorbei ? '<p class="kachel-verpasst">verpasst</p>' : ''}
@@ -203,9 +213,25 @@
    * auch die Bilder liegen bei uns.
    */
   async function holeTermine() {
-    const ausDatei = () => fetch('data/termine.json', { cache: 'no-store' })
+    // Beide Wege werden zugleich angestossen: die hinterlegte Liste und der
+    // Dienst (seine Adresse steht in data/haus.json). Nacheinander waren es
+    // drei Abrufe in Folge, am Telefon mit langsamem Netz standen die
+    // Kacheln erst nach rund 5,4 s da (Messung 22.12.).
+    const ausDatei = fetch('data/termine.json', { cache: 'no-store' })
       .then(a => a.json()).then(d => d?.termine || []).catch(() => []);
-    const hinterlegt = await ausDatei();
+    const ausDienst = fetch('data/haus.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(a => a.json())
+      .then(haus => {
+        // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
+        const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
+        if (!/^https?:\/\//.test(basis)) return null;
+        // Haengt der Dienst, statt abzulehnen, wartete die Seite bisher ohne
+        // Ende auf ihn. Nach sechs Sekunden gilt der hinterlegte Stand.
+        return fetch(`${basis}/api/termine`, { cache: 'no-store', signal: AbortSignal.timeout?.(6000) }).then(a => a.json());
+      })
+      .then(antwort => (antwort?.ok ? (antwort.termine || []) : []))
+      .catch(() => []);
+    const hinterlegt = await ausDatei;
 
     // Was bei uns liegt: die Bilder (sie sollen nicht von aussen
     // nachgeladen werden) und die zuletzt hinterlegten Preise. Die Preise
@@ -237,17 +263,8 @@
       };
     };
 
-    try {
-      const haus = await fetch('data/haus.json?t=' + Date.now(), { cache: 'no-store' }).then(a => a.json());
-      // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-      const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
-      if (!/^https?:\/\//.test(basis)) return hinterlegt;
-      const antwort = await fetch(`${basis}/api/termine`, { cache: 'no-store' }).then(a => a.json());
-      const liste = antwort?.ok ? (antwort.termine || []) : [];
-      return liste.length ? liste.map(ergaenze) : hinterlegt;
-    } catch {
-      return hinterlegt;
-    }
+    const liste = await ausDienst;
+    return liste.length ? liste.map(ergaenze) : hinterlegt;
   }
 
   /** Kennung beim Ticketdienst aus einem Ticketweg: .../events/<kennung>. */
@@ -502,6 +519,10 @@
     grid.querySelectorAll('.kachel-medien img').forEach(img => {
       img.addEventListener('error', () => {
         if (img.src.endsWith(img.dataset.fallback)) return;
+        // Auch die scharfe Fassung abhaengen: solange sie angeboten wird,
+        // greift der Browser am breiten Bildschirm wieder zu ihr, und das
+        // Ersatzbild kaeme nie.
+        img.closest('picture')?.querySelector('source')?.remove();
         img.src = img.dataset.fallback;
       }, { once: true });
     });
@@ -544,8 +565,13 @@
       // Was vorbei ist, steht hinten: zuerst das, was noch zu holen ist.
       // Unter den vergangenen zuerst der letzte Abend - er ist der, an den
       // sich jemand erinnert. Der Dienst liefert nur die letzten sieben
-      // Tage, laenger haelt sich kein "verpasst" (Jonas, 17.09.).
-      const vergangene = alle.filter(istVorbei).sort((a, b) => nachDatum(b, a));
+      // Tage, laenger haelt sich kein "verpasst" (Jonas, 17.09.). Springt
+      // die hinterlegte Liste ein, gilt dieselbe Grenze: sonst staenden
+      // alle Abende seit September als "verpasst" unter dem Programm.
+      const vorSieben = new Date(heute);
+      vorSieben.setDate(vorSieben.getDate() - 7);
+      const grenze = vorSieben.toLocaleDateString('sv-SE');
+      const vergangene = alle.filter(t => istVorbei(t) && t.date >= grenze).sort((a, b) => nachDatum(b, a));
 
       if (!kommende.length && !vergangene.length) {
         grid.innerHTML = '<p class="events-laden">Gerade steht kein Termin fest – schau bald wieder vorbei oder trag dich unten ein.</p>';
@@ -575,6 +601,22 @@
           if (haken) haken.checked = true;
         } else if (abend) {
           grid.querySelector(`[data-kalender="${CSS.escape(abend.id)}"]`)?.closest('.event-kachel')?.scrollIntoView({ block: 'center' });
+        }
+      }
+
+      // Direkt zu einem Abend: /events#abend=<kennung>. So landen die alten
+      // Adressen der einzelnen Abende (wirtschaft-dornbirn.at/event/<name>/,
+      // siehe _redirects) bei ihrer Kachel statt am Seitenanfang. Die Kachel
+      // kommt ins Bild und bekommt eine goldene Linie, mehr passiert nicht.
+      // Gibt es den Abend nicht mehr, bleibt die Seite oben stehen. Hinter
+      // dem Doppelkreuz, weil die Weiterleitung den Namen nur dort einsetzt.
+      const zumAbend = gewuenscht ? '' : (/^#abend=([a-z0-9-]+)$/.exec(window.location.hash) || [])[1] || '';
+      if (zumAbend) {
+        const abend = kommende.find(t => t.id === zumAbend || (t.varianten || []).some(v => v.id === zumAbend));
+        const kachelDazu = abend && grid.querySelector(`[data-kalender="${CSS.escape(abend.id)}"]`)?.closest('.event-kachel');
+        if (kachelDazu) {
+          kachelDazu.classList.add('ist-gesucht');
+          kachelDazu.scrollIntoView({ block: 'center' });
         }
       }
 

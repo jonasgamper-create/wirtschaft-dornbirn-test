@@ -1,0 +1,16 @@
+# Kopfzeilen fuer Cloudflare Pages (liest diese Datei wie _redirects).
+#
+# Schriften: ihr Inhalt aendert sich unter demselben Namen nie. Ohne diese
+# Zeilen fragt der Browser bei JEDEM Seitenaufruf nach, ob die Schrift noch
+# gilt (max-age=0), und zeigt den Text bis zur Antwort in der Ersatzschrift.
+# Mit ihnen liegt die Schrift ein Jahr im Zwischenspeicher. Wer eine Schrift
+# austauscht, gibt der Datei einen neuen Namen.
+#
+# Bewusst NICHT hier: Skripte, Stilblaetter, Bilder, QR-Codes und Daten. Sie
+# aendern sich unter demselben Namen (ein neuer QR-Code, ein neues Eventbild)
+# und werden weiter bei jedem Aufruf nachgefragt - so wie bisher.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/tischplan/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

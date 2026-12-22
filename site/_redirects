@@ -4,6 +4,22 @@
 # Wer eine Zeile aendert: npm run check:umzug laufen lassen.
 
 /event                        /events                 301
+# Die alte Adresse eines einzelnen Abends landet bei seiner Kachel
+# (events.js liest #abend=). Bei 18 von 20 Abenden heisst die alte Adresse
+# wie die Kennung beim Ticketdienst; die zwei Ausnahmen stehen einzeln da
+# (Abgleich mit der Sitemap der alten Seite, 22.12.2026). Ist ein Abend
+# vorbei oder unbekannt, zeigt die Seite einfach das Programm von oben.
+#
+# Der Abend steht hinter dem Doppelkreuz, nicht hinter einem Fragezeichen:
+# Cloudflare setzt einen Platzhalter nur im Pfad und hinter # ein. Hinter
+# dem Fragezeichen blieb woertlich ":kennung" stehen (am 22.12. auf der
+# Testseite ausprobiert) - die Pruefung check:umzug haette es gemeldet.
+/event/genussroute-2026       /events#abend=genussroute    301
+/event/genussroute-2026/      /events#abend=genussroute    301
+/event/stefanvoegel-2027      /events#abend=stefan-voegel  301
+/event/stefanvoegel-2027/     /events#abend=stefan-voegel  301
+/event/:kennung               /events#abend=:kennung  301
+/event/:kennung/              /events#abend=:kennung  301
 /event/*                      /events                 301
 /veranstaltungskalender       /events                 301
 /veranstaltungskalender/      /events                 301

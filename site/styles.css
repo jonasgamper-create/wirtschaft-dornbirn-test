@@ -3612,3 +3612,25 @@ a,button,summary,label,input,select,textarea{-webkit-tap-highlight-color:transpa
    die Augenbraue, darf zweizeilig werden, ohne den Strich davor. */
 .final-site .final-prologue .eyebrow.haus-hinweis{color:var(--gold);white-space:normal;text-wrap:balance;max-width:34ch}
 .final-site .final-prologue .eyebrow.haus-hinweis:before{display:none}
+
+/* ===== Kopfbild: Text und die zwei Hauptknoepfe stehen ab dem ersten Bild =====
+   Bisher blieben die Zeile darueber, die Ueberschrift, der Text und beide
+   Knoepfe unsichtbar, bis app.js geladen war und is-visible / deluxe-ready
+   gesetzt hat. Am Telefon mit langsamem Netz kam die Ueberschrift erst
+   4,4 s nach dem ersten Bild (Messung 22.12., Lighthouse 12, mobil); faellt
+   das Skript aus, kam sie gar nicht - und mit ihr die zwei Hauptknoepfe.
+   Jetzt steht alles ohne Skript da. Am Telefon bewusst ohne Einblenden
+   (keine Bewegung ueber Text und Knopf). Am Rechner bleibt der gestaffelte
+   Auftritt mit denselben Werten wie bei .luxury-reveal, nur laeuft er als
+   reine CSS-Animation ab dem ersten Bild. "backwards" haelt nur den Anfang
+   fest; nach dem Ende gilt wieder die normale Regel. Die Auswahl mit #start
+   ist tiefer als jede Einblend-Regel weiter oben und setzt sich durch. */
+.final-site #start .prologue-copy>*{opacity:1;filter:none;transform:none;transition:none}
+@media(min-width:701px) and (prefers-reduced-motion:no-preference){
+  .final-site #start .prologue-copy>*{animation:kopf-auftritt .85s var(--ease) backwards}
+  .final-site #start .prologue-copy>:nth-child(1){animation-delay:.17s}
+  .final-site #start .prologue-copy>:nth-child(2){animation-delay:.28s}
+  .final-site #start .prologue-copy>:nth-child(3){animation-delay:.39s}
+  .final-site #start .prologue-copy>:nth-child(n+4){animation-delay:.5s}
+}
+@keyframes kopf-auftritt{from{opacity:0;filter:blur(8px);transform:translate3d(0,24px,0)}}
