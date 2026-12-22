@@ -1040,6 +1040,19 @@ export class Haus extends DurableObject {
       return { ok: false, grund: 'uhrzeit' };
     }
 
+    // Das Gastprofil - nur wenn der Gast ausdruecklich zugestimmt hat. Sein
+    // Schluessel wird HIER gerechnet, vor allem, was den Bestand liest: das
+    // Rechnen wartet (await). Bis 22.12.2026 stand es zwischen "Belegung
+    // lesen" und "speichern". Kommt in dieser Pause eine zweite Buchung
+    // dran, sehen beide denselben freien Tisch und keinen Doppelklick - in
+    // der Pruefung (check-generalprobe.mjs) passiert genau das. Ob die
+    // Laufzeit bei Cloudflare an dieser Stelle wirklich eine zweite Buchung
+    // dazwischenlaesst, ist nicht belegt; der Dienst soll davon nicht
+    // abhaengen (Gegenpruefung). Ab hier bis zum Speichern wartet diese
+    // Funktion auf nichts mehr.
+    const wunsch = pruefeWunsch(roh?.profil);
+    const gastSchluessel = wunsch.merken ? await schluesselFuer(kontaktCheck.kontakt) : null;
+
     // Notbremse: Zaehler je angefangener Stunde, ohne irgendeine Kennung des
     // Absenders zu speichern. Eine IP zu hinterlegen waere mehr Datenhaltung,
     // als der Zweck rechtfertigt.
@@ -1130,21 +1143,16 @@ export class Haus extends DurableObject {
       quelle: 'online',
       eingegangen: new Date().toISOString()
     };
-    // Das Gastprofil - nur wenn der Gast ausdruecklich zugestimmt hat. Es
-    // haengt am Kontakt, nicht an der Reservierung: die verfaellt nach
-    // dreissig Tagen, das Profil ueberlebt sie.
-    const wunsch = pruefeWunsch(roh?.profil);
-    if (wunsch.merken) {
-      const schluessel = await schluesselFuer(kontaktCheck.kontakt);
-      if (schluessel) {
-        this.#gastSichere(schluessel, zaehleBesuch(this.#gastLies(schluessel), {
-          jetzt: new Date().toISOString(), datum: anfrage.date, wunsch
-        }));
-        // Der Schluessel kommt an die Reservierung, damit der Wirt das Profil
-        // sehen kann, ohne dass der Stand den Hash erst rechnen muss - er
-        // wird bei jeder Aenderung neu gebaut, auch mitten im Mittag.
-        party.gastSchluessel = schluessel;
-      }
+    // Das Profil haengt am Kontakt, nicht an der Reservierung: die verfaellt
+    // nach dreissig Tagen, das Profil ueberlebt sie.
+    if (gastSchluessel) {
+      this.#gastSichere(gastSchluessel, zaehleBesuch(this.#gastLies(gastSchluessel), {
+        jetzt: new Date().toISOString(), datum: anfrage.date, wunsch
+      }));
+      // Der Schluessel kommt an die Reservierung, damit der Wirt das Profil
+      // sehen kann, ohne dass der Stand den Hash erst rechnen muss - er
+      // wird bei jeder Aenderung neu gebaut, auch mitten im Mittag.
+      party.gastSchluessel = gastSchluessel;
     }
 
     this.#sichere(party);
@@ -2068,6 +2076,10 @@ export class Haus extends DurableObject {
         }
       }
     });
+    // Der Wecker fuers Aufraeumen gehoert nicht zum Bestand, er haengt am
+    // Dienst. Nach einem Umzug in einen neuen Dienst gab es deshalb keinen -
+    // die Loeschfristen liefen erst wieder an, wenn zufaellig jemand buchte.
+    await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
     this.#meldeAenderung();
     return { ok: true, eingespielt: geprueft.zaehler, erstellt: roh.erstellt || null };
   }
@@ -2550,23 +2562,34 @@ export class Haus extends DurableObject {
       // Kueche schafft nur so viel je Viertelstunde.
       bestehende: this.#takeawayAlle()
     });
-    if (!gecheckt.ok) return { ok: false, grund: gecheckt.grund, frei: gecheckt.frei || null };
-
-    // Doppelklick: gleicher Name, gleiche Nummer, gleiche Summe am selben
+    // Doppelklick: gleicher Name, gleiche Nummer, dieselben Gerichte am selben
     // ABHOLTAG ist keine zweite Bestellung. Bis 22.12.2026 verglich diese
     // Stelle mit dem Tag von heute - eine Vorbestellung fuer morgen fand sich
     // deshalb nie wieder, und wer nach einer haengenden Verbindung noch einmal
-    // drueckte, stand zweimal in der Kueche (Generalprobe). Bei einer
-    // Vorbestellung gehoert die Abholzeit dazu: dieselbe Person darf fuer
-    // denselben Tag sehr wohl ein zweites Mal bestellen, nur eben nicht
-    // dasselbe zur selben Zeit.
+    // drueckte, stand zweimal in der Kueche (Generalprobe).
+    //
+    // Drei Dinge hat die Gegenpruefung am selben Tag nachgeschaerft:
+    //
+    // - Verglichen werden die Gerichte selbst, nicht nur die Summe. Zwei
+    //   Gerichte kosten oft gleich viel; wer nach dem ersten ein anderes zum
+    //   selben Preis bestellte, las "haben wir schon" und bekam es nie.
+    // - Hat der Gast eine Abholzeit GENANNT, gehoert sie dazu - heute wie bei
+    //   einer Vorbestellung. Dieselbe Person darf ein zweites Mal dasselbe
+    //   bestellen, nur eben nicht zur selben Zeit. Ohne genannte Zeit ("so
+    //   bald wie moeglich") rechnet der Dienst sie aus der Uhr, sie waere beim
+    //   zweiten Klick eine andere - dort zaehlt sie deshalb nicht.
+    // - Die Frage kommt VOR der Kuechengrenze. Fuellt die erste Bestellung
+    //   die Viertelstunde, hiess es beim zweiten Klick sonst "ausgelastet,
+    //   waehl eine andere Zeit" - und der Gast bestellte ein zweites Mal.
     const neu = gecheckt.bestellung;
-    const doppelt = this.#takeawayAlle().find(bestellung => bestellung.status === 'offen'
+    const zeitZaehlt = Boolean(neu) && (neu.vorbestellung || gecheckt.zeitGenannt === true);
+    const gerichte = bestellung => JSON.stringify((bestellung.posten || []).map(posten => [posten.id, posten.name, posten.menge]));
+    const doppelt = neu && this.#takeawayAlle().find(bestellung => bestellung.status === 'offen'
       && bestellung.date === neu.date
-      && (!neu.vorbestellung || bestellung.abholzeit === neu.abholzeit)
+      && (!zeitZaehlt || bestellung.abholzeit === neu.abholzeit)
       && bestellung.name.toLowerCase() === neu.name.toLowerCase()
       && bestellung.telefon === neu.telefon
-      && bestellung.summe === neu.summe);
+      && gerichte(bestellung) === gerichte(neu));
     if (doppelt) {
       return {
         ok: true, doppelt: true, nummer: doppelt.nummer, abholzeit: doppelt.abholzeit,
@@ -2574,6 +2597,7 @@ export class Haus extends DurableObject {
         date: doppelt.date, vorbestellung: doppelt.vorbestellung === true, summe: doppelt.summe
       };
     }
+    if (!gecheckt.ok) return { ok: false, grund: gecheckt.grund, frei: gecheckt.frei || null };
 
     const laufend = (Number(this.#lies('taZaehler', 0)) || 0) + 1;
     this.#schreib('taZaehler', laufend);
@@ -3334,30 +3358,34 @@ export class Haus extends DurableObject {
   }
 
   /**
-   * Auskunft und Widerruf zum eigenen Profil. `widerruf` ist entweder
-   * 'alles' - dann faellt das Profil weg - oder 'gesundheit', dann bleibt die
-   * Besuchszahl und nur die Unvertraeglichkeit geht.
+   * Widerruf zum eigenen Profil. `widerruf` ist entweder 'alles' - dann faellt
+   * das Profil weg - oder 'gesundheit', dann bleibt die Besuchszahl und nur
+   * die Unvertraeglichkeit geht.
    *
-   * Antwortet absichtlich gleich, ob es ein Profil gab oder nicht: sonst
-   * liesse sich mit fremden Adressen abfragen, wer hier schon einmal gegessen
-   * hat.
+   * Dieser Aufruf ist oeffentlich und verlangt nichts als eine Adresse oder
+   * Nummer. Deshalb gibt er NICHTS preis: die Antwort ist dieselbe, ob es ein
+   * Profil gibt oder nicht, und sie traegt nie dessen Inhalt.
+   *
+   * Bis 22.12.2026 stand das hier nur als Absicht. Tatsaechlich bekam jeder,
+   * der die Mailadresse oder Telefonnummer eines Gastes nannte, dessen
+   * Besuchszahl und die gespeicherte Unvertraeglichkeit zurueck - ein
+   * Gesundheitsdatum (Art. 9 DSGVO), ohne jeden Nachweis, dass die Adresse die
+   * eigene ist. Und an "widerrufen" liess sich ablesen, wer hier ein Profil
+   * hat (Gegenpruefung). Die Reservierungsseite fragt das Profil seit
+   * 23.08.2026 nicht mehr ab; der Weg war trotzdem offen.
+   *
+   * Der Widerruf bleibt: er muss so einfach sein wie die Zustimmung (Art. 7
+   * Abs. 3 DSGVO), und er kann nur loeschen. Auskunft ueber den Inhalt gibt
+   * das Haus selbst - es weiss, mit wem es spricht.
    */
   async gastAuskunft(kontakt, widerruf) {
+    const umfang = widerruf === 'alles' || widerruf === 'gesundheit' ? widerruf : null;
+    if (!umfang) return { ok: true, profil: null };
     const schluessel = await schluesselFuer(kontakt);
-    if (!schluessel) return { ok: true, profil: null };
-    const profil = this.#gastLies(schluessel);
-    if (!profil) return { ok: true, profil: null };
-
-    if (widerruf === 'alles') {
-      this.#gastLoesche(schluessel);
-      return { ok: true, profil: null, widerrufen: 'alles' };
-    }
-    if (widerruf === 'gesundheit') {
-      const naechstes = widerrufe(profil, 'gesundheit');
-      this.#gastSichere(schluessel, naechstes);
-      return { ok: true, profil: fuerDenWirt(naechstes), widerrufen: 'gesundheit' };
-    }
-    return { ok: true, profil: fuerDenWirt(profil) };
+    const profil = schluessel ? this.#gastLies(schluessel) : null;
+    if (profil && umfang === 'alles') this.#gastLoesche(schluessel);
+    if (profil && umfang === 'gesundheit') this.#gastSichere(schluessel, widerrufe(profil, 'gesundheit'));
+    return { ok: true, profil: null, widerrufen: umfang };
   }
 
   /**
@@ -3563,10 +3591,12 @@ export class Haus extends DurableObject {
     }
     // Nur weiterlaufen lassen, solange ueberhaupt Daten da sind. Offene
     // Anmeldungen zaehlen dazu - sonst bliebe eine unbestaetigte Adresse
-    // liegen, weil an dem Tag niemand reserviert hat.
+    // liegen, weil an dem Tag niemand reserviert hat. Gastprofile ebenso:
+    // ihre zwei Jahre laufen nur ab, wenn der Wecker bis dahin weiterlaeuft
+    // (bis 22.12.2026 hielt ihn ein Profil allein nicht am Leben).
     const offeneAnmeldungen = this.#newsletterAlle().some(eintrag => eintrag.status !== 'bestaetigt');
     const takeawayDa = this.#takeawayAlle().length > 0;
-    if (behalten.length || offeneAnmeldungen || takeawayDa) {
+    if (behalten.length || offeneAnmeldungen || takeawayDa || bleibenProfile.size) {
       await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
     }
   }
@@ -3892,8 +3922,11 @@ export default {
 
       // Sicherung: alles hinaus (GET) und alles hinein (POST, nur mit
       // ?ersetzen=1). Nur mit Hausschluessel - das ist der ganze Bestand.
+      // Und zwar immer mit dem Schluessel, auch im offenen Betrieb: OFFEN=ja
+      // oeffnet die Bedienung im Haus, nicht den Abzug aller Gaestedaten und
+      // schon gar nicht das Ersetzen des ganzen Bestands (seit 22.12.2026).
       if (url.pathname === '/api/sicherung' && request.method === 'GET') {
-        if (!darf()) return json({ ok: false, grund: 'token' }, 401, kopf);
+        if (!echterSchluessel()) return json({ ok: false, grund: 'token' }, 401, kopf);
         const datei = await haus.sicherung();
         return new Response(JSON.stringify(datei), {
           status: 200,
@@ -3906,7 +3939,7 @@ export default {
         });
       }
       if (url.pathname === '/api/sicherung' && request.method === 'POST') {
-        if (!darf()) return json({ ok: false, grund: 'token' }, 401, kopf);
+        if (!echterSchluessel()) return json({ ok: false, grund: 'token' }, 401, kopf);
         const roh = await request.json().catch(() => null);
         const ergebnis = await haus.wiederherstellen(roh, { ersetzen: url.searchParams.get('ersetzen') === '1' });
         return json(ergebnis, ergebnis.ok ? 200 : 400, kopf);
@@ -4332,12 +4365,12 @@ export default {
         return json(await haus.kuechenzettel(datum), 200, kopf);
       }
 
-      // Oeffentlich: das eigene Gastprofil einsehen und widerrufen.
+      // Oeffentlich: das eigene Gastprofil widerrufen.
       //
       // Ohne diesen Weg waere die Einwilligung wertlos - ein Widerruf muss so
-      // einfach sein wie die Zustimmung (Art. 7 Abs. 3 DSGVO). Kein Token:
-      // wer seine eigene Adresse nennt, bekommt Auskunft ueber genau diese
-      // eine Adresse. Mehr als "so oft warst du da" steht ohnehin nicht drin.
+      // einfach sein wie die Zustimmung (Art. 7 Abs. 3 DSGVO). Kein Token,
+      // und deshalb auch keine Auskunft: die Antwort ist immer dieselbe und
+      // traegt nie den Inhalt eines Profils (siehe gastAuskunft).
       if (url.pathname === '/api/gast' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         const geprueft = pruefeKontakt(body?.kontakt);

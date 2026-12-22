@@ -73,12 +73,30 @@ export function ausBase64(text) {
 }
 
 /**
+ * Laesst sich der Text als JSON lesen - und ist er, wo der Dienst ein Objekt
+ * erwartet, auch eines? `null`, eine Zahl oder eine Liste sind gueltiges JSON,
+ * aber keine Reservierung.
+ */
+function istJson(text, alsObjekt) {
+  try {
+    const wert = JSON.parse(text);
+    return !alsObjekt || (wert !== null && typeof wert === 'object' && !Array.isArray(wert));
+  } catch { return false; }
+}
+
+/**
  * Eine Sicherung pruefen, bevor sie eingespielt wird.
  *
  * Streng: jede Tabelle ihrer Version muss da sein (auch leer), jede Zeile
  * muss genau die Spalten tragen, Text muss Text sein und Zahlen Zahlen. Eine
  * Datei, die halb passt, wird ganz abgelehnt - lieber "unbrauchbar" als ein
  * Bestand, in dem die Haelfte fehlt.
+ *
+ * Seit 22.12.2026 gehoert dazu, dass die JSON-Spalten lesbar sind. Der Dienst
+ * liest `daten` ohne Fangnetz (JSON.parse): eine einzige kaputte Zeile - eine
+ * von Hand bearbeitete Datei genuegt - haette nach dem Einspielen jeden Aufruf
+ * gesprengt, der die Tabelle liest. Und das Einspielen war zu dem Zeitpunkt
+ * schon festgeschrieben, der alte Bestand also weg (Gegenpruefung).
  */
 export function pruefeSicherung(roh) {
   if (!roh || typeof roh !== 'object') return { ok: false, grund: 'kein_objekt' };
@@ -98,6 +116,10 @@ export function pruefeSicherung(roh) {
         const zahl = (name === 'zahlen' && spalte === 'menge') || (name === 'mittagskarte' && spalte === 'nr');
         if (zahl ? !Number.isInteger(wert) : typeof wert !== 'string') {
           return { ok: false, grund: `${name}_${n}_${spalte}` };
+        }
+        // `daten` ist immer ein Objekt, `wert` (Einstellungen) irgendein JSON.
+        if ((spalte === 'daten' || spalte === 'wert') && !istJson(wert, spalte === 'daten')) {
+          return { ok: false, grund: `${name}_${n}_${spalte}_json` };
         }
       }
     }

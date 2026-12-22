@@ -234,7 +234,12 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 ```
 
 Der Import leert jede Tabelle und befüllt sie neu, in einer Transaktion;
-ohne `ersetzen=1` passiert nichts. Geheimnisse sind nicht in der Datei –
+ohne `ersetzen=1` passiert nichts. Beide Wege verlangen den Hausschlüssel,
+auch wenn `OFFEN` gilt (seit 22.12.2026). Vor dem Ersetzen prüft der Dienst
+die ganze Datei: fehlt eine Tabelle oder Spalte oder ist eine Zeile nicht als
+JSON lesbar (Grund endet auf `_json`), lehnt er sie ab und der Bestand bleibt,
+wie er war. Nach dem Einspielen stellt er den Wecker für das tägliche
+Aufräumen neu – der gehört zum Dienst, nicht zur Datei. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
 Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
 eine freiwillig genannte Unverträglichkeit stehen kann. Deshalb: nicht ins
@@ -252,7 +257,15 @@ irgendeinem Rechner mit dem Hausschlüssel genügt).
 **Fristen** (so steht es auf der Seite, so tut es der Dienst): Reservierungen
 und Bestellungen werden spätestens 30 Tage nach dem Termin gelöscht;
 Wartelisten-Einträge nach dem Tag; Newsletter-Abonnenten bleiben bis zur
-Abmeldung.
+Abmeldung. Gastprofile fallen zwei Jahre nach dem letzten Besuch weg.
+
+**Gastprofile:** Die Reservierungsseite legt seit 23.08.2026 keine mehr an.
+Der Dienst hat den Baustein noch. `POST /api/gast` ist öffentlich und dient
+nur dem Widerruf (`widerruf: "alles"` oder `"gesundheit"`): die Antwort ist
+immer dieselbe und nennt nie den Inhalt eines Profils. Bis 22.12.2026 gab
+dieser Weg jedem, der die Adresse eines Gastes nannte, dessen Besuchszahl und
+Unverträglichkeit zurück. Auskunft über ein Profil gibt das Haus selbst
+(Wirt-Ansicht, an der Reservierung).
 
 **Testdaten:** Namen mit `TEST` sind Testdaten. Vor dem echten Start in der
 Wirt-Ansicht entfernen (Reservierung: „entfernen“; Takeaway: „Tag leeren“)

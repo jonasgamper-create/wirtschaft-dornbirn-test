@@ -8,8 +8,11 @@
 // die Gaesteseite und die Wirt-Ansicht schicken.
 //
 // Drei Schranken gegen eine Verwechslung mit dem echten Betrieb:
-//   1. Die Adresse des Dienstes muss ein Testwort tragen (probe, test,
-//      staging) und darf nicht die des echten Dienstes sein.
+//   1. Das Ziel ist der Testdienst aus site/data/haus.json ("probe") - es
+//      laesst sich beim Aufruf nicht umstellen. Seine Adresse muss ein
+//      Testwort tragen (probe, test, staging) und darf nicht die des echten
+//      Dienstes sein. Der Hausschluessel geht nur an genau diese Adresse:
+//      einer Weiterleitung folgt die Probe nicht.
 //   2. Vor dem ersten Schreiben fragt das Skript den Dienst, ob er Mails
 //      verschicken darf. Nur wenn er selbst "nein" sagt, geht es weiter.
 //   3. Jeder Eintrag heisst "TEST Generalprobe ...", die Mailadresse liegt auf
@@ -35,7 +38,10 @@ import { istFeiertag } from '../site/feiertage.mjs';
 import { istTestdienst } from './generalprobe-schranke.mjs';
 
 const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.meta.url), 'utf8'));
-const DIENST = String(process.env.DIENST || haus.probe || '').replace(/\/+$/, '');
+// Das Ziel steht in der Datei, nicht in der Umgebung: bis 22.12.2026 liess
+// es sich mit DIENST=... frei setzen, und jede Adresse mit einem Testwort im
+// Namen haette den Hausschluessel bekommen (Gegenpruefung).
+const DIENST = String(haus.probe || '').replace(/\/+$/, '');
 const SEITE = String(process.env.SEITE || 'https://probe-wirtschaft-dornbirn.pages.dev').replace(/\/+$/, '');
 const MIT_WIEDERHERSTELLUNG = process.argv.includes('--mit-wiederherstellung');
 const MARKE = 'TEST Generalprobe';
@@ -44,7 +50,7 @@ const abbruch = text => { console.error(`Generalprobe NICHT gestartet: ${text}`)
 
 // ---- Schranke 1: nur ein Testdienst -----------------------------------------
 
-if (!istTestdienst(DIENST, haus.api)) abbruch(`"${DIENST}" ist kein Testdienst. Erlaubt ist nur eine Adresse mit probe, test oder staging im Namen.`);
+if (!istTestdienst(DIENST, haus.api)) abbruch(`"${DIENST}" ist kein Testdienst. Erlaubt ist nur der Eintrag "probe" in site/data/haus.json – eine blanke https-Adresse mit probe, test oder staging im Namen.`);
 
 let schluessel = String(process.env.HAUS_TOKEN || '').trim();
 if (!schluessel && process.env.HAUS_TOKEN_DATEI) {
@@ -66,7 +72,9 @@ async function ruf(pfad, { methode = 'GET', koerper, formular, mitSchluessel = f
     kopf['content-type'] = 'application/json';
     body = JSON.stringify(koerper);
   }
-  const antwort = await fetch(`${DIENST}${pfad}`, { method: methode, headers: kopf, body, signal: AbortSignal.timeout(20000) });
+  // redirect 'manual': eine Weiterleitung wird nicht verfolgt. Sonst ginge der
+  // Hausschluessel mit an eine Adresse, die niemand geprueft hat.
+  const antwort = await fetch(`${DIENST}${pfad}`, { method: methode, headers: kopf, body, redirect: 'manual', signal: AbortSignal.timeout(20000) });
   const text = await antwort.text();
   let daten = null;
   try { daten = JSON.parse(text); } catch { /* eine Seite fuer den Gast, kein JSON */ }
@@ -108,7 +116,18 @@ const WUNSCH = 'Generalprobe – bitte ignorieren';
 /** Was dieser Lauf angelegt hat - damit das Aufraeumen nichts uebersieht. */
 const angelegt = { reservierungen: new Set(), bestellungen: new Set(), anfragen: new Set(), voll: new Set(), sperren: [] };
 
-const stand = async () => (await ruf('/api/stand', { mitSchluessel: true })).daten?.stand || {};
+/**
+ * Der Stand, wie ihn die Wirt-Ansicht bekommt. Kommt er nicht, gibt es keinen:
+ * ein leerer Stand saehe aus wie "nichts da" - und das Aufraeumen meldete
+ * "alles entfernt", obwohl es nichts gesehen hat.
+ */
+async function stand() {
+  const antwort = await ruf('/api/stand', { mitSchluessel: true });
+  if (antwort.status !== 200 || !antwort.daten?.stand) {
+    throw new Error(`Der Stand des Testdienstes ist nicht lesbar (Antwort ${antwort.status}).`);
+  }
+  return antwort.daten.stand;
+}
 const reservierung = async id => (await stand()).parties?.find(party => party.id === id) || null;
 
 /** Der Absage-Schluessel eines Gastes. Er steht nur in dessen Mail - und in der Sicherung. */
@@ -292,7 +311,6 @@ try {
   melde(beiVoll.status === 400 && beiVoll.daten?.grund === 'voll' && (freiBeiVoll.daten?.zeiten || []).every(eintrag => !eintrag.frei),
     'An einem vollen Tag kommt online nichts mehr an, und die Seite zeigt keine freie Zeit');
   await ruf('/api/reservierung/annahme', { methode: 'POST', mitSchluessel: true, koerper: { datum: tagB, voll: false } });
-  angelegt.voll.delete(tagB);
 
   const sperre = { datum: tagB, von: '12:00', bis: '12:30' };
   angelegt.sperren.push(sperre);
@@ -304,7 +322,6 @@ try {
   melde(gesperrt.daten?.ok === true && inSperre.daten?.grund === 'voll' && nebenSperre.daten?.ok === true,
     'Eine gesperrte Zeit (12:00–12:30) wird abgelehnt, 13:00 am selben Tag geht');
   await ruf('/api/reservierung/zeitsperre', { methode: 'DELETE', mitSchluessel: true, koerper: sperre });
-  angelegt.sperren.length = 0;
   const wiederOffen = await ruf(`/api/frei?datum=${tagB}&personen=2`);
   melde((wiederOffen.daten?.zeiten || []).some(eintrag => eintrag.zeit === '12:15' && eintrag.frei), 'Nach dem Aufheben ist die Zeit wieder frei');
 
@@ -457,6 +474,13 @@ try {
     const uebrig = [...(rest.parties || []), ...(rest.takeaway || []), ...(rest.anfragen || [])]
       .filter(eintrag => String(eintrag.name || '').startsWith(MARKE)).length;
     melde(uebrig === 0, `Alle Probe-Einträge entfernt (${entfernt}), nichts bleibt im Testdienst zurück`);
+    // Auch was der Lauf am Tag selbst gestellt hat: die Probetage waren
+    // vorher weder voll gemeldet noch gesperrt, also muessen sie es wieder sein.
+    const nochVoll = [...angelegt.voll].filter(tag => (rest.annahme?.voll || []).includes(tag));
+    const nochGesperrt = angelegt.sperren.filter(sperre => (rest.annahme?.sperren || [])
+      .some(eintrag => eintrag.datum === sperre.datum && eintrag.von === sperre.von && eintrag.bis === sperre.bis));
+    melde(nochVoll.length === 0 && nochGesperrt.length === 0,
+      `Kein Probetag bleibt voll gemeldet oder gesperrt${nochVoll.length || nochGesperrt.length ? ` – offen: ${[...nochVoll, ...nochGesperrt.map(sperre => `${sperre.datum} ${sperre.von}–${sperre.bis}`)].join(', ')}` : ''}`);
   } catch (fehler) {
     melde(false, `Aufräumen fehlgeschlagen: ${fehler.message}`);
   }
