@@ -189,14 +189,16 @@ export function pruefeSicherung(roh) {
  *
  * Verglichen wird, was die Datenbank aus dem Inhalt macht: Text. Ein halbes
  * Zeichen zaehlt nicht mit - in der Spalte steht dafuer ein Ersatzzeichen oder
- * mehrere, je nach Datenbank. Aeltere Staende nahmen beides noch an, eine Zahl
- * als Kennung und ein zerschnittenes Emoji in der Adresse, und ihre Sicherungen
- * sollen im Notfall einspielbar bleiben (fuenfte Gegenpruefung, 23.12.2026).
+ * mehrere, je nach Datenbank. Und aus der Zahl 4711 wird in einer Textspalte
+ * "4711.0". Aeltere Staende nahmen beides noch an, eine Zahl als Kennung und ein
+ * zerschnittenes Emoji in der Adresse, und ihre Sicherungen sollen im Notfall
+ * einspielbar bleiben (fuenfte Gegenpruefung, 23.12.2026).
  *
  * Fuer eine Datei, die pruefeSicherung() bestanden hat. Liefert den Grund der
  * ersten Zeile, an der es nicht stimmt, sonst ''.
  */
-const wieGespeichert = wert => (['string', 'number'].includes(typeof wert) ? String(wert).replace(/[\p{Surrogate}\uFFFD]/gu, '') : null);
+const wieGespeichert = wert => (['string', 'number'].includes(typeof wert)
+  ? String(wert).replace(/[\p{Surrogate}\uFFFD]/gu, '').replace(/^(-?\d+)\.0$/, '$1') : null);
 export function widerspruchIn(roh) {
   for (const [name, paare] of Object.entries(DOPPELT_GEFUEHRT)) {
     for (const [n, zeile] of roh.tabellen[name].entries()) {

@@ -97,6 +97,10 @@ for (const t of seite.termine || []) {
   for (const v of t.varianten || []) if (t.bild) mitBild.add(v.id);
 }
 
+// Was das Haus selbst aus dem Programm genommen hat, fehlt nicht - auch wenn
+// eine eigene Eventseite noch darauf verlinkt.
+const entfernt = new Set(dienst.entfernt || []);
+const hergegeben = [];
 const fehlen = [];
 const ohneBild = [];
 for (const kennung of aufSeiten) {
@@ -105,6 +109,7 @@ for (const kennung of aufSeiten) {
     if (termin.date >= heute && !mitBild.has(kennung)) ohneBild.push(kennung);
     continue;
   }
+  if (entfernt.has(kennung)) { hergegeben.push(kennung); continue; }
   // Nicht im Dienst: ist der Abend vorbei, ist das richtig. Sonst fehlt er.
   const roh = await holeTermin(kennung).catch(() => null);
   if (roh && roh.date < heute) continue;
@@ -113,6 +118,7 @@ for (const kennung of aufSeiten) {
 melde(!fehlen.length, fehlen.length
   ? `${fehlen.length} kommende Abende fehlen auf der Webseite: ${fehlen.join(', ')}`
   : 'Jeder kommende Abend der Eventseiten steht auf der Webseite');
+if (hergegeben.length) console.log(`  · Hinweis: ${hergegeben.length} Ticketwege hat das Haus aus dem Programm genommen, die Eventseiten verlinken sie noch: ${hergegeben.join(', ')}`);
 const imBuild = new Set((seite.termine || []).filter(t => t.date >= heute)
   .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)]));
 const fehltAusBuild = [...imBuild].filter(k => !imDienst.has(k));
