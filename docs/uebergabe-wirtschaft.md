@@ -118,9 +118,8 @@ merken nichts.
 - [ ] Neue Geheimnisse erzeugt (`bash server/schluessel.sh`, Push-Schlüsselpaar, Brevo-Schlüssel)
 - [ ] Alle Adressen in einem Zug umgestellt – erst Vorschau, dann mit `--schreiben` (Befehl unten)
 - [ ] Dienst ausgerollt (`npx wrangler@4 deploy`, dann `--env probe`); **fünf Zeilen `schedule:`** in der Ausgabe
-- [ ] Sicherung vom alten Dienst eingespielt; Zeilenzahlen verglichen
+- [ ] Sicherung vom alten Dienst **zum Üben** eingespielt; danach aus dem neuen Dienst selbst eine Sicherung gezogen und die Zeilenzahlen verglichen
 - [ ] `npm run check:umzug` gegen die neue `pages.dev`-Adresse: grün
-- [ ] Wirt-Ansicht mit neuem Schlüssel auf allen Geräten im Haus
 
 Der Befehl zum Umstellen:
 
@@ -130,6 +129,16 @@ npm run umstellen -- --dienst https://wirtschaft-reservierung.<konto>.workers.de
   --wirt-mail veranstaltungen@wirtschaft-dornbirn.at --anfrage-mail uri@eugen.family
 # sieht gut aus? dann dasselbe mit --schreiben, danach npm run ci
 ```
+
+**Der Bestand kommt ein zweites Mal, und nur das zählt.** Bis die Gäste den
+neuen Dienst benutzen, buchen sie im alten. Was zum Üben eingespielt wurde,
+ist dann veraltet. Deshalb unmittelbar vor diesem Moment, am besten nach dem
+Mittag. Der Moment ist Etappe 6 Teil C – oder, falls die Domain schon
+umgezogen ist, das Veröffentlichen der umgestellten Adressen.
+
+- [ ] Neue Sicherung vom alten Dienst ziehen, einspielen, Zeilenzahlen vergleichen, sofort umstellen. Das Einspielen ersetzt alles, was im neuen Dienst steht, auch Testeinträge.
+- [ ] Wirt-Ansicht mit neuem Schlüssel auf allen Geräten im Haus. Nicht früher: Bis dahin stehen neue Reservierungen nur in der alten.
+- [ ] Danach einmal am Tag in die alte Wirt-Ansicht schauen und Absagen in der neuen nachtragen, bis die letzte dort gebuchte Reservierung vorbei ist. Links in schon verschickten Mails führen weiter zum alten Dienst (Betriebshandbuch, Abschnitt 6).
 
 **Rückweg:** Solange Etappe 6 nicht erfolgt ist, nutzen Gäste den alten
 Dienst. Die neue Umgebung kann man jederzeit verwerfen und neu aufsetzen.
@@ -170,7 +179,10 @@ hat gebucht. Ausprobieren ohne Folgen geht auf der Testseite (Abschnitt 6).
 - [ ] `SEITE=https://neu.wirtschaft-dornbirn.at npm run check:umzug` → grün
 - [ ] Hannah und Wolfgang klicken alles durch, am Handy und am Laptop:
   Startseite, Termine, eine Reservierung, eine Takeaway-Bestellung, eine
-  Anfrage, Wirt-Ansicht. Testeinträge danach in der Wirt-Ansicht entfernen.
+  Anfrage, Wirt-Ansicht. Testeinträge danach entfernen: Reservierungen in der
+  Profi-Ansicht (`/tischplan/profi.html`, „Entfernen“ in der Liste), Anfragen
+  in der Wirt-Ansicht. Eine Testbestellung als abgeholt abhaken; einen Knopf
+  zum Löschen gibt es dafür noch nicht, sie fällt nach 30 Tagen von selbst weg.
 - [ ] Freigabe durch Wolfgang
 
 **Rückweg:** den Eintrag `neu` wieder löschen. Sonst ändert sich nichts.
@@ -208,6 +220,7 @@ Vorteil: das spätere Umschalten und Zurückschalten ist dann ein Klick.
 
 **Teil C – Umschalten (an einem ruhigen Vormittag, nicht vor einem Event)**
 
+- [ ] Nur wenn der Dienst schon im Konto des Hauses läuft: jetzt den Bestand ein zweites Mal übernehmen (Etappe 3)
 - [ ] `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, `npm run ci`, PR, freigeben; Dienst neu ausrollen (fünf `schedule:`)
   - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen am Umzugstag weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
   - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte am Umzugstag die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
@@ -236,7 +249,8 @@ Umschalten und Rückweg hinausgegangen sind.
 - [ ] Wirt-Ansicht mit Anmeldung per Mail-Code absichern (Cloudflare Access, jetzt möglich, weil die DNS bei Cloudflare liegt)
 - [ ] Jedes Gerät des Hauses öffnet die Wirt-Ansicht einmal unter der neuen Adresse (`https://wirtschaft-dornbirn.at/tischplan/wirt.html`): Hausschlüssel dort neu eingeben, Mitteilungen neu erlauben – beides gilt je Adresse.
 - [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
-- [ ] Jonas' Zugänge entfernt; alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht
+- [ ] Erst wenn die letzte im alten Dienst gebuchte Reservierung vorbei ist: seine Abmeldungen in den neuen Dienst übernehmen (Betriebshandbuch, Abschnitt 6, „In einem leeren Dienst“). Sonst bekäme Post, wer sich dort abgemeldet hat.
+- [ ] Jonas' Zugänge entfernt; danach alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht. Die alte Seite erst, wenn keine Faltkarte mit altem QR-Code mehr ausliegt.
 - [ ] Unterschriften im Übergabeprotokoll (`uebergabe.md`)
 
 ---

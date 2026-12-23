@@ -1509,8 +1509,8 @@ function mittagZeile(eintrag) {
   wer.append(name, wann, kontakt);
 
   // Derselbe Verlauf wie bei den Abenden: jede Mail mit Zeit und ob sie
-  // hinausging. Die Automatik schreibt hier nur informiertUm - darum zaehlt
-  // beides.
+  // hinausging. Bis 23.12.2026 schrieb die Automatik hier nur informiertUm -
+  // Eintraege von damals haben keine Mails, darum zaehlt beides.
   const teile = (eintrag.mails || []).map(m => m.ok
     ? `Mail ${stempel(m.um)}`
     : `Mail ${stempel(m.um)} nicht zugestellt (${m.grund === 'nicht_eingerichtet' ? 'kein Versand eingerichtet' : m.grund || 'Fehler'})`);
