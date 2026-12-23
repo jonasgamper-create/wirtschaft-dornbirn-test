@@ -231,11 +231,11 @@ check('Entfernen', entferneEintrag(liste, 'ew-3').length === liste.length - 1);
 // Links in seinen frueheren Mails stimmen also weiter.
 for (const status of ['informiert', 'gebucht', 'kein_bedarf']) {
   const vorher = setzeStatus(setzeStatus(liste, 'ew-3', 'wartet'), 'ew-1', status, { von: 'gast', jetzt: 'j', notiz: 'Stammgast' });
-  const wieder = nimmAufEvent(vorher, { ...anna, name: 'Anna Huber', personen: 3, wege: ['kulis-02-2026'] }, info, '2026-09-20T08:00:00Z', () => { throw new Error('keine neue Kennung'); });
+  const wieder = nimmAufEvent(vorher, { ...anna, name: 'Anna Huber', telefon: '0660 7777777', personen: 3, wege: ['kulis-02-2026'] }, info, '2026-09-20T08:00:00Z', () => { throw new Error('keine neue Kennung'); });
   const letzter = wieder.liste.at(-1);
   check(`Neu eingetragen nach "${status}": wartet wieder, hinten, einmal, mit den neuen Angaben`,
     wieder.ok && wieder.schon.length === 0 && wieder.angelegt.length === 1 && wieder.liste.length === vorher.length
-    && letzter.status === 'wartet' && letzter.rueckmeldung === null && letzter.personen === 3 && letzter.name === 'Anna Huber' && letzter.eingetragen === '2026-09-20T08:00:00Z', JSON.stringify(letzter));
+    && letzter.status === 'wartet' && letzter.rueckmeldung === null && letzter.personen === 3 && letzter.telefon === '0660 7777777' && letzter.name === 'Anna Huber' && letzter.eingetragen === '2026-09-20T08:00:00Z', JSON.stringify(letzter));
   check(`Neu eingetragen nach "${status}": Kennung, Geheimnis, Mails und Notiz bleiben`,
     letzter.id === 'ew-1' && letzter.token === 't1' && letzter.mails.length === 1 && letzter.notiz === 'Stammgast', JSON.stringify(letzter));
 }

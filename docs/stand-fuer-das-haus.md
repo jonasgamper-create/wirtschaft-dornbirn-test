@@ -319,7 +319,9 @@ am 10. November):
   einem sechsten Zeitplan oder wenn die Datenbank an einem Tag mehr liest oder
   schreibt, als die kostenlose Stufe erlaubt. Gerechnet für einen gewöhnlichen
   Tag brauchen wir davon höchstens ein Zehntel, für einen sehr vollen knapp die
-  Hälfte (gemessen am 23. Dezember).
+  Hälfte (gemessen am 23. Dezember). Das gilt, sobald der neue Stand des
+  Dienstes ausgerollt ist; der bisherige schreibt schon an einem gewöhnlichen
+  Tag mehr, als erlaubt ist.
 
 Die Beträge des Hetzner-Pakets und die Gebühren von Ticketist stehen nicht
 im Projekt; sie ändern sich durch die neue Seite nicht.

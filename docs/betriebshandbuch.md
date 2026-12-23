@@ -133,6 +133,15 @@ Zeilen `schedule:` erscheinen.** Die Gratisstufe erlaubt fünf Zeitpläne je
 Deploy der Probe die Zeitpläne des Echtbetriebs stillschweigend gelöscht –
 drei Tage lang gingen keine Mails hinaus. Seither: zählen.
 
+**Zurück auf den vorigen Stand** geht mit `npx --yes wrangler@4 rollback` oder
+im Cloudflare-Dashboard beim Dienst unter „Deployments“. Laut Cloudflare ändert
+das nur das Programm, nicht die Daten: Was inzwischen gebucht wurde, bleibt.
+Danach die fünf Zeitpläne nachsehen. Ein Stand von vor dem 23.12.2026 liest je
+Adresse nur eine Newsletter-Anmeldung – die bestätigte, bei zweien die
+Mittagskarte. Die andere bleibt gespeichert, bekommt solange aber keine Mails,
+und ihr Abmeldelink antwortet „Das ging nicht“. Meldet sich in dieser Zeit
+jemand für die andere Liste an, ersetzt das seine erste Anmeldung.
+
 ### Was beim Bauen versteckt passiert
 
 - `sync:versions` hängt an jede CSS/JS-Referenz einen Hash (`?v=8ca3ffa7`),
@@ -289,18 +298,34 @@ was danach im alten Dienst geschah, fehlt ihm. Für den Umzug heißt das:
    Der alte Dienst bleibt deshalb stehen, bis die letzte dort gebuchte
    Reservierung vorbei ist, und bis dahin schaut jemand täglich in seine
    Wirt-Ansicht und trägt Absagen im neuen Dienst nach.
-3. **Bevor der alte Dienst gelöscht wird, seine Abmeldungen übernehmen:** von
-   beiden Diensten eine Sicherung ziehen, die Zeilen aus `sperrliste` und
-   `terminstopp` des alten in die Datei des neuen dazuschreiben und diese mit
-   `&ohne-pruefsumme=1` in den neuen einspielen. Doppelte Zeilen stören nicht,
-   und wer sich abgemeldet hat, fällt dabei aus den Abonnenten.
+3. **Abmeldungen jede Woche nachtragen – das erste Mal vor dem ersten Montag
+   um 07:15, da geht die Mittagskarte hinaus.** Wer sich über eine alte Mail
+   abmeldet, liest beim alten Dienst „Abgemeldet“; der neue weiß davon nichts
+   und schriebe weiter. Dasselbe gilt für „keine Terminhinweise mehr“. Von
+   beiden Diensten eine Sicherung ziehen und die Dateien vergleichen lassen:
+
+   ```bash
+   node scripts/abmeldungen-nachtragen.mjs alt.json neu.json https://<neuer Dienst>
+   ```
+
+   Das Skript ändert nichts. Es nennt je Person einen Link beim neuen Dienst:
+   öffnen, bestätigen, fertig. Danach beide Dateien löschen. Ein letztes Mal
+   unmittelbar bevor der alte Dienst gelöscht wird.
+
+**Den Bestand dafür nicht noch einmal einspielen.** Sobald der neue Dienst in
+Betrieb ist, ersetzt `ersetzen=1` auch, was seither gebucht wurde: Der Gast hat
+seine Bestätigung, im Haus steht nichts mehr. Muss es doch sein (im Notfall),
+dann nachts, und unmittelbar vor dem Einspielen noch einmal ziehen: Steht dort
+eine andere `pruefsumme` als in der ersten Datei, hat sich inzwischen etwas
+geändert – von vorn.
 
 Vor dem Ersetzen prüft der Dienst die ganze Datei in drei Schritten, und in
 jedem bleibt der Bestand bei einer Ablehnung, wie er war:
 
 1. **Die Form.** Ist die Datei gar keine Sicherung (`kein_objekt`), kennt der
-   Dienst ihre Version nicht (`version`), fehlt eine Tabelle (`tabelle_<Name>`)
-   oder eine Spalte (`<Tabelle>_<Zeile>_<Spalte>`), ist eine Zeile nicht als
+   Dienst ihre Version nicht (`version`), fehlen die Tabellen (`tabellen`), eine
+   davon (`tabelle_<Name>`), eine Zeile (`<Tabelle>_<Zeile>`) oder eine Spalte
+   (`<Tabelle>_<Zeile>_<Spalte>`), ist eine Zeile nicht als
    JSON lesbar (Grund endet auf `_json`) oder ist eine Einstellung, die der
    Dienst als Liste oder als Objekt liest, etwas anderes (Grund endet auf
    `_wert_liste` oder `_wert_objekt`, die Zahl davor ist die Zeile in
@@ -341,10 +366,10 @@ deshalb weist der Dienst die Datei zurück, zum Beispiel mit dem Grund
 `reservierungen_0_id_widerspruch`: Tabelle, Zeile (die erste ist 0), Spalte.
 Beide Stellen angleichen oder die Zeile ganz entfernen. Eine unveränderte
 Sicherung mit gültiger Prüfsumme weist der Dienst aus diesem Grund nie ab.
-Steht so eine Zeile schon im Bestand, schadet sie dort nicht, weil überall die
-Spalte gilt; wird sie das nächste Mal gespeichert, stimmt auch der Inhalt. Auf
-dem Testdienst nennt sie die Generalprobe (`npm run generalprobe`), im
-Echtbetrieb meldet sie niemand.
+Steht so eine Zeile schon im Bestand, arbeitet der Dienst trotzdem damit, weil
+überall die Spalte gilt; wird sie das nächste Mal gespeichert, stimmt auch der
+Inhalt. Auf dem Testdienst nennt sie die Generalprobe (`npm run generalprobe`),
+im Echtbetrieb meldet sie niemand.
 
 Die Antwort sagt, was galt und was noch offen ist:
 
@@ -354,12 +379,15 @@ Die Antwort sagt, was galt und was noch offen ist:
 | `pruefsumme` | `stimmt` oder `nicht geprueft` |
 | `geraete` | `verstaendigt`; bei `nicht verstaendigt` ist der Bestand trotzdem eingespielt, die offenen Geräte zeigen ihn erst nach dem Neuladen |
 
-Antwortet der Dienst mit 500 und dem Grund `fehler`, ist das kein Urteil über
-die Datei, sondern ein Fehler im Dienst: Die Transaktion ist zurückgerollt, der
-alte Bestand steht noch da.
+Antwortet der Dienst mit 500 und dem Grund `fehler`, ist die Transaktion
+zurückgerollt, der alte Bestand steht noch da. Bei einer von Hand bearbeiteten
+Datei zuerst nach einer doppelten Zeile suchen: zweimal dieselbe Kennung in
+einer Tabelle nimmt die Datenbank nicht an (nur bei `newsletter`, `sperrliste`
+und `terminstopp` stört sie nicht). Bei einer unveränderten Datei ist es ein
+Fehler im Dienst.
 
 Eine Datei, die der Dienst selbst geschrieben hat und die unverändert
-zurückkommt, besteht alle drei Schritte. Geheimnisse sind nicht in der Datei –
+zurückkommt, ist damit einspielbar. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
 Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
 eine freiwillig genannte Unverträglichkeit stehen kann. Deshalb: nicht ins
@@ -470,8 +498,10 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 ```
 
 Die Antwort auf den ersten Befehl enthält den ganzen Stand, also auch Namen und
-Kontakte anderer Gäste: nicht weiterleiten. `"grund":"unbekannt"` heißt, der
-Eintrag ist schon weg. **Eine einzelne Newsletter-Anmeldung** kann das Haus
+Kontakte anderer Gäste: nicht weiterleiten. `"grund":"unbekannt"` heißt: Unter
+dieser Adresse gibt es die Kennung nicht – schon gelöscht, vertippt oder die
+falsche der beiden Adressen. Erledigt ist der Wunsch erst, wenn der Eintrag in
+`GET /api/stand` fehlt. **Eine einzelne Newsletter-Anmeldung** kann das Haus
 nicht löschen, das geht nur über den Abmeldelink in jeder Mail.
 
 Vor dem echten Start entweder so entfernen oder eine Sicherung ziehen, die
@@ -519,7 +549,9 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
   Ergebnis in der Wirt-Ansicht über den Abenden. Von außen prüft
   `npm run check:live` (Eventseiten gegen Dienst und Live-Seite) – täglich
   07:30 Wien als GitHub-Workflow `termine-abgleich.yml`; schlägt er fehl,
-  mailt GitHub dem Besitzer des Repositorys.
+  mailt GitHub dem Besitzer des Repositorys. Was das Haus selbst aus dem
+  Programm genommen hat, zählt dabei nicht als fehlend; es steht nur als Hinweis
+  da, solange eine Eventseite noch darauf verlinkt.
 - **Pressefotos** neuer Abende: `npm run sync:termine` nutzt dieselbe Suche,
   lädt die Bilder (1200 px und `@2x` bis 3000×1500) und schreibt
   `termine.json`. Bis dahin zeigt die Kachel ein Ersatzbild.

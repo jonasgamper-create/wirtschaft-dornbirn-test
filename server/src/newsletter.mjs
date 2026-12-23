@@ -99,9 +99,17 @@ export function anmeldungenAus({ email, token, daten }) {
   const { weitere, ...erste } = JSON.parse(daten);
   return [{ ...erste, email, token }, ...(Array.isArray(weitere) ? weitere : []).map(eintrag => ({ ...eintrag, email }))];
 }
-export const alsZeile = ([erste, ...weitere]) => ({
-  token: erste.token, daten: JSON.stringify(weitere.length ? { ...erste, weitere } : erste)
-});
+/**
+ * Ein aelterer Stand des Dienstes liest nur die erste. Muss er zurueck, soll er
+ * dort finden, was zaehlt: Bestaetigtes vor Offenem - eine offene Anmeldung
+ * loescht er nach dreissig Tagen samt der ganzen Zeile -, dann die Mittagskarte
+ * vor den Terminen, denn nur sie wird verschickt.
+ */
+const rang = eintrag => (eintrag.status === 'bestaetigt' ? 0 : 2) + (listeVon(eintrag) === 'mittagskarte' ? 0 : 1);
+export const alsZeile = eintraege => {
+  const [erste, ...weitere] = [...eintraege].sort((a, b) => rang(a) - rang(b));
+  return { token: erste.token, daten: JSON.stringify(weitere.length ? { ...erste, weitere } : erste) };
+};
 
 /** Der Klick in der Bestaetigungsmail. Erst hier entsteht die Einwilligung. */
 export function bestaetige(eintrag, jetzt) {

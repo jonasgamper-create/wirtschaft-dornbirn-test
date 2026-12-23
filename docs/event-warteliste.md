@@ -383,7 +383,9 @@ Die Mail reserviert nichts; gebucht wird über den normalen Weg mit denselben
 Grenzen. So kann die Warteliste nie an der Kapazitätsprüfung vorbei buchen.
 Geht die Mail nicht hinaus, wartet der Gast weiter, und der Fehlversuch steht
 mit Uhrzeit in seiner Zeile (seit 23.12.2026). Bis dahin galt er als
-verständigt, und niemand erfuhr davon.
+verständigt, und niemand erfuhr davon. Liegt es an seiner Adresse (vertippt),
+bekommt gleich der Nächste die Mail; bei jeder anderen Störung ginge es allen
+gleich, und er bleibt der Erste.
 
 ### Was der Wirt seit 21.09.2026 sieht und tun kann
 

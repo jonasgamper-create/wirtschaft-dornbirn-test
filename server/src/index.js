@@ -912,7 +912,14 @@ export class Haus extends DurableObject {
   }
 
   #newsletterMitToken(token) {
-    return this.#newsletterAlle().find(eintrag => eintrag.token && eintrag.token === token) || null;
+    for (const zeile of this.ctx.storage.sql.exec('SELECT email, token, daten FROM newsletter').toArray()) {
+      // Zeile fuer Zeile: eine unlesbare sperrt die Links der anderen nicht.
+      try {
+        const treffer = anmeldungenAus(zeile).find(eintrag => eintrag.token && eintrag.token === token);
+        if (treffer) return treffer;
+      } catch { /* zu ihr selbst fuehrt kein Link mehr */ }
+    }
+    return null;
   }
 
   /** Eine Anmeldung ablegen: neben die fuer die andere Liste, nicht darueber. */
@@ -922,7 +929,10 @@ export class Haus extends DurableObject {
   }
 
   #newsletterSchreib(email, eintraege) {
-    if (!eintraege.length) { this.#newsletterLoesche(email); return; }
+    // Eine Zeile mit einem halben Zeichen faende ON CONFLICT nicht wieder (siehe
+    // #newsletterLoesche), die Adresse stuende danach zweimal da.
+    if (!eintraege.length || String(email).includes('\uFFFD')) this.#newsletterLoesche(email);
+    if (!eintraege.length) return;
     const { token, daten } = alsZeile(eintraege);
     this.ctx.storage.sql.exec(
       'INSERT INTO newsletter (email, token, daten) VALUES (?, ?, ?) '
@@ -932,7 +942,15 @@ export class Haus extends DurableObject {
   }
 
   #newsletterLoesche(email) {
-    this.ctx.storage.sql.exec('DELETE FROM newsletter WHERE email = ?', email);
+    const { sql } = this.ctx.storage;
+    sql.exec('DELETE FROM newsletter WHERE email = ?', email);
+    // Aeltere Staende nahmen eine Adresse mit einem halben Zeichen an. Die
+    // Datenbank liest es als Ersatzzeichen vor, findet die Zeile darueber aber
+    // nicht wieder: solche Zeilen gehen ueber ihre Nummer.
+    if (!String(email).includes('\uFFFD')) return;
+    for (const zeile of sql.exec('SELECT rowid AS nr, email FROM newsletter').toArray()) {
+      if (zeile.email === email) sql.exec('DELETE FROM newsletter WHERE rowid = ?', zeile.nr);
+    }
   }
 
   async #gesperrt(email) {
@@ -1488,24 +1506,36 @@ export class Haus extends DurableObject {
    * Die Mail reserviert nichts - sie oeffnet die Tuer zum normalen Weg mit
    * denselben Grenzen. Fehlt die Basisadresse oder der Absender, passiert
    * still nichts; die Liste bleibt und der naechste Storno stoesst neu an.
+   *
+   * Nimmt der Mailversand genau diese Adresse nicht an (vertippt), ist der
+   * Tisch trotzdem frei: gleich kommt der Naechste dran. Sonst hielte eine
+   * falsche Adresse an erster Stelle alle dahinter auf. Bei jedem anderen
+   * Fehler - Netz weg, Schluessel falsch, Stoerung - ginge es allen gleich;
+   * dann ist Schluss, und der Erste bleibt der Erste.
    */
   async #wartelisteAnstossen(datum, freiePersonen) {
     const heute = jetztImHaus().datum;
-    const liste = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
-    const dran = naechsterWartender(liste, datum, freiePersonen);
-    if (!dran) { this.#schreib('warteliste', liste); return; }
-    if (!this.#absender('service') || !this.env?.GAESTE_SEITE) return;
-    // Vermerkt wird VOR der Mail: sagen zwei kurz hintereinander ab, bekommt
-    // nicht derselbe Wartende beide Tische. Geht die Mail nicht hinaus, wartet
-    // er weiter, und der Fehlversuch steht in seiner Zeile. Bis 23.12.2026
-    // stand er dann als "verstaendigt" da, und niemand erfuhr davon.
-    this.#schreib('warteliste', markiereInformiert(liste, dran, new Date().toISOString()));
-    const ergebnis = await this.#mittagVerstaendigen(dran);
-    const frisch = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
-    if (!frisch.some(e => e.datum === dran.datum && e.email === dran.email && e.eingetragen === dran.eingetragen)) return;
-    const stand = ergebnis.ok ? frisch : setzeMittagStatus(frisch, dran.datum, dran.email, 'wartet');
-    this.#schreib('warteliste', merkeMittagMail(stand, dran.datum, dran.email, ergebnis, new Date().toISOString()));
-    this.#meldeAenderung();
+    const vergeblich = new Set();
+    for (;;) {
+      const liste = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
+      const dran = naechsterWartender(liste.filter(e => !vergeblich.has(e.email)), datum, freiePersonen);
+      if (!dran) { this.#schreib('warteliste', liste); return; }
+      if (!this.#absender('service') || !this.env?.GAESTE_SEITE) return;
+      // Vermerkt wird VOR der Mail: sagen zwei kurz hintereinander ab, bekommt
+      // nicht derselbe Wartende beide Tische. Geht die Mail nicht hinaus, wartet
+      // er weiter, und der Fehlversuch steht in seiner Zeile. Bis 23.12.2026
+      // stand er dann als "verstaendigt" da, und niemand erfuhr davon.
+      this.#schreib('warteliste', markiereInformiert(liste, dran, new Date().toISOString()));
+      const ergebnis = await this.#mittagVerstaendigen(dran);
+      const frisch = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
+      if (frisch.some(e => e.datum === dran.datum && e.email === dran.email && e.eingetragen === dran.eingetragen)) {
+        const stand = ergebnis.ok ? frisch : setzeMittagStatus(frisch, dran.datum, dran.email, 'wartet');
+        this.#schreib('warteliste', merkeMittagMail(stand, dran.datum, dran.email, ergebnis, new Date().toISOString()));
+        this.#meldeAenderung();
+      }
+      if (ergebnis.ok || ergebnis.status !== 400 || ergebnis.art !== 'brevo_fehler') return;
+      vergeblich.add(dran.email);
+    }
   }
 
   /** Nur fuers Haus: wie viele heute und kommend warten. Ohne Adressen. */
@@ -1736,8 +1766,15 @@ export class Haus extends DurableObject {
         // war weg.
         const eintrag = this.#eventWarteliste().find(e => e.id === id);
         if (!eintrag || (art === 'mail_alle' && eintrag.status !== 'wartet')) continue;
+        // Vermerkt wird VOR der Mail: "Wieder Karten" klingelt auf jedem Geraet
+        // des Hauses. Druecken zwei auf "alle verstaendigen", bekaeme sonst fast
+        // jeder zwei Mails. Geht eine nicht hinaus, wartet der Gast weiter.
+        const wartete = eintrag.status === 'wartet';
+        if (wartete) this.#schreib('eventWarteliste', setzeStatus(this.#eventWarteliste(), id, 'informiert'));
         const ergebnis = await this.#eventWartelisteVerstaendigen(eintrag, basis, befehl?.hinweis);
-        this.#schreib('eventWarteliste', merkeMail(this.#eventWarteliste(), eintrag.id, ergebnis, new Date().toISOString()));
+        let frisch = this.#eventWarteliste();
+        if (wartete && !ergebnis.ok && frisch.find(e => e.id === id)?.status === 'informiert') frisch = setzeStatus(frisch, id, 'wartet');
+        this.#schreib('eventWarteliste', merkeMail(frisch, id, ergebnis, new Date().toISOString()));
         ergebnisse.push({ id: eintrag.id, ok: ergebnis.ok === true, grund: ergebnis.grund || '' });
       }
       this.#meldeAenderung();
@@ -2251,9 +2288,13 @@ export class Haus extends DurableObject {
           const widerspruch = name === 'sperrliste' || name === 'terminstopp';
           if (!widerspruch) this.ctx.storage.sql.exec(`DELETE FROM ${name}`);
           const platzhalter = spalten.map(() => '?').join(', ');
+          // Zwei alte Adressen mit verschiedenen halben Zeichen liest die
+          // Datenbank als dieselbe vor. Die zweite faellt weg - sonst liesse
+          // sich die eigene Sicherung nicht mehr einspielen.
+          const doppeltGeht = widerspruch || name === 'newsletter';
           for (const zeile of roh.tabellen[name]) {
             this.ctx.storage.sql.exec(
-              `INSERT ${widerspruch ? 'OR IGNORE ' : ''}INTO ${name} (${spalten.join(', ')}) VALUES (${platzhalter})`,
+              `INSERT ${doppeltGeht ? 'OR IGNORE ' : ''}INTO ${name} (${spalten.join(', ')}) VALUES (${platzhalter})`,
               ...zeileNachInnen(name, zeile)
             );
           }
@@ -3195,65 +3236,66 @@ export class Haus extends DurableObject {
    */
   async #holeAbende(kennungen, { mitKategorien = true } = {}) {
     const jetzt = Date.now();
-    const frisch = { ...this.#lies('termine', {}) };
+    // Erst alles abrufen. Zu jedem Teil gehoert die Zeit VOR seinem Abruf: an
+    // ihr zeigt sich unten, welche von zwei Lesungen die juengere ist.
+    const gelesen = new Map();
     for (const kennung of kennungen) {
+      const um = { termin: Date.now() };
       const termin = await holeTermin(kennung);
-      // Nicht lesbar: den naechsten Versuch verschieben, aber den alten
-      // Stand behalten. Sonst fragt jeder Aufruf erneut nach einer Seite,
-      // die es nicht gibt.
-      if (!terminGueltig(termin)) {
-        const alt = frisch[kennung] || { termin: null };
-        // Auch die Kategorien gelten dann als versucht (null): sonst hielte
-        // termine() einen frueher gelesenen Abend ohne 'preise' bei jedem
-        // Aufruf fuer veraltet und fragte ihn immer wieder an.
-        frisch[kennung] = { ...alt, geholtAm: jetzt, ...(mitKategorien && alt.preise === undefined ? { preise: null } : {}) };
-        continue;
-      }
-      // Wie viele Karten verkauft sind. Faellt die Zahl spaeter unter
-      // ihren Hoechststand, sind Karten zurueckgekommen - ein Hinweis fuer
-      // den Wirt; was wirklich frei ist, sagen die Kategorien.
-      const vorher = frisch[kennung] || {};
-      const gelesen = await holeVerkauft(termin.eventId);
-      const verkauft = Number.isFinite(gelesen) ? gelesen
-        : (Number.isFinite(vorher.verkauft) ? vorher.verkauft : null);
-      const bisher = Number.isFinite(vorher.verkauftMax) ? vorher.verkauftMax : null;
-      // Kategorien, Preise und freie Karten (seit 10.11.2026). Antwortet der
-      // Ticketdienst nicht, gilt der zuletzt gelesene Stand; gab es noch
-      // keinen, steht null da ("versucht, nichts bekommen") - so fragt nicht
-      // jeder Aufruf aufs Neue, sondern erst wieder nach zwoelf Stunden.
-      // Eine LEERE Antwort ersetzt eine gelesene Liste nicht: sonst fiele der
-      // Weg fuer einen Abruf auf die hinterlegte Liste zurueck, und ein live
-      // ausverkaufter Abend meldete sich als "wieder buchbar" (wie
-      // scripts/sync-termine.mjs: leer heisst, der bisherige Eintrag bleibt).
-      let preise = vorher.preise;
-      if (mitKategorien) {
-        const kategorien = await holeKategorien(termin.eventId);
-        // Ebenso eine Antwort ganz ohne Zahlen "frei" (kategorienLesbar).
-        const bisherGelesen = kategorienLesbar(vorher.preise) ? vorher.preise : null;
-        preise = kategorienLesbar(kategorien) ? kategorien
-          : (bisherGelesen || (Array.isArray(kategorien) ? kategorien : null));
-      }
-      frisch[kennung] = {
-        geholtAm: jetzt,
-        termin,
-        verkauft,
-        verkauftMax: Number.isFinite(verkauft)
-          ? Math.max(verkauft, bisher === null ? verkauft : bisher)
-          : bisher,
-        ...(preise === undefined ? {} : { preise })
-      };
+      if (!terminGueltig(termin)) continue;
+      um.verkauft = Date.now();
+      const verkauft = await holeVerkauft(termin.eventId);
+      um.preise = Date.now();
+      const preise = mitKategorien ? await holeKategorien(termin.eventId) : undefined;
+      gelesen.set(kennung, { um, termin, verkauft, preise });
     }
-    // Zurueckgeschrieben wird nur, was eben gelesen wurde, und in den Stand
-    // von JETZT: die Abrufe dauern Sekunden, inzwischen kann ein zweiter
-    // Durchgang fertig sein oder der Wirt einen Abend aufgenommen haben. Was
-    // ein spaeter begonnener Durchgang gelesen hat, bleibt. Und ein Abend, den
-    // er hergegeben hat, kommt nicht wieder auf die Seite - auch dann nicht,
-    // wenn noch jemand auf ihn wartet.
+    // Dann in den Stand von JETZT schreiben: die Abrufe dauern Sekunden,
+    // inzwischen kann ein zweiter Durchgang fertig sein oder der Wirt einen
+    // Abend aufgenommen haben. Ein Teil ersetzt den gespeicherten nur, wenn er
+    // wirklich gelesen wurde und juenger ist - ein Durchgang ohne Antwort oder
+    // ohne Kategorien verdraengt so nie, was ein anderer gelesen hat. Und ein
+    // Abend, den der Wirt hergegeben hat, kommt nicht wieder auf die Seite -
+    // auch dann nicht, wenn noch jemand auf ihn wartet.
     const alt = this.#lies('termine', {});
     const bekannt = new Set(this.#alleKennungen());
     const neu = { ...alt };
     for (const kennung of kennungen) {
-      if (bekannt.has(kennung) && !(alt[kennung]?.geholtAm > jetzt)) neu[kennung] = frisch[kennung];
+      if (!bekannt.has(kennung)) continue;
+      const bisher = alt[kennung] || { termin: null };
+      const lesung = gelesen.get(kennung);
+      // geholtAm sagt, wann es zuletzt VERSUCHT wurde. Auch ohne Antwort zaehlt
+      // der Versuch: sonst fragte jeder Aufruf erneut nach einer Seite, die es
+      // nicht gibt.
+      const abend = { ...bisher, geholtAm: Math.max(Number(bisher.geholtAm) || 0, jetzt), um: { ...bisher.um } };
+      const nimm = (teil, lesbar) => {
+        if (!lesbar || abend.um[teil] > lesung.um[teil]) return;
+        abend[teil] = lesung[teil];
+        abend.um[teil] = lesung.um[teil];
+      };
+      if (lesung) {
+        nimm('termin', true);
+        // Wie viele Karten verkauft sind. Faellt die Zahl spaeter unter ihren
+        // Hoechststand, sind Karten zurueckgekommen - ein Hinweis fuer den
+        // Wirt; was wirklich frei ist, sagen die Kategorien.
+        nimm('verkauft', Number.isFinite(lesung.verkauft));
+        if (!Number.isFinite(abend.verkauft)) abend.verkauft = null;
+        const staende = [bisher.verkauftMax, abend.verkauft].filter(Number.isFinite);
+        abend.verkauftMax = staende.length ? Math.max(...staende) : null;
+        // Kategorien, Preise und freie Karten (seit 10.11.2026). Eine LEERE
+        // Antwort oder eine ganz ohne Zahlen "frei" (kategorienLesbar) ersetzt
+        // eine gelesene Liste nicht: sonst fiele der Weg fuer einen Abruf auf
+        // die hinterlegte Liste zurueck, und ein live ausverkaufter Abend
+        // meldete sich als "wieder buchbar" (wie scripts/sync-termine.mjs: leer
+        // heisst, der bisherige Eintrag bleibt).
+        nimm('preise', kategorienLesbar(lesung.preise));
+      }
+      // Noch nie Kategorien bekommen: null heisst "versucht, nichts bekommen".
+      // So fragt nicht jeder Aufruf aufs Neue, sondern erst wieder nach zwoelf
+      // Stunden.
+      if (mitKategorien && !kategorienLesbar(abend.preise)) {
+        abend.preise = (Array.isArray(lesung?.preise) ? lesung.preise : abend.preise) ?? null;
+      }
+      neu[kennung] = abend;
     }
     this.#schreib('termine', neu);
     // Ist ein Abend mit Wartenden wieder buchbar geworden, klingelt es
@@ -3440,6 +3482,10 @@ export class Haus extends DurableObject {
       ok: true,
       termine: abende,
       kennungen: this.#alleKennungen().length,
+      // Was das Haus aus dem Programm genommen hat. Der taegliche Abgleich
+      // (scripts/check-termine-live.mjs) meldete es sonst jeden Morgen als
+      // fehlend, solange eine eigene Eventseite noch darauf verlinkt.
+      entfernt: this.#lies('entfernteKennungen', []),
       kategorien: { wege: wege.length, live: wege.filter(k => kategorienLesbar(aktuell[k]?.preise)).length }
     };
   }
