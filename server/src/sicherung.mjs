@@ -62,6 +62,13 @@ export const EINSTELLUNG_LISTEN = [
 ];
 export const EINSTELLUNG_OBJEKTE = ['anfrageFenster', 'fenster', 'quellSeiten', 'taFenster', 'taNummern', 'termine'];
 
+/** Was doppelt dasteht: als Spalte und noch einmal im Inhalt (widerspruchIn). */
+const DOPPELT_GEFUEHRT = {
+  reservierungen: { id: 'id', tag: 'date' },
+  newsletter: { email: 'email', token: 'token' },
+  takeaway: { id: 'id', tag: 'date' }
+};
+
 /**
  * Welche Tabellen traegt eine Datei dieser Version? Unbekannte Version: null.
  * Diese eine Stelle entscheidet, was beim Einspielen ersetzt wird.
@@ -161,6 +168,38 @@ export function pruefeSicherung(roh) {
     zaehler[name] = zeilen.length;
   }
   return { ok: true, zaehler };
+}
+
+/**
+ * Sagt eine Zeile zweimal Verschiedenes? Kennung und Tag (bei der Anmeldung
+ * Adresse und Schluessel) stehen als Spalte da und noch einmal im Inhalt. Der
+ * Dienst schreibt beides aus demselben Eintrag, sucht ueber die Spalte und
+ * arbeitet mit dem Inhalt. Gehen sie auseinander, ist nicht mehr klar, welche
+ * Zeile gemeint ist - bei der naechsten Aenderung wird aus zweien eine (vierte
+ * Gegenpruefung, 22.12.2026).
+ *
+ * Abgelehnt wird deswegen nur eine Datei, fuer die keine Pruefsumme buergt.
+ * Stimmt die Summe, kommt die Datei so aus dem Dienst, und das Einspielen
+ * stellt genau seinen Stand wieder her - auch einen mit einer solchen Zeile.
+ * Eine echte Sicherung daran scheitern zu lassen, waere der groessere Schaden:
+ * eine einzige Anmeldung mit einem halben Zeichen in der Adresse haette
+ * genuegt, und keine Sicherung waere mehr einspielbar gewesen (Gegenprobe zum
+ * eigenen Entwurf). Gemeldet wird so eine Zeile trotzdem, von der
+ * Generalprobe - also bevor man die Sicherung braucht.
+ *
+ * Fuer eine Datei, die pruefeSicherung() bestanden hat. Liefert den Grund der
+ * ersten Zeile, an der es nicht stimmt, sonst ''.
+ */
+export function widerspruchIn(roh) {
+  for (const [name, paare] of Object.entries(DOPPELT_GEFUEHRT)) {
+    for (const [n, zeile] of roh.tabellen[name].entries()) {
+      const inhalt = JSON.parse(zeile.daten);
+      for (const [spalte, feld] of Object.entries(paare)) {
+        if (inhalt[feld] !== zeile[spalte]) return `${name}_${n}_${spalte}_widerspruch`;
+      }
+    }
+  }
+  return '';
 }
 
 /**

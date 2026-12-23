@@ -34,7 +34,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { TABELLEN, pruefeSicherung, pruefsummeVon } from '../server/src/sicherung.mjs';
+import { TABELLEN, pruefeSicherung, pruefsummeVon, widerspruchIn } from '../server/src/sicherung.mjs';
 import { istFeiertag } from '../site/feiertage.mjs';
 import { istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
 
@@ -441,17 +441,26 @@ try {
   melde(geprueft.ok === true, `Die Sicherung ist vollständig lesbar und besteht die Prüfung (${zahlen})`);
   // Nachgerechnet wird hier, auf diesem Rechner: stimmt die Summe, ist die
   // Datei so angekommen, wie der Dienst sie geschrieben hat.
-  melde(/^[0-9a-f]{64}$/.test(String(sicherung?.pruefsumme || '')) && sicherung.pruefsumme === await pruefsummeVon(sicherung),
+  const summeStimmt = melde(/^[0-9a-f]{64}$/.test(String(sicherung?.pruefsumme || '')) && sicherung.pruefsumme === await pruefsummeVon(sicherung),
     'Die Sicherung trägt eine Prüfsumme, und nachgerechnet stimmt sie');
   melde(Object.keys(TABELLEN).every(tabelle => Array.isArray(sicherung?.tabellen?.[tabelle]))
     && (sicherung.tabellen.reservierungen || []).some(zeile => angelegt.reservierungen.has(zeile.id)),
   `Alle ${Object.keys(TABELLEN).length} Tabellen sind enthalten, die Probe-Reservierung steht darin`);
+  // Der Dienst spielt eine unveraenderte Sicherung auch dann ein, wenn schon
+  // sein eigener Bestand sich widerspricht. Sagen muss es also die Probe.
+  const widerspruch = geprueft.ok ? widerspruchIn(sicherung) : 'nicht geprüft';
+  melde(widerspruch === '', `In keiner Zeile der Sicherung sagen Spalte und Inhalt Verschiedenes${widerspruch ? ` – ${widerspruch}` : ''}`);
   const ohneErsetzen = await ruf('/api/sicherung', { methode: 'POST', mitSchluessel: true, koerper: sicherung });
   melde(ohneErsetzen.status === 400 && ohneErsetzen.daten?.grund === 'ersetzen_fehlt', 'Einspielen ohne ausdrückliches „ersetzen“ wird abgelehnt');
   const kaputt = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: { version: 99, tabellen: {} } });
   melde(kaputt.status === 400 && kaputt.daten?.grund === 'version', 'Eine unpassende Datei wird ganz abgelehnt, der Bestand bleibt');
 
-  if (MIT_WIEDERHERSTELLUNG) {
+  if (MIT_WIEDERHERSTELLUNG && !(geprueft.ok && summeStimmt)) {
+    // Zurueckgespielt wird nur eine Datei, die beide Pruefungen oben bestanden
+    // hat. Ein aelterer Dienst liefert noch keine Pruefsumme - daran brach die
+    // Probe bis 22.12.2026 mittendrin ab, statt den Grund zu nennen.
+    melde(false, 'Das Zurückspielen ist ausgelassen – die Sicherung selbst ist nicht in Ordnung (siehe oben)');
+  } else if (MIT_WIEDERHERSTELLUNG) {
     // Bis auf den Aenderungszaehler: das Einspielen selbst ist eine Aenderung.
     const zeilen = (datei, tabelle) => (tabelle === 'einstellungen'
       ? datei.tabellen[tabelle].filter(zeile => zeile.schluessel !== 'version')
@@ -463,9 +472,10 @@ try {
     const spaeter = await buche({ name: name('nach der Sicherung'), date: tagB, time: '12:45' });
     const spaeterId = spaeter.daten?.reservierung?.id || '';
     if (spaeterId) angelegt.reservierungen.add(spaeterId);
-    // Zwei Dateien, die der Dienst nicht annehmen darf. Ihre Tabellen sind
-    // unveraendert die gesicherten: naehme er sie doch an, stuende derselbe
-    // Bestand da - die Probe kann hier nichts verderben.
+    // Drei Dateien, die der Dienst nicht annehmen darf. Die ersten beiden
+    // tragen unveraendert die gesicherten Tabellen, die dritte eine Zeile zu
+    // viel. Naehme er eine doch an, stellt das echte Zurueckspielen gleich
+    // danach den gesicherten Bestand wieder her.
     const falscheSumme = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true,
       koerper: { ...sicherung, pruefsumme: sicherung.pruefsumme.replace(/^./, zeichen => (zeichen === '0' ? '1' : '0')) } });
     melde(falscheSumme.status === 400 && falscheSumme.daten?.grund === 'pruefsumme_falsch'
@@ -476,6 +486,15 @@ try {
     melde(fehlendeSumme.status === 400 && fehlendeSumme.daten?.grund === 'pruefsumme_fehlt'
       && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),
     'Eine Datei ohne Prüfsumme wird abgelehnt, solange es niemand ausdrücklich verlangt');
+    // Von Hand bearbeitet, auf ausdruecklichen Wunsch ohne Pruefsumme: dieselbe
+    // Reservierung ein zweites Mal, unter einer anderen Kennung in der Spalte.
+    const vorlage = sicherung.tabellen.reservierungen[0];
+    const bearbeitet = { ...sicherung, tabellen: { ...sicherung.tabellen,
+      reservierungen: [...sicherung.tabellen.reservierungen, { ...vorlage, id: `${vorlage.id}-doppelt` }] } };
+    const widersprochen = await ruf('/api/sicherung?ersetzen=1&ohne-pruefsumme=1', { methode: 'POST', mitSchluessel: true, koerper: bearbeitet });
+    melde(widersprochen.status === 400 && /_id_widerspruch$/.test(String(widersprochen.daten?.grund || ''))
+      && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),
+    'Auch ohne Prüfsumme wird eine bearbeitete Datei abgelehnt, in der Spalte und Inhalt einer Zeile sich widersprechen');
     const zurueck = await ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: sicherung });
     const gleicheZahlen = zurueck.daten?.ok === true && zurueck.daten.pruefsumme === 'stimmt'
       && Object.entries(geprueft.zaehler).every(([tabelle, zahl]) => zurueck.daten.eingespielt?.[tabelle] === zahl);

@@ -41,7 +41,13 @@ export const OFFEN_TAGE = 30;
 // ueber eine Adresse sagt ohnehin erst die Bestaetigungsmail.
 const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
-export const istMail = wert => MAIL.test(String(wert ?? '').trim());
+// Nur ein halbes Zeichen (ein zerschnittenes Emoji) faellt durch: die Datenbank
+// ersetzt es in der Spalte, im Inhalt bleibt es stehen - dieselbe Anmeldung
+// stuende dann unter zwei Adressen da.
+export const istMail = wert => {
+  const adresse = String(wert ?? '').trim();
+  return MAIL.test(adresse) && adresse.isWellFormed();
+};
 
 /** Eine Anmeldung von aussen pruefen. */
 export function pruefeAnmeldung(roh) {
