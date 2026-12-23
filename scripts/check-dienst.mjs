@@ -122,8 +122,10 @@ check('Tischwechsel wird uebernommen',
   wendeAktionAn(liste, { art: 'tisch', id: 'a', tableIds: ['eg-t09'] }).parties[0].tableIds[0] === 'eg-t09');
 check('Entfernen entfernt',
   wendeAktionAn(liste, { art: 'entfernen', id: 'a' }).parties.length === 0);
-check('Unbekannte Reservierung wird abgelehnt',
-  !wendeAktionAn(liste, { art: 'ankunft', id: 'gibtsnicht' }).ok);
+for (const art of ['ankunft', 'abgang', 'tisch', 'personen', 'notiz', 'entfernen']) {
+  const ergebnis = wendeAktionAn(liste, { art, id: 'gibtsnicht', guests: 2 });
+  check(`Unbekannte Reservierung wird abgelehnt (${art})`, ergebnis.ok === false && ergebnis.grund === 'unbekannt', JSON.stringify(ergebnis));
+}
 check('Unbekannte Aktion wird abgelehnt',
   !wendeAktionAn(liste, { art: 'loeschen-alles' }).ok);
 // Die Vorlage darf nie veraendert werden - sonst haengt der Dienst an einem

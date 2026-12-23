@@ -374,6 +374,7 @@ export function wendeAktionAn(parties, aktion) {
       return { ok: true, parties: liste };
     }
     case 'entfernen':
+      if (!finde(aktion.id)) return { ok: false, grund: 'unbekannt' };
       return { ok: true, parties: liste.filter(party => party.id !== aktion.id) };
     default:
       return { ok: false, grund: 'unbekannt' };

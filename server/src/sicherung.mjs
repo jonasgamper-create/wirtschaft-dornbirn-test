@@ -21,9 +21,9 @@
 // Widersprueche gegen Terminhinweise verloren gegangen (wer "keine Hinweise
 // mehr" gesagt hat, haette wieder welche bekommen) und die Gastprofile, denen
 // Gaeste ausdruecklich zugestimmt haben. Gefunden in der Generalprobe.
-// Dateien der Version 1 lassen sich weiter einspielen: sie ersetzen die
-// sieben Tabellen, die sie tragen, und ruehren die beiden neuen nicht an -
-// genau so, wie es bis dahin war.
+// Dateien der Version 1 lassen sich weiter einspielen: sie ersetzen sechs der
+// sieben Tabellen, die sie tragen, ergaenzen die Sperrliste (wiederherstellen)
+// und ruehren die beiden neuen nicht an.
 //
 // Seit 22.12.2026 traegt jede Datei eine Pruefsumme (pruefsummeVon). Der
 // Dienst spielt nur ein, was noch so ist, wie er es geliefert hat; eine Datei
@@ -57,7 +57,7 @@ const ERST_SEIT_VERSION_2 = ['terminstopp', 'gastprofile'];
  * vergleicht beide Listen damit, damit hier keine neue Einstellung fehlt.
  */
 export const EINSTELLUNG_LISTEN = [
-  'anfragen', 'blocked', 'eigeneKennungen', 'eventWarteliste', 'geschlosseneTage', 'mailversandFenster',
+  'anfragen', 'blocked', 'eigeneKennungen', 'entfernteKennungen', 'eventWarteliste', 'geschlosseneTage', 'mailversandFenster',
   'mailversandVersuche', 'pushHaus', 'reservierungVoll', 'takeawayKarte', 'warteliste', 'wirtEvents', 'zeitSperren'
 ];
 export const EINSTELLUNG_OBJEKTE = ['anfrageFenster', 'fenster', 'quellSeiten', 'taFenster', 'taNummern', 'termine'];
@@ -173,10 +173,10 @@ export function pruefeSicherung(roh) {
 /**
  * Sagt eine Zeile zweimal Verschiedenes? Kennung und Tag (bei der Anmeldung
  * Adresse und Schluessel) stehen als Spalte da und noch einmal im Inhalt. Der
- * Dienst schreibt beides aus demselben Eintrag, sucht ueber die Spalte und
- * arbeitet mit dem Inhalt. Gehen sie auseinander, ist nicht mehr klar, welche
- * Zeile gemeint ist - bei der naechsten Aenderung wird aus zweien eine (vierte
- * Gegenpruefung, 22.12.2026).
+ * Dienst schreibt beides aus demselben Eintrag und liest die Spalte. Gehen sie
+ * in einer Datei auseinander, hat jemand nur eine der beiden Stellen geaendert -
+ * und bekaeme stillschweigend nicht das, was er wollte (vierte Gegenpruefung,
+ * 22.12.2026).
  *
  * Abgelehnt wird deswegen nur eine Datei, fuer die keine Pruefsumme buergt.
  * Stimmt die Summe, kommt die Datei so aus dem Dienst, und das Einspielen
@@ -184,18 +184,25 @@ export function pruefeSicherung(roh) {
  * Eine echte Sicherung daran scheitern zu lassen, waere der groessere Schaden:
  * eine einzige Anmeldung mit einem halben Zeichen in der Adresse haette
  * genuegt, und keine Sicherung waere mehr einspielbar gewesen (Gegenprobe zum
- * eigenen Entwurf). Gemeldet wird so eine Zeile trotzdem, von der
- * Generalprobe - also bevor man die Sicherung braucht.
+ * eigenen Entwurf). Schaden richtet so eine Zeile dort nicht an: gelesen wird
+ * ueberall die Spalte. Auf dem Testdienst nennt sie die Generalprobe.
+ *
+ * Verglichen wird, was die Datenbank aus dem Inhalt macht: Text. Ein halbes
+ * Zeichen zaehlt nicht mit - in der Spalte steht dafuer ein Ersatzzeichen oder
+ * mehrere, je nach Datenbank. Aeltere Staende nahmen beides noch an, eine Zahl
+ * als Kennung und ein zerschnittenes Emoji in der Adresse, und ihre Sicherungen
+ * sollen im Notfall einspielbar bleiben (fuenfte Gegenpruefung, 23.12.2026).
  *
  * Fuer eine Datei, die pruefeSicherung() bestanden hat. Liefert den Grund der
  * ersten Zeile, an der es nicht stimmt, sonst ''.
  */
+const wieGespeichert = wert => (['string', 'number'].includes(typeof wert) ? String(wert).replace(/[\p{Surrogate}\uFFFD]/gu, '') : null);
 export function widerspruchIn(roh) {
   for (const [name, paare] of Object.entries(DOPPELT_GEFUEHRT)) {
     for (const [n, zeile] of roh.tabellen[name].entries()) {
       const inhalt = JSON.parse(zeile.daten);
       for (const [spalte, feld] of Object.entries(paare)) {
-        if (inhalt[feld] !== zeile[spalte]) return `${name}_${n}_${spalte}_widerspruch`;
+        if (wieGespeichert(inhalt[feld]) !== wieGespeichert(zeile[spalte])) return `${name}_${n}_${spalte}_widerspruch`;
       }
     }
   }

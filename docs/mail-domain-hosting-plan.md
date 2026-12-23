@@ -218,7 +218,7 @@ muss** betreibt, gewinnt.
 
 | Rang | Lösung | Kosten | Warum | Nachteil |
 |---|---|---|---|---|
-| **1 · Empfehlung** | **Cloudflare Pages + Workers**, DNS bei Cloudflare (so ist es heute gebaut) | **0 €/Monat**. Gratisstufe: 100 000 Aufrufe des Dienstes pro Tag, 500 Veröffentlichungen im Monat, Datenbank des Dienstes inklusive – das Haus braucht davon unter 5 % | Seite, Dienst, Zertifikat, DNS und Schutz vor Angriffen in **einem** Konto; Veröffentlichung in zwei Minuten; läuft seit Monaten so; alle Anleitungen und Prüfskripte passen | Die Zone muss zu Cloudflare (Etappe 6). Der Dienst ist Cloudflare-spezifisch – ein Wechsel kostete einen Programmierer etwa zwei Tage |
+| **1 · Empfehlung** | **Cloudflare Pages + Workers**, DNS bei Cloudflare (so ist es heute gebaut) | **0 €/Monat**. Gratisstufe: 100 000 Aufrufe des Dienstes pro Tag, 500 Veröffentlichungen im Monat, Datenbank des Dienstes inklusive – ein gewöhnlicher Tag braucht davon höchstens ein Zehntel, ein sehr voller knapp die Hälfte (gemessen am 23.12.2026, Betriebshandbuch §1) | Seite, Dienst, Zertifikat, DNS und Schutz vor Angriffen in **einem** Konto; Veröffentlichung in zwei Minuten; läuft seit Monaten so; alle Anleitungen und Prüfskripte passen | Die Zone muss zu Cloudflare (Etappe 6). Der Dienst ist Cloudflare-spezifisch – ein Wechsel kostete einen Programmierer etwa zwei Tage |
 | 2 | **GitHub Pages** für die Seite + **Cloudflare Workers** für den Dienst, **DNS bleibt bei Hetzner** | 0 €/Monat | Läuft heute schon parallel als Ausweichweg; die Hauptadresse geht über vier A-Einträge bei Hetzner, **ohne** Nameserver-Wechsel | Zwei Anbieter, zwei Stellen für Zertifikat und Ausfallsuche; `github.io`-Adressen ändern sich bei der Übergabe des Repositories; keine Weiterleitungen (`_redirects`) für die 45 alten WordPress-Adressen – die müssten anders gelöst werden |
 | 3 | **Hetzner Webspace** (dort liegt heute WordPress) für die Seite + Cloudflare Workers für den Dienst | 0 € zusätzlich (Paket besteht) | Ein Anbieter für Domain, Mail und Seite; vertraut | Veröffentlichen per SFTP von Hand oder mit zusätzlicher Automatik; keine Vorschau je Pull Request; Dienst trotzdem bei Cloudflare, also **kein** echter Ein-Anbieter-Vorteil. Nur sinnvoll, wenn Cloudflare irgendwann wegfällt |
 
@@ -248,7 +248,7 @@ bringt nichts, was das Haus braucht.
 | Cloudflare (Seite, Dienst, Testumgebung), GitHub, Brevo (Mailversand) | 0 €, heute und nach dem Umzug |
 | Hetzner-Paket (Domain, bezahlt bis August 2027; Postfächer; alte Seite) | wie bisher. Nach dem Umzug fällt es **nicht ganz weg**: die Postfächer bleiben, `gutscheine.` und `lieferservice.` laufen dort weiter. Nach Etappe 7 kann Hannah prüfen, ob eine kleinere Stufe reicht – **Postfächer und Domain dürfen dabei nicht wegfallen** |
 | Ticketist | Gebühren wie bisher |
-| Später, nur bei Bedarf | Brevo Starter 7 €/Monat (erst über 300 Mails am Tag); Cloudflare Workers Paid 5 USD/Monat (erst ab 100 000 Aufrufen am Tag oder einem sechsten Zeitplan – heute unter 5 % genutzt) |
+| Später, nur bei Bedarf | Brevo Starter 7 €/Monat (erst über 300 Mails am Tag); Cloudflare Workers Paid 5 USD/Monat (erst ab 100 000 Aufrufen am Tag, einem sechsten Zeitplan oder wenn die Datenbank ihre Tagesgrenze erreicht – an einem sehr vollen Tag knapp zur Hälfte genutzt) |
 | Programmierer | 2–6 Stunden im Jahr für Pflege (Abschnitt 6); dazu, was das Haus an Änderungen wünscht |
 
 ---

@@ -172,9 +172,12 @@ check('Newsletter hat eine eigene Tabelle', /CREATE TABLE IF NOT EXISTS newslett
 check('Sperrliste hat eine eigene Tabelle', /CREATE TABLE IF NOT EXISTS sperrliste/.test(dienst));
 check('Der Token verlaesst den Dienst nicht', /const ohneGeheimnis/.test(dienst));
 // Der Bildschirm im Eingang haengt am selben Draht wie das Cockpit - aber
-// nicht an denselben Daten.
+// nicht an denselben Daten. Was er bekommt, ist aufgezaehlt: kein Rest, in dem
+// etwas mitreisen koennte.
+const fuerSchirm = dienst.match(/const \{ ([\w, ]+) \} = party;\n\s*return \{ \1 \};/)?.[1].split(', ') || [];
 check('Der Schirm bekommt keine Kontaktdaten',
-  /rolle === 'schirm'/.test(dienst) && /const \{ kontakt, notiz, gastSchluessel, gast, \.\.\.rest \} = party/.test(dienst));
+  /rolle === 'schirm'/.test(dienst) && fuerSchirm.includes('name')
+  && !['kontakt', 'notiz', 'token', 'gastSchluessel', 'gast', 'organisator'].some(feld => fuerSchirm.includes(feld)));
 // Und erst recht kein Gastprofil: "4. Besuch, glutenfrei" neben einem Namen
 // waere auf einem Schirm, auf den jeder Gast schaut, ein Aushang ueber
 // Menschen, die dem nie zugestimmt haben.
@@ -186,13 +189,14 @@ check('Die Kueche ist eine eigene Rolle', /rolle === 'kueche'/.test(dienst));
 // Die Telefonnummer muss weg - welche Felder sonst noch wegfallen, ist dem
 // Test egal. Frueher stand hier das genaue Muster der Zerlegung; das brach,
 // sobald ein zweites Feld dazukam, obwohl die Sache selbst in Ordnung war.
+// Ebenso egal: ob der ganze Bestand gelesen wird oder nur der ab heute.
 check('Die Kueche bekommt keine Telefonnummer',
-  /takeaway: this\.#takeawayAlle\(\)\.map\(\(\{[^}]*\btelefon\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst));
+  /takeaway: this\.#\w+\([^)]*\)\.map\(\(\{[^}]*\btelefon\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst));
 // Die Push-Anmeldung ist eine Geraetekennung des Gastes. Sie geht an keinen
 // Bildschirm im Haus - weder in die Kueche noch zum Wirt.
 check('Kein Bildschirm im Haus bekommt die Push-Anmeldung',
   /\.map\(\(\{[^}]*\bpush\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst)
-  && !/takeaway: this\.#takeawayAlle\(\),/.test(dienst));
+  && !/takeaway: this\.#\w+\([^)]*\),/.test(dienst));
 check('Die Kueche bekommt keine Reservierungen',
   !/rolle === 'kueche'[\s\S]{0,400}parties:/.test(dienst));
 
