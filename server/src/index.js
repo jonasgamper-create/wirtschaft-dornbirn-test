@@ -3165,9 +3165,10 @@ export class Haus extends DurableObject {
    */
   #alleKennungen() {
     const eigene = this.#lies('eigeneKennungen', []);
+    const entfernt = this.#lies('entfernteKennungen', []);
     const importiert = this.env?.TERMINE_PROBE_ABGLEICH === 'ja'
       ? terminStand.termine.filter(t => t.date >= jetztImHaus().datum)
-        .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)])
+        .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)]).filter(k => !entfernt.includes(k))
       : [];
     return [...new Set([...KENNUNGEN, ...importiert, ...(Array.isArray(eigene) ? eigene : [])])];
   }

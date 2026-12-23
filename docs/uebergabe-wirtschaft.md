@@ -78,7 +78,7 @@ Sarah Anfang November angelegt; offen ist noch Cloudflare.
 |---|---|---|
 | Quellcode mit Verlauf | GitHub → Repository → Settings → *Transfer ownership* an die Organisation | Repository gehört der „wirtschaft“, Verlauf und Anleitungen bleiben |
 | Reservierungsdienst | lässt sich zwischen Cloudflare-Konten nicht verschieben; der Programmierer rollt ihn im neuen Konto **neu** aus | gleicher Code, neues Konto |
-| Alle Daten (Reservierungen, Bestellungen, Wochenkarte, Wartelisten, Newsletter, Anfragen) | Jonas zieht eine **Sicherung** aus dem alten Dienst, der Programmierer spielt sie in den neuen ein | nichts geht verloren; die Datei wird danach gelöscht |
+| Alle Daten (Reservierungen, Bestellungen, Wochenkarte, Wartelisten, Newsletter, Anfragen) | Jonas zieht eine **Sicherung** aus dem alten Dienst, der Programmierer spielt sie in den neuen ein | alles ist drüben, was bis zu diesem Moment gespeichert war. Was Gäste danach noch über alte Mails tun, wird nachgetragen (Etappe 3). Die Datei wird danach gelöscht |
 | Geheimnisse (Hausschlüssel, Brevo-Schlüssel, Push-Schlüssel) | werden **nicht übertragen, sondern neu erzeugt** | Jonas' alte Schlüssel sind wertlos |
 
 ---
@@ -104,8 +104,10 @@ Rückweg. Bis Etappe 6 sehen Gäste keinen Unterschied.
 - [ ] Programmierer klont es, `npm run ci` läuft grün
 - [ ] Programmierer verbindet Cloudflare Pages mit dem Repository
   (Cloudflare → Workers & Pages → *Create* → *Pages* → *Connect to Git*;
-  Build-Befehl `npm ci && npm run ci`, Ausgabeordner `dist`, Umgebungsvariable
-  `NODE_VERSION = 22`). **Ab jetzt
+  Build-Befehl `npm ci && npm run ci`, Ausgabeordner `dist`, zwei
+  Umgebungsvariablen: `NODE_VERSION = 22` und `PUBLIC_ENV = production`. Ohne
+  die zweite baut Cloudflare den Testbau: Er sieht gleich aus, aber Google zeigt
+  die Seite nach dem Umzug nicht an). **Ab jetzt
   veröffentlicht jede freigegebene Änderung von selbst** – das ist die
   Voraussetzung für Abschnitt 7.
 - [ ] Die neue Seite läuft unter `<projekt>.pages.dev` im Konto der „wirtschaft“
@@ -139,6 +141,7 @@ umgezogen ist, das Veröffentlichen der umgestellten Adressen.
 - [ ] Neue Sicherung vom alten Dienst ziehen, einspielen, Zeilenzahlen vergleichen, sofort umstellen. Das Einspielen ersetzt alles, was im neuen Dienst steht, auch Testeinträge.
 - [ ] Wirt-Ansicht mit neuem Schlüssel auf allen Geräten im Haus. Nicht früher: Bis dahin stehen neue Reservierungen nur in der alten.
 - [ ] Danach einmal am Tag in die alte Wirt-Ansicht schauen und Absagen in der neuen nachtragen, bis die letzte dort gebuchte Reservierung vorbei ist. Links in schon verschickten Mails führen weiter zum alten Dienst (Betriebshandbuch, Abschnitt 6).
+- [ ] In derselben Zeit einmal in der Woche die Abmeldungen aus dem alten Dienst nachtragen, das erste Mal vor dem ersten Montag um 07:15: Da geht die Mittagskarte hinaus, auch an jemanden, der sich über eine alte Mail gerade abgemeldet hat. Der Befehl steht im Betriebshandbuch, Abschnitt 6. Den Bestand dafür **nicht** noch einmal einspielen: Das löschte alles, was inzwischen im neuen Dienst gebucht wurde.
 
 **Rückweg:** Solange Etappe 6 nicht erfolgt ist, nutzen Gäste den alten
 Dienst. Die neue Umgebung kann man jederzeit verwerfen und neu aufsetzen.
@@ -229,7 +232,7 @@ Vorteil: das spätere Umschalten und Zurückschalten ist dann ein Klick.
   - Der Befehl baut die Seite so, dass Google sie unter `wirtschaft-dornbirn.at` zeigen darf. Unter `wirtschaft-dornbirn.pages.dev` und `neu.` bleibt sie für Google gesperrt, damit sie dort nicht ein zweites Mal auftaucht.
   - Auch danach jede Änderung nur mit diesem Befehl veröffentlichen. Wer `npm run ci` laufen lässt und `dist/` von Hand hochlädt, lädt den Testbau hoch: die Seite sieht gleich aus, verschwindet aber nach und nach aus Google.
 - [ ] Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen. Cloudflare setzt die beiden Einträge selbst.
-- [ ] `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün
+- [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Gleich nach dem Veröffentlichen liefert Cloudflare noch kurz den alten Stand aus: Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
 - [ ] Hannah: Startseite, eine Reservierung, die Wirt-Ansicht
 - [ ] `npm run check:uebergabe` → erledigt sind die Seite unter der eigenen Domain, die QR-Codes, die Quelle neuer Abende und die Mailadressen. Offen bleiben darf nur, was bewusst später kommt: die alten Adressen in `ALLOWED_ORIGINS` (Etappe 7) – und der Dienst im Konto des Hauses, falls Etappe 3 erst nach dem Umzug der Domain stattfindet.
 - [ ] QR-Codes neu erzeugt (passiert beim `npm run ci`) – **erst jetzt** neue Faltkarten drucken. Die alten Karten gehen weiter, solange es das Pages-Projekt gibt und seine Adresse erlaubt bleibt.
@@ -253,7 +256,7 @@ Umschalten und Rückweg hinausgegangen sind.
 - [ ] Wirt-Ansicht mit Anmeldung per Mail-Code absichern (Cloudflare Access, jetzt möglich, weil die DNS bei Cloudflare liegt)
 - [ ] Jedes Gerät des Hauses öffnet die Wirt-Ansicht einmal unter der neuen Adresse (`https://wirtschaft-dornbirn.at/tischplan/wirt.html`): Hausschlüssel dort neu eingeben, Mitteilungen neu erlauben – beides gilt je Adresse.
 - [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
-- [ ] Erst wenn die letzte im alten Dienst gebuchte Reservierung vorbei ist: seine Abmeldungen in den neuen Dienst übernehmen (Betriebshandbuch, Abschnitt 6, „In einem leeren Dienst“). Sonst bekäme Post, wer sich dort abgemeldet hat.
+- [ ] Erst wenn die letzte im alten Dienst gebuchte Reservierung vorbei ist: seine Abmeldungen ein letztes Mal nachtragen (Betriebshandbuch, Abschnitt 6). Sonst bekäme weiter Post, wer sich dort abgemeldet hat.
 - [ ] Jonas' Zugänge entfernt; danach alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht. Die alte Seite erst, wenn keine Faltkarte mit altem QR-Code mehr ausliegt.
 - [ ] Google-Unternehmensprofil der Wirtschaft: die Links zu Webseite, Speisekarte und Reservierung einmal anklicken. Sie werden weitergeleitet; besser ist, dort gleich die neuen Adressen einzutragen.
 - [ ] Den Eintrag `neu` entfernen (Cloudflare Pages → *Custom domains*, dann DNS). Er war nur zum Anschauen da.

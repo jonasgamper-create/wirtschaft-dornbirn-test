@@ -16,11 +16,15 @@
 // Seit 22.12.2026 laeuft hier auch der Umstell-Befehl des Umzugstags
 // (scripts/umstellen.mjs) auf einer Kopie: danach muessen beide Schranken
 // noch stehen, und keine Adresse, die heute erlaubt ist, darf fehlen.
+//
+// Und was nur der Testdienst tut - das Programm aus der hinterlegten Liste der
+// Seite dazunehmen -, darf ihn nicht anders antworten lassen als den echten.
 
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { mock } from 'node:test';
 import vm from 'node:vm';
 import { herkuenfte, sollAnnehmen } from './umzug-erwartung.mjs';
 
@@ -328,10 +332,35 @@ if (heute) {
   }
 }
 
+// ---- Was das Haus aus dem Programm nimmt, bleibt auch im Testdienst weg --------
+//
+// Bis 24.12.2026 kam so ein Abend dort ueber die hinterlegte Liste sofort
+// zurueck: am Testdienst sah "Entfernt." aus wie ein Fehler. Die Uhr steht auf
+// dem Tag des letzten Abends, damit das Beispiel zu jeder Zeit einen hat.
+{
+  const { termine } = JSON.parse(await readFile('site/data/termine.json', 'utf8'));
+  const letzter = termine.reduce((spaetester, termin) => (termin.date > spaetester.date ? termin : spaetester));
+  mock.timers.enable({ apis: ['Date'], now: Date.parse(`${letzter.date}T09:00:00Z`) });
+  const { baueHaus } = await import('./dienst-im-speicher.mjs');
+  globalThis.fetch = async ziel => new Response(String(ziel).endsWith(`/events/${letzter.id}`)
+    ? `window.event = ${JSON.stringify({ id: 1, name: letzter.title, startAt: `${letzter.date}T20:00:00+01:00`, canTicketsBePurchased: true })};` : '{}');
+  const { haus, db, fertig } = baueHaus({ TERMINE_PROBE_ABGLEICH: 'ja' });
+  await fertig();
+  db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('eigeneKennungen', ?)").run(JSON.stringify([letzter.id]));
+  const wieViele = async () => { const { kennungen } = await haus.termine(); await fertig(); return kennungen; };
+  const vorher = await wieViele();
+  const entfernt = await haus.kennungEntfernen(letzter.id);
+  const danach = await wieViele();
+  pruefe(`Testdienst: ein hergegebener Abend kommt ueber die hinterlegte Liste zurueck (${vorher} -> ${danach})`, entfernt.ok === true && danach === vorher - 1);
+  const wieder = await haus.kennungAufnehmen({ link: `https://www.ticketist.io/events/${letzter.id}` });
+  pruefe('Testdienst: ein hergegebener Abend laesst sich nicht wieder aufnehmen', wieder.ok === true && !wieder.schon && await wieViele() === vorher);
+  mock.timers.reset();
+}
+
 if (fehler.length) {
   console.error('Testseiten-Prüfung FEHLGESCHLAGEN:');
   for (const f of fehler) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
 console.log(`Testseiten-Prüfung OK: ${FAELLE.length} Adressen wirklich durch probe.js geschickt, `
-  + 'Dienstwahl ohne Produktionsrückfall, beide Anfrageformulare und der Umstell-Befehl des Umzugstags geprüft.');
+  + 'Dienstwahl ohne Produktionsrückfall, beide Anfrageformulare, der Umstell-Befehl des Umzugstags und hergegebene Abende im Testdienst geprüft.');

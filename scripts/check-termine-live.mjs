@@ -121,7 +121,7 @@ melde(!fehlen.length, fehlen.length
 if (hergegeben.length) console.log(`  · Hinweis: ${hergegeben.length} Ticketwege hat das Haus aus dem Programm genommen, die Eventseiten verlinken sie noch: ${hergegeben.join(', ')}`);
 const imBuild = new Set((seite.termine || []).filter(t => t.date >= heute)
   .flatMap(t => [t.id, ...(t.varianten || []).map(v => v.id)]));
-const fehltAusBuild = [...imBuild].filter(k => !imDienst.has(k));
+const fehltAusBuild = [...imBuild].filter(k => !imDienst.has(k) && !entfernt.has(k));
 melde(!fehltAusBuild.length, fehltAusBuild.length
   ? `Kommende Ticketwege aus dem veröffentlichten Stand fehlen im Dienst: ${fehltAusBuild.join(', ')}`
   : `Alle ${imBuild.size} kommenden Ticketwege aus dem veröffentlichten Stand im Dienst`);
