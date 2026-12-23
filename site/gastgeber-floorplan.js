@@ -8,7 +8,7 @@ import { BIS_TAGESENDE, ELEMENTS, FLEX_STANDARD, FORMEN, GRID, METER_PRO_EINHEIT
 import { KARENZ_MINUTEN, assignTables, belegtBis, durationFor, occupiesAt, partyStatus, stamp } from './table-assignment.mjs?v=2dead16d';
 import { renderFloorplan } from './floorplan.js?v=f06f5e19';
 import { createHistory } from './plan-history.mjs?v=b86ccb46';
-import { apiAdresse, bleibVerbunden, hausToken, holeKarteInfo, holeTakeawayProtokoll, istOffen, karteAdresse, loescheKarte, schluesselAusAdresse, sendeAktion, sendeKarte, sendePlan, sendeReservierung, sendeTakeawayKarte, setzeToken } from './haus-api.js?v=7cca337a';
+import { apiAdresse, bleibVerbunden, hausToken, holeKarteInfo, holeTakeawayProtokoll, istOffen, karteAdresse, loescheKarte, schluesselAusAdresse, sendeAktion, sendeKarte, sendePlan, sendeReservierung, sendeTakeawayKarte, setzeToken } from './haus-api.js?v=61f1dccc';
 
 const SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 const store = window.WirtschaftData;
@@ -1506,6 +1506,13 @@ async function start() {
 
   byId('fpClearSeating').addEventListener('click', () => {
     if (!dayParties().length) return seatResult('Für diesen Tag ist nichts eingetragen.');
+    // Mit verbundenem Dienst liegt die Liste dort. Dieser Knopf kennt nur die
+    // Kopie im Browser; "geloescht" waere falsch, und mit der naechsten
+    // Aenderung staenden alle Namen wieder da.
+    if (dienst.an && (dienst.offen || hausToken())) {
+      return seatResult('Diese Reservierungen liegen im Reservierungsdienst, dieser Knopf löscht sie dort nicht. '
+        + 'Einzeln geht es mit „Entfernen“ in der Liste, der heutige Tag mit „Tag leeren“ in der Wirt-Ansicht.');
+    }
     if (!confirm(`Alle Reservierungen vom ${moment.date} mit Namen entfernen?`)) return;
     putParties(parties().filter(party => party.date !== moment.date));
     marked = null;

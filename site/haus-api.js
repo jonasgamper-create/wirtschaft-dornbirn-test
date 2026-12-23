@@ -294,7 +294,12 @@ export const leereTag = token => ruf('/api/tag/leeren', { methode: 'POST', koerp
 export const stelleTagWiederHer = token =>
   ruf('/api/tag/wiederherstellen', { methode: 'POST', koerper: {}, token });
 
-export const holeStand = token => ruf('/api/stand', { token });
+/**
+ * Der Stand beim Laden der Seite. Die Rolle entscheidet wie beim Live-Draht,
+ * was mitkommt - sonst laedt die Kueche beim Oeffnen einmal alles.
+ */
+export const holeStand = (token, rolle = 'haus') =>
+  ruf(`/api/stand?rolle=${encodeURIComponent(rolle)}`, { token });
 
 /** Der Monat in Zahlen - anonym gezaehlt, nur mit Hausschluessel lesbar. */
 export const holeZahlen = (monat, token) =>
