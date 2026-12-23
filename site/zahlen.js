@@ -3,7 +3,7 @@
 // Die Seite zeigt nur - gezaehlt wird im Dienst, anonym und dauerhaft,
 // waehrend die Bestellungen selbst nach 30 Tagen geloescht werden.
 
-import { apiAdresse, hausToken, holeZahlen, schluesselAusAdresse } from './haus-api.js?v=7cca337a';
+import { apiAdresse, hausToken, holeZahlen, schluesselAusAdresse } from './haus-api.js?v=61f1dccc';
 
 const byId = id => document.getElementById(id);
 

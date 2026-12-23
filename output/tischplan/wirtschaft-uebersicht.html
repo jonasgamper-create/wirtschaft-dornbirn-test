@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'sha256-WGq8jgbTKQov8pSY1A0wTI6nP9YpgpxRtgs5Psd4I6E='; script-src 'sha256-6/cx3Z6afg2ZPHTSXr81iBPrGVRTwsz7U7Q4fR8LlZE='; connect-src https://wirtschaft-reservierung.jonas-gamper.workers.dev wss://wirtschaft-reservierung.jonas-gamper.workers.dev https://wirtschaft-reservierung-probe.jonas-gamper.workers.dev wss://wirtschaft-reservierung-probe.jonas-gamper.workers.dev; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'sha256-WGq8jgbTKQov8pSY1A0wTI6nP9YpgpxRtgs5Psd4I6E='; script-src 'sha256-IBRx974zzdqqFEvp8uaAGAZkLPBszcYRVYrU2NioWVE='; connect-src https://wirtschaft-reservierung.jonas-gamper.workers.dev wss://wirtschaft-reservierung.jonas-gamper.workers.dev https://wirtschaft-reservierung-probe.jonas-gamper.workers.dev wss://wirtschaft-reservierung-probe.jonas-gamper.workers.dev; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#11110f">
   <title>Übersicht · Wirtschaft Dornbirn</title>
@@ -1180,7 +1180,7 @@ window.WIRTSCHAFT_HAUS={"api":"https://wirtschaft-reservierung.jonas-gamper.work
 })();
 
 (() => {
-  // site/haus-api.js?v=7cca337a
+  // site/haus-api.js?v=61f1dccc
   var KONFIG = "data/haus.json";
   var TOKEN_SCHLUESSEL = "wirtschaft-haus-token";
   var gemerkt = null;
@@ -1246,7 +1246,7 @@ window.WIRTSCHAFT_HAUS={"api":"https://wirtschaft-reservierung.jonas-gamper.work
   var holeKarteInfo = () => ruf("/api/mittagskarte");
   var holeEigeneEvents = () => ruf("/api/events");
   var holeNewsletterZahlen = (token) => ruf("/api/newsletter/zahlen", { token });
-  var holeStand = (token) => ruf("/api/stand", { token });
+  var holeStand = (token, rolle = "haus") => ruf(`/api/stand?rolle=${encodeURIComponent(rolle)}`, { token });
   async function bleibVerbunden(token, beiAenderung, beiZustand = () => {
   }, rolle = "haus") {
     const basis = await apiAdresse();

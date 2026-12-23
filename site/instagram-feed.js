@@ -48,7 +48,6 @@
       weg.target = '_blank';
       weg.rel = 'noopener noreferrer';
       const bild = document.createElement('img');
-      bild.src = beitrag.bild;
       bild.width = 600;
       bild.height = 600;
       bild.loading = 'lazy';
@@ -56,6 +55,10 @@
       bild.alt = beitrag.alt || '';
       // Ein fehlendes Bild reisst sonst ein weisses Loch in den Streifen.
       bild.addEventListener('error', () => weg.remove(), { once: true });
+      // Die Adresse zuletzt: steht sie vor "lazy", holt der Browser das Bild
+      // sofort. So luden alle sechs Bilder (140 KB) auf jeder Seite mit,
+      // auch die drei, die am Telefon gar nicht gezeigt werden (22.12.2026).
+      bild.src = beitrag.bild;
       weg.append(bild);
       band.append(weg);
     }

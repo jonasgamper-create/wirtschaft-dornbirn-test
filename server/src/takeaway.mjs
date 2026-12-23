@@ -327,12 +327,21 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
   const portionen = posten.reduce((sum, eintrag) => sum + eintrag.menge, 0);
   if (portionen > MAX_PORTIONEN) return { ok: false, grund: 'zu_viel' };
 
-  const abholung = abholzeitFuer(
-    jetzt,
-    roh?.abholung === 'sofort' || !roh?.abholung ? 'sofort' : String(roh.abholung),
-    { vorbestellung: tag.vorbestellung }
-  );
+  const wunschzeit = roh?.abholung === 'sofort' || !roh?.abholung ? 'sofort' : String(roh.abholung);
+  const abholung = abholzeitFuer(jetzt, wunschzeit, { vorbestellung: tag.vorbestellung });
   if (!abholung.ok) return { ok: false, grund: abholung.grund };
+
+  const summe = Math.round(posten.reduce((sum, eintrag) => sum + eintrag.preis * eintrag.menge, 0) * 100) / 100;
+  const bestellung = {
+    name, telefon, email, posten, summe,
+    date: tag.datum,
+    abholzeit: abholung.zeit,
+    // Der Wirt muss auf einen Blick sehen, dass das nicht fuer heute ist.
+    vorbestellung: tag.vorbestellung
+  };
+  // Hat der Gast die Zeit selbst genannt? Der Dienst braucht das, um einen
+  // Doppelklick zu erkennen (bestelleTakeaway) - gespeichert wird es nicht.
+  const zeitGenannt = wunschzeit !== 'sofort';
 
   // Die Kueche ist die eigentliche Grenze, nicht der Speicher. Passt die
   // Bestellung nicht mehr in die Viertelstunde, bekommt der Gast die
@@ -347,23 +356,21 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
       frei: freieSlots({
         bestellungen: bestehende, datum: tag.datum, portionen,
         vorbestellung: tag.vorbestellung, jetzt
-      }).filter(slot => slot.lage === 'frei').map(slot => slot.zeit).slice(0, 4)
+      }).filter(slot => slot.lage === 'frei').map(slot => slot.zeit).slice(0, 4),
+      // Die gepruefte Bestellung geht mit, obwohl sie nicht mehr passt: steht
+      // genau sie schon in der Kueche (zweiter Klick), ist "ausgelastet" die
+      // falsche Antwort. Das entscheidet der Dienst; zum Gast geht davon nur
+      // `grund` und `frei`.
+      bestellung, zeitGenannt
     };
   }
 
-  const summe = Math.round(posten.reduce((sum, eintrag) => sum + eintrag.preis * eintrag.menge, 0) * 100) / 100;
   return {
     ok: true,
-    bestellung: {
-      name, telefon, email, posten, summe,
-      date: tag.datum,
-      abholzeit: abholung.zeit,
-      // Der Wirt muss auf einen Blick sehen, dass das nicht fuer heute ist.
-      vorbestellung: tag.vorbestellung,
-      // Eng heisst: angenommen, aber es kann laenger dauern. Der Gast erfaehrt
-      // das sofort - und der Wirt sieht es in seiner Liste.
-      eng: lage === 'eng'
-    }
+    // Eng heisst: angenommen, aber es kann laenger dauern. Der Gast erfaehrt
+    // das sofort - und der Wirt sieht es in seiner Liste.
+    bestellung: { ...bestellung, eng: lage === 'eng' },
+    zeitGenannt
   };
 }
 

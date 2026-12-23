@@ -454,9 +454,15 @@ Zwei Vorkehrungen:
 - Erhoben werden Name, E-Mail, Kartenzahl und — freiwillig — die
   Telefonnummer, für genau die angehakten Abende.
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Anbahnung).
-- Jede Bestätigungsmail trägt einen Link zum Austragen; ein Klick löscht den
-  Eintrag samt Kontaktdaten.
-- Nach dem Abend löscht sich jeder Eintrag automatisch.
+- Jede Bestätigungsmail und jede Mail „Wieder Karten“ trägt einen Link zum
+  Austragen. Er öffnet eine Seite mit einem Knopf; erst der Knopf löscht den
+  Eintrag samt Kontaktdaten (seit 23.12.2026). Der Grund: Manche
+  Mailprogramme und Virenprüfer öffnen jeden Link einer Mail von selbst. Bis
+  dahin hätte schon das den Gast von der Liste genommen.
+- Nach dem Abend löscht sich jeder Eintrag automatisch. Wird ein Abend
+  **verschoben**, zählt das Datum, das beim Eintragen galt: Wer wartet, fällt
+  am Tag nach dem ursprünglichen Termin heraus. Die Wartenden also vorher
+  verständigen.
 - Die Antwort-Geheimnisse der Gäste stehen ausschließlich in deren Mails. Sie
   sind weder in der Übersicht des Hauses noch im Live-Stand enthalten; nur
   beim Eintrag am Telefon gibt der Dienst sie einmalig an den Wirt zurück,
@@ -525,8 +531,8 @@ Die Gruppen beim Wirt sind exakt dieselben acht Wege.
 - Eintrag am Telefon → Quelle „vom Haus“, keine Bestätigungsmail, die drei
   Antwortlinks kommen zurück.
 - Antwortlink „gebucht“ → Dankesseite, beim Wirt „Rückmeldung per Mail-Link“.
-  „austragen“ → Eintrag samt Adresse weg, derselbe Link danach 404. Falsches
-  Geheimnis → 404.
+  „austragen“ → fragt erst nach, nach dem Knopf ist der Eintrag samt Adresse
+  weg, derselbe Knopf danach 404. Falsches Geheimnis → 404.
 - „Jetzt nachsehen“ → 9 Abende in 2,7 Sekunden neu gelesen, verkaufte Karten
   standen danach in jeder Gruppe (774, 676, 809, 224, 214, 20, 429, 221, 825).
 - Live: eine Eintragung auf der Gastseite erscheint ohne Neuladen beim Wirt.
@@ -605,7 +611,8 @@ Die Gruppen beim Wirt sind exakt dieselben acht Wege.
 | `POST /api/event-warteliste/intern` | Haus | Eintrag am Telefon |
 | `POST /api/event-warteliste/aktion` | Haus | verständigen, Stand, Notiz, entfernen |
 | `POST /api/event-warteliste/auffrischen` | Haus | jetzt beim Ticketdienst nachsehen |
-| `GET /warteliste/antwort?t=…&a=…` | Gast mit seinem Geheimnis | gebucht / kein Bedarf / austragen |
+| `GET /warteliste/antwort?t=…&a=…` | Gast mit seinem Geheimnis | gebucht / kein Bedarf; `austragen` zeigt nur die Rückfrage |
+| `POST /warteliste/antwort?a=austragen` | Gast mit seinem Geheimnis (Feld `t`) | austragen |
 | `POST /api/termine/kennung` | Haus | Abend aufnehmen |
 | `POST /api/termine/kennung/entfernen` | Haus | Abend hergeben |
 | `POST /api/warteliste` | jeder | Gast trägt sich für einen Mittag ein |

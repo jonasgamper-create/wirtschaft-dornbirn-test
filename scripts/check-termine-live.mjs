@@ -26,17 +26,61 @@ const json = async url => {
 let fehler = 0;
 const melde = (ok, text) => { if (!ok) fehler += 1; console.log(`${ok ? '  ✓' : '  ✗'} ${text}`); };
 
+// Eine Quelle zaehlt nur, solange die Antwort vom selben Haus (mit oder ohne
+// www) und aus ihrem eigenen Ordner kommt.
+// Nach dem Domainwechsel leitet wirtschaft-dornbirn.at/event/ auf die neue
+// Events-Seite um. Die verlinkt nur, was der Dienst ihr geliefert hat: der
+// Abgleich wuerde sich selbst bestaetigen und bliebe gruen, auch wenn ein
+// Abend fehlt (nachgestellt am 22.12.2026). Dann lieber rot mit Ansage.
+// Eine Antwort ohne Adresse gilt als nicht belegt, also nicht als Quelle.
+const ohneWww = adresse => new URL(adresse).host.replace(/^www\./, '');
+const bleibtQuelle = (angefragt, erhalten) => {
+  try {
+    const ordner = `/${new URL(angefragt).pathname.split('/')[1]}/`;
+    return ohneWww(erhalten) === ohneWww(angefragt) && `${new URL(erhalten).pathname}/`.startsWith(ordner);
+  } catch { return false; }
+};
+
+const UNTERSEITEN_HOECHSTENS = 40;
 const quellenErreichbar = new Set();
-const { kennungen: aufSeiten } = await entdecke({}, {
-  hoechstens: 40,
+const umgeleitet = new Map();
+// Unterseiten (einzelne Abende, Blaetterseiten), die sich nicht lesen liessen.
+// Ihre Ticketlinks fehlen dann in diesem Abgleich - das muss dastehen.
+const unlesbar = [];
+const { kennungen: aufSeiten, neuGelesen } = await entdecke({}, {
+  hoechstens: UNTERSEITEN_HOECHSTENS,
   hol: async (url, opts) => {
-    const antwort = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
-    if (antwort.ok && QUELLSEITEN.includes(url)) quellenErreichbar.add(url);
-    return antwort;
+    const istQuelle = QUELLSEITEN.includes(url);
+    let antwort;
+    let inhalt;
+    try {
+      antwort = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+      // Der Inhalt gehoert dazu: eine Seite, die nach der ersten Zeile haengen
+      // bleibt, ist nicht gelesen. entdecke() machte daraus bis 22.12.2026
+      // still eine leere Seite - die Quelle galt als erreichbar, ihre
+      // Ticketlinks fehlten, und nichts davon stand da (Gegenpruefung).
+      inhalt = await antwort.text();
+    } catch (fehlerNetz) {
+      if (!istQuelle) unlesbar.push(`${url} (${fehlerNetz.name})`);
+      throw fehlerNetz;
+    }
+    if (!bleibtQuelle(url, antwort.url)) {
+      if (istQuelle) umgeleitet.set(url, antwort.url || 'eine unbekannte Adresse');
+      else unlesbar.push(`${url} (umgeleitet)`);
+      return new Response('', { status: 404 });
+    }
+    if (istQuelle && antwort.ok) quellenErreichbar.add(url);
+    if (!istQuelle && !antwort.ok) unlesbar.push(`${url} (${antwort.status})`);
+    // entdecke() braucht nur das: ob die Seite kam, und was darin steht.
+    return { ok: antwort.ok, text: async () => inhalt };
   }
 });
-for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), `Programmquelle erreichbar: ${quelle}`);
+for (const quelle of QUELLSEITEN) melde(quellenErreichbar.has(quelle), umgeleitet.has(quelle)
+  ? `Programmquelle ${quelle} leitet um auf ${umgeleitet.get(quelle)} und ist damit keine Quelle mehr: QUELLSEITEN anpassen (docs/betriebshandbuch.md, Abschnitt 8)`
+  : `Programmquelle erreichbar: ${quelle}`);
 melde(aufSeiten.length > 0, `Eigene Eventseiten gelesen: ${aufSeiten.length} Ticketwege verlinkt`);
+if (unlesbar.length) console.log(`  · Hinweis: ${unlesbar.length} Unterseiten nicht lesbar – ihre Ticketlinks fehlen in diesem Abgleich: ${unlesbar.join(', ')}`);
+if (neuGelesen >= UNTERSEITEN_HOECHSTENS) console.log(`  · Hinweis: Grenze von ${UNTERSEITEN_HOECHSTENS} Unterseiten erreicht – weitere wurden nicht gelesen`);
 
 const dienst = await json(`${DIENST}/api/termine`);
 const imDienst = new Map();
@@ -85,4 +129,4 @@ if (fehler) {
   console.error(`Live-Abgleich FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log(`Live-Abgleich OK: ${aufSeiten.length} Ticketwege der Eventseiten, alle kommenden auf der Webseite.`);
+console.log(`Live-Abgleich OK: ${aufSeiten.length} Ticketwege der Eventseiten, alle kommenden auf der Webseite${unlesbar.length ? ` (${unlesbar.length} Unterseiten nicht gelesen, siehe Hinweis)` : ''}.`);

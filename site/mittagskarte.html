@@ -10,6 +10,8 @@
   <title>Mittagskarte · Wirtschaft Dornbirn</title>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-400-normal.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-600-normal.woff2" crossorigin>
+  <link rel="modulepreload" href="menuekarte.mjs?v=f3ceb45b">
+  <link rel="modulepreload" href="haus-api.js?v=61f1dccc">
   <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:400;font-display:swap;
   src:url("assets/fonts/montserrat-latin-400-normal.woff2") format("woff2")}
@@ -72,6 +74,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .blaetter{zoom:var(--blatt-zoom,1);padding:20px;width:max-content;margin:0 auto}
   .page{box-shadow:0 6px 28px #11110f24;border-radius:4px}
 }
+/* Am Telefon steht die Verkleinerung schon vor dem Skript fest: bis 545 px
+   Breite ergibt die Rechnung in mittagskarte.js immer die Untergrenze 0,45.
+   Ohne diese Zeile stand das Blatt zuerst in voller Groesse da und sprang
+   dann zusammen (Layoutsprung 0,48 in zwei von drei Messungen, 22.12.). */
+@media screen and (max-width:545px){.blaetter{zoom:var(--blatt-zoom,.45)}}
 /* Die vier Haelften: Innenrand, Spalten-Flex (die Rueckseite verteilt
    Adresse, Codes und Fusszeile ueber die Hoehe, die Vorderseite zentriert),
    overflow:hidden fuer die Selbstmessung, kein Stauchen der Kinder. */
@@ -156,6 +163,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    genug. Die Leiste war 179 px hoch - ein Fuenftel des Bildschirms. */
 @media(max-width:560px){.leiste p{display:none}.leiste{gap:10px}}
 @media print{.leiste{display:none}}
+/* Das Band der Testseite (probe.js) gehoert nicht aufs Blatt: es steht fest
+   am unteren Rand und laege im Ausdruck ueber der Fusszeile jeder Seite.
+   Auch die Luft, die probe.js dafuer unter die Seite legt, muss weg: sie
+   steht als Stil direkt am body und schlaegt das padding:0 von oben - im
+   Ausdruck der Testseite haette sie ein drittes, leeres Blatt ausloesen
+   koennen. */
+@media print{#probeband{display:none !important}body{padding-bottom:0 !important}}
   </style>
 </head>
 <body>
@@ -215,6 +229,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     </section></div>
   </div>
 
-  <script type="module" src="mittagskarte.js?v=01042a48"></script>
+  <!-- Muss vor allen anderen laufen: setzt den Probemodus (siehe probe.js).
+       Ohne diese Zeile fragte die Karte auch auf der Testseite den echten
+       Dienst - der weist eine Testadresse ab, und die Karte zeigte dann nicht
+       den Menueplan der Probe, sondern den hinterlegten Stand (22.12.). -->
+  <script src="probe.js?v=7bc7cae7" defer></script>
+  <script type="module" src="mittagskarte.js?v=bf97c643"></script>
 </body>
 </html>

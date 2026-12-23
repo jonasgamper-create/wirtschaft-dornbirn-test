@@ -174,7 +174,7 @@ check('Der Token verlaesst den Dienst nicht', /const ohneGeheimnis/.test(dienst)
 // Der Bildschirm im Eingang haengt am selben Draht wie das Cockpit - aber
 // nicht an denselben Daten.
 check('Der Schirm bekommt keine Kontaktdaten',
-  /rolle === 'schirm'/.test(dienst) && /const \{ kontakt, gastSchluessel, \.\.\.rest \} = party/.test(dienst));
+  /rolle === 'schirm'/.test(dienst) && /const \{ kontakt, notiz, gastSchluessel, gast, \.\.\.rest \} = party/.test(dienst));
 // Und erst recht kein Gastprofil: "4. Besuch, glutenfrei" neben einem Namen
 // waere auf einem Schirm, auf den jeder Gast schaut, ein Aushang ueber
 // Menschen, die dem nie zugestimmt haben.

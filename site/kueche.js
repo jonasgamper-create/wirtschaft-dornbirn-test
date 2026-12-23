@@ -9,7 +9,7 @@
 
 import {
   apiAdresse, bleibVerbunden, hausToken, holeStand, schluesselAusAdresse, sendeTakeawayAktion
-} from './haus-api.js?v=7cca337a';
+} from './haus-api.js?v=61f1dccc';
 
 const byId = id => document.getElementById(id);
 const pad = zahl => String(zahl).padStart(2, '0');
@@ -28,7 +28,7 @@ async function start() {
     return;
   }
 
-  const erster = await holeStand(hausToken());
+  const erster = await holeStand(hausToken(), 'kueche');
   if (erster?.stand) { stand = erster.stand; male(); }
 
   bleibVerbunden(hausToken() || 'offen', neuerStand => {

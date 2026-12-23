@@ -4,6 +4,8 @@
 // der Dienst auf. Die Datenschutzerklaerung nennt Anfragen bereits
 // (Art. 6 Abs. 1 lit. b DSGVO, vorvertragliche Kommunikation).
 
+import { loeschgrenze } from './haus-logik.mjs';
+
 const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 export const ANFRAGE_TAGE = 90;
 export const ANFRAGEN_PRO_STUNDE = 30;
@@ -29,10 +31,14 @@ export function pruefeAnfrageFormular(roh) {
   return { ok: true, anfrage: { art, name, email, telefon, betreff, zeilen } };
 }
 
-/** Alte Anfragen raeumen und die Liste klein halten. */
-export function raeumeAnfragenAuf(liste, jetzt = Date.now()) {
-  const grenze = jetzt - ANFRAGE_TAGE * 24 * 60 * 60 * 1000;
-  return (Array.isArray(liste) ? liste : []).filter(a => Date.parse(a?.zeit) >= grenze).slice(-150);
+/**
+ * Alte Anfragen raeumen und die Liste klein halten. Zugesagt ist "spaetestens
+ * 90 Tage nach Eingang", und geraeumt wird einmal am Tag: gezaehlt werden
+ * deshalb Kalendertage im Haus, und am neunzigsten faellt die Anfrage weg.
+ */
+export function raeumeAnfragenAuf(liste, heute) {
+  const grenze = loeschgrenze(heute, ANFRAGE_TAGE);
+  return (Array.isArray(liste) ? liste : []).filter(a => String(a?.zeit || '').slice(0, 10) > grenze).slice(-150);
 }
 
 /** Der Hinweis auf der Startseite: kurz, ohne Markup, mit optionalem Ende. */

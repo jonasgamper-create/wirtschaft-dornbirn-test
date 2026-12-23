@@ -209,20 +209,33 @@ Vorteil: das spätere Umschalten und Zurückschalten ist dann ein Klick.
 **Teil C – Umschalten (an einem ruhigen Vormittag, nicht vor einem Event)**
 
 - [ ] `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, `npm run ci`, PR, freigeben; Dienst neu ausrollen (fünf `schedule:`)
+  - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen am Umzugstag weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
+  - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte am Umzugstag die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
 - [ ] Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen. Cloudflare setzt die beiden Einträge selbst.
 - [ ] `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün
 - [ ] Hannah: Startseite, eine Reservierung, die Wirt-Ansicht
-- [ ] `npm run check:uebergabe` → alles erledigt
-- [ ] QR-Codes neu erzeugt (passiert beim `npm run ci`) – **erst jetzt** neue Faltkarten drucken
+- [ ] `npm run check:uebergabe` → erledigt sind die Seite unter der eigenen Domain, die QR-Codes, die Quelle neuer Abende und die Mailadressen. Offen bleiben darf nur, was bewusst später kommt: die alten Adressen in `ALLOWED_ORIGINS` (Etappe 7) – und der Dienst im Konto des Hauses, falls Etappe 3 erst nach dem Umzug der Domain stattfindet.
+- [ ] QR-Codes neu erzeugt (passiert beim `npm run ci`) – **erst jetzt** neue Faltkarten drucken. Die alten Karten gehen weiter, solange es das Pages-Projekt gibt und seine Adresse erlaubt bleibt.
 
-**Rückweg (5 Minuten):** in Cloudflare die beiden Custom Domains entfernen
-und die Einträge `@` und `www` wieder auf „A `78.47.8.180`“ setzen. Die alte
-WordPress-Seite ist sofort wieder da, denn sie wurde nie angefasst.
+**Rückweg (5 Minuten, dann ein zweiter Schritt):** in Cloudflare die beiden
+Custom Domains entfernen und die Einträge `@` und `www` wieder auf „A
+`78.47.8.180`“ setzen. Die alte WordPress-Seite ist sofort wieder da, denn
+sie wurde nie angefasst. Die Wirt-Ansicht merkt davon nichts: sie läuft unter
+`wirtschaft-dornbirn.pages.dev` weiter.
+
+Danach, ohne Eile: den Pull Request des Umstellens zurücknehmen (`git
+revert`), `npm run ci`, Dienst neu ausrollen. Sonst zeigen die Links in den
+Mails (Bestellbestätigung mit Abholstand, Warteliste, Wochenkarte) weiter auf
+`wirtschaft-dornbirn.at` – und dort liegt nach dem Rückweg wieder die alte
+Seite, die diese Adressen nicht kennt. Dasselbe gilt für Mails, die zwischen
+Umschalten und Rückweg hinausgegangen sind.
 
 ### Etappe 7 · Abschluss (zwei bis vier Wochen später)
 
 - [ ] Parallelphase ohne Störung: eine Wochenkarte, Tageszettel, Wochenbericht, echte Reservierungen, eine Anfrage, ein Wartelistenfall
 - [ ] Wirt-Ansicht mit Anmeldung per Mail-Code absichern (Cloudflare Access, jetzt möglich, weil die DNS bei Cloudflare liegt)
+- [ ] Jedes Gerät des Hauses öffnet die Wirt-Ansicht einmal unter der neuen Adresse (`https://wirtschaft-dornbirn.at/tischplan/wirt.html`): Hausschlüssel dort neu eingeben, Mitteilungen neu erlauben – beides gilt je Adresse.
+- [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
 - [ ] Jonas' Zugänge entfernt; alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht
 - [ ] Unterschriften im Übergabeprotokoll (`uebergabe.md`)
 
@@ -240,8 +253,9 @@ WordPress-Seite ist sofort wieder da, denn sie wurde nie angefasst.
   Server. Der Dienst gibt Takeaway-Bestellungen heute noch an den
   Lieferservice weiter; das bleibt so, bis ihr das anders entscheidet.
 - **Alte Links** auf Plakaten, Google oder gedruckten Karten führen auf die
-  passende neue Seite. Alle 45 Adressen der alten Seite sind geprüft
-  (`npm run check:umzug`).
+  passende neue Seite. Alle 54 Adressen der alten Seite sind geprüft
+  (`npm run check:umzug`). Die Adresse eines einzelnen Abends führt direkt
+  zu diesem Abend.
 - **Eine Entscheidung braucht es: woher kommen neue Abende?** Heute findet
   der Dienst neue Abende auf euren WordPress-Eventseiten. Nach dem Umzug
   gibt es diese Seiten unter der Domain nicht mehr. Drei Wege:

@@ -9,6 +9,9 @@
   let alleEvents = [];
   let vorhandeneVideos = new Set();
   const MONATE = new Intl.DateTimeFormat('de-AT', { month: 'short' });
+  // Einmal gebaut statt je Kachel: jede Kachel wird zweimal gezeichnet
+  // (zur Probe und echt), und ein Formatierer kostet am Telefon spuerbar Zeit.
+  const WOCHENTAGE = new Intl.DateTimeFormat('de-AT', { weekday: 'long' });
 
   const escapeHtml = wert => String(wert).replace(/[&<>"']/g, zeichen => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[zeichen]
@@ -34,6 +37,11 @@
     const preise = weg.preise || [];
     return preise.length > 0 && preise.every(p => p.frei === 0);
   };
+  // Ein Weg ohne Adresse beim Ticketdienst bekommt keinen Knopf. Bis
+  // 22.12.2026 stand dann ein Knopf da, der "undefined" oeffnete - ein toter
+  // Knopf ist schlimmer als keiner (dritte Gegenpruefung). Der Abend selbst
+  // bleibt stehen, mit Tag, Uhrzeit und Kalender.
+  const hatAdresse = weg => /^https:\/\//.test(String(weg?.ticketUrl || ''));
 
   // Die Adresse des eigenen Dienstes - einmal gelesen, dann gemerkt. Im
   // Probemodus der Testdienst, sonst der echte (siehe probe.js).
@@ -80,11 +88,21 @@
     const datum = new Date(`${termin.date}T12:00:00`);
     const tag = termin.date.slice(8, 10);
     const monat = MONATE.format(datum).replace('.', '');
-    const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'long' }).format(datum);
+    const wochentag = WOCHENTAGE.format(datum);
     const fallback = FALLBACK_BILDER[index % FALLBACK_BILDER.length];
     const bild = termin.bild || fallback;
     const video = vorhandeneVideos.has(termin.id) ? `assets/events/${encodeURIComponent(termin.id)}.mp4` : '';
     const imKulturhaus = termin.haus === 'kulturhaus';
+    // Zwei Fassungen je Bild: die leichte (1200 px breit) und die scharfe
+    // (bis 3000 px, seit 24.09.). Die scharfe gibt es nur am breiten
+    // Bildschirm mit doppelter Pixeldichte. Am Telefon bleibt die leichte -
+    // so war es am 24.09. gedacht. Tatsaechlich stand "1x, 2x" direkt am
+    // Bild, und weil jedes Telefon doppelte oder dreifache Dichte hat, lud
+    // es immer die scharfe Fassung: 2,9 statt 1,0 MB fuer das ganze Programm
+    // (Messung 22.12.). Dabei ist eine Kachel dort hoechstens rund 420
+    // Punkte breit; die leichte Fassung hat dafuer schon genug Pixel.
+    const scharf = termin.bild2x
+      ? `<source media="(min-width:901px)" srcset="${escapeHtml(bild)} 1x, ${escapeHtml(termin.bild2x)} 2x">` : '';
 
     // Jede Kategorie eine Zeile: was sie heisst, was sie kostet, ob noch
     // etwas da ist. Beim zweiten Weg steht sein Name davor, damit man sieht,
@@ -141,10 +159,12 @@
     // Bei einem Weg genuegt "ausverkauft"; bei zweien muss dabeistehen,
     // WELCHER weg ist - sonst weiss der Gast nicht, ob der andere noch geht.
     const zweiWege = Boolean(termin.varianten?.length);
-    const knopf = (weg, beschriftung, art) => vorverkauf(weg)
-      ? `<a class="button ${art} kachel-vorverkauf" href="${escapeHtml(weg.ticketUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(zweiWege ? `${beschriftung} · ${vorverkaufText(weg)}` : vorverkaufText(weg))}</a>`
-      : ausverkauft(weg)
+    const knopf = (weg, beschriftung, art) => ausverkauft(weg)
       ? `<span class="button ${art} kachel-ausverkauft" aria-disabled="true">${escapeHtml(zweiWege ? `${beschriftung} · ausverkauft` : 'ausverkauft')}</span>`
+      : !hatAdresse(weg)
+      ? ''
+      : vorverkauf(weg)
+      ? `<a class="button ${art} kachel-vorverkauf" href="${escapeHtml(weg.ticketUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(zweiWege ? `${beschriftung} · ${vorverkaufText(weg)}` : vorverkaufText(weg))}</a>`
       : `<button class="button ${art}" type="button" data-buchen="${escapeHtml(weg.ticketUrl)}" data-titel="${escapeHtml(termin.title)}">${escapeHtml(beschriftung)}</button>`;
 
     const wege = [knopf(termin, zweiWege ? erstesWort(termin) : 'tickets buchen', 'light')];
@@ -161,8 +181,8 @@
     return `
     <article class="event-kachel" data-haus="${escapeHtml(termin.haus || 'wirtschaft')}" data-status="${vorbei ? 'vorbei' : ausverkauft(termin) ? 'sold_out' : 'buchbar'}"${vorbei ? ' data-vorbei="ja"' : ''}>
       <div class="kachel-medien">
-        <img src="${escapeHtml(bild)}"${termin.bild2x ? ` srcset="${escapeHtml(bild)} 1x, ${escapeHtml(termin.bild2x)} 2x"` : ''} width="1200" height="750" loading="lazy" decoding="async"
-             alt="${escapeHtml(termin.title)}" data-fallback="${fallback}">
+        <picture>${scharf}<img src="${escapeHtml(bild)}" width="1200" height="750" loading="lazy" decoding="async"
+             alt="${escapeHtml(termin.title)}" data-fallback="${fallback}"></picture>
         ${video && !vorbei ? `<video preload="metadata" playsinline muted hidden src="${video}"></video>
         <button class="kachel-hoerprobe" type="button">Hörprobe ▶</button>` : ''}
         ${vorbei ? '<p class="kachel-verpasst">verpasst</p>' : ''}
@@ -202,17 +222,83 @@
    * leere Seite. Der Browser des Gastes fragt nie beim Ticketdienst an;
    * auch die Bilder liegen bei uns.
    */
+  /**
+   * Ein Abruf mit Frist. Haengt er, statt zu scheitern, wartete die Seite
+   * sonst ohne Ende - nach sechs Sekunden gilt er als gescheitert, und was
+   * dahinter als Ersatz steht, springt ein. Mit eigenem Abbruch statt
+   * AbortSignal.timeout: das fehlt aelteren Telefonen (vor iOS 16), und dort
+   * gab es die Frist dann gar nicht.
+   */
+  function holeMitFrist(adresse) {
+    const frist = new AbortController();
+    setTimeout(() => frist.abort(), 6000);
+    return fetch(adresse, { cache: 'no-store', signal: frist.signal }).then(antwort => antwort.json());
+  }
+
+  /**
+   * Sieht der Eintrag aus wie ein Abend? Kennung, Titel, ein Tag im Kalender -
+   * und Listen dort, wo die Seite Listen erwartet, mit Zeilen, die Zeilen
+   * sind. Ein Eintrag mit `varianten: {}` oder einem Datum, das keines ist,
+   * brachte bis 22.12.2026 die ganze Seite auf "konnten nicht geladen
+   * werden" (Gegenpruefung).
+   */
+  const zeilenOderNichts = wert => wert === undefined || wert === null
+    || (Array.isArray(wert) && wert.every(zeile => Boolean(zeile) && typeof zeile === 'object'));
+  // Den Tag muss es geben: der Browser rechnet den 31. Februar still in den
+  // 3. Maerz um, und der Abend stuende am falschen Tag.
+  const istKalendertag = text => {
+    const tag = new Date(`${text}T12:00:00Z`);
+    return !Number.isNaN(tag.getTime()) && tag.toISOString().slice(0, 10) === text;
+  };
+  const istAbend = termin => Boolean(termin) && typeof termin === 'object'
+    && typeof termin.id === 'string' && termin.id !== ''
+    && typeof termin.title === 'string' && termin.title.trim() !== ''
+    && typeof termin.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(termin.date)
+    && istKalendertag(termin.date)
+    && zeilenOderNichts(termin.preise) && zeilenOderNichts(termin.varianten)
+    && (termin.varianten || []).every(weg => zeilenOderNichts(weg.preise));
+
+  /**
+   * Aus einer Antwort die Abende - oder null, wenn sie keine Auskunft ist:
+   * nicht angekommen, keine Liste, oder eine Liste nur aus Unbrauchbarem.
+   * Der Unterschied zaehlt am Ende: "es steht nichts an" darf die Seite nur
+   * sagen, wenn eine Quelle das wirklich gesagt hat. Bis 22.12.2026 wurde aus
+   * zwei haengenden Abrufen eine leere Liste, und die Seite meldete "Gerade
+   * steht kein Termin fest", obwohl sie nur nichts erreicht hatte
+   * (dritte Gegenpruefung).
+   */
+  const abendeAus = roh => {
+    if (!Array.isArray(roh)) return null;
+    const abende = roh.filter(istAbend);
+    return roh.length && !abende.length ? null : abende;
+  };
+
   async function holeTermine() {
-    const ausDatei = () => fetch('data/termine.json', { cache: 'no-store' })
-      .then(a => a.json()).then(d => d?.termine || []).catch(() => []);
-    const hinterlegt = await ausDatei();
+    // Beide Wege werden zugleich angestossen: die hinterlegte Liste und der
+    // Dienst (seine Adresse steht in data/haus.json). Nacheinander waren es
+    // drei Abrufe in Folge, am Telefon mit langsamem Netz standen die
+    // Kacheln erst nach rund 5,4 s da (Messung 22.12.).
+    const ausDatei = holeMitFrist('data/termine.json')
+      .then(d => abendeAus(d?.termine)).catch(() => null);
+    const ausDienst = holeMitFrist('data/haus.json?t=' + Date.now())
+      .then(haus => {
+        // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
+        const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
+        if (!/^https?:\/\//.test(basis)) return null;
+        return holeMitFrist(`${basis}/api/termine`);
+      })
+      // Nur was wie ein Abend aussieht: eine Antwort ohne Liste oder mit
+      // kaputten Eintraegen soll die hinterlegte Liste nicht verdraengen.
+      .then(antwort => (antwort?.ok === true ? abendeAus(antwort.termine) : null))
+      .catch(() => null);
+    const hinterlegt = await ausDatei;
 
     // Was bei uns liegt: die Bilder (sie sollen nicht von aussen
     // nachgeladen werden) und die zuletzt hinterlegten Preise. Die Preise
     // liefert der Dienst seit 10.11.2026 selbst mit, frisch vom
     // Ticketdienst; die hinterlegten springen nur ein, wo er (noch) keine
     // hat. Beides kommt ueber die Kennung an den frischen Termin.
-    const dazu = new Map(hinterlegt.map(t => [t.id, {
+    const dazu = new Map((hinterlegt || []).map(t => [t.id, {
       bild: t.bild || '',
       bild2x: t.bild2x || '',
       preise: t.preise || [],
@@ -237,17 +323,32 @@
       };
     };
 
-    try {
-      const haus = await fetch('data/haus.json?t=' + Date.now(), { cache: 'no-store' }).then(a => a.json());
-      // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-      const basis = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
-      if (!/^https?:\/\//.test(basis)) return hinterlegt;
-      const antwort = await fetch(`${basis}/api/termine`, { cache: 'no-store' }).then(a => a.json());
-      const liste = antwort?.ok ? (antwort.termine || []) : [];
-      return liste.length ? liste.map(ergaenze) : hinterlegt;
-    } catch {
-      return hinterlegt;
+    const liste = await ausDienst;
+    // Die Probe aufs Exempel: laesst sich aus jedem Abend des Dienstes eine
+    // Kachel bauen? Was die Formpruefung oben nicht sieht - ein Name, der
+    // eine Zahl ist -, faellt hier auf. Dann gilt der hinterlegte Stand statt
+    // "konnten nicht geladen werden".
+    if (liste?.length) {
+      try {
+        const frisch = liste.map(ergaenze);
+        frisch.forEach((termin, index) => kachel(termin, index));
+        return frisch;
+      } catch { /* weiter mit dem hinterlegten Stand */ }
     }
+    // Der hinterlegte Stand springt ein - jeder Abend einzeln geprueft: einer,
+    // aus dem sich keine Kachel bauen laesst, faellt heraus, statt die Seite
+    // mitzunehmen. Im Normalfall oben laeuft diese zweite Probe nicht.
+    if (hinterlegt) {
+      const brauchbar = hinterlegt.filter((termin, index) => {
+        try { kachel(termin, index); return true; } catch { return false; }
+      });
+      if (brauchbar.length || !hinterlegt.length) return brauchbar;
+    }
+    // Ohne hinterlegten Stand: hat der Dienst geantwortet und nichts gemeldet,
+    // steht wirklich nichts an. Sonst weiss die Seite es nicht - und sagt das
+    // auch ("konnten nicht geladen werden", mit der Telefonnummer).
+    if (liste && !liste.length) return [];
+    throw new Error('Programm nicht erreichbar');
   }
 
   /** Kennung beim Ticketdienst aus einem Ticketweg: .../events/<kennung>. */
@@ -374,7 +475,7 @@
     // Was noch zu haben ist: alles vom selben Abend, dazu hoechstens die
     // naechsten drei anderen Tage. "dinner & comedy" gibt es sechsmal im
     // Halbjahr - sechs Knoepfe waeren kein Hinweis mehr, sondern eine Liste.
-    const nochAlle = alleWege.filter(w => !w.ausverkauft);
+    const nochAlle = alleWege.filter(w => !w.ausverkauft && hatAdresse(w));
     const noch = [
       ...nochAlle.filter(w => w.datum === termin.date),
       ...nochAlle.filter(w => w.datum !== termin.date).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 3)
@@ -485,6 +586,24 @@
     });
   }
 
+  /**
+   * Bilder: fehlt das Eventbild, springt ein Abendfoto ein. Gilt fuer jede
+   * Kachel - auch fuer die Abende, die schon gelaufen sind. Die stehen in
+   * einem eigenen Block und hatten bis 22.12.2026 kein Ersatzbild.
+   */
+  function ersatzbilder(bereich) {
+    bereich.querySelectorAll('.kachel-medien img').forEach(img => {
+      img.addEventListener('error', () => {
+        if (img.src.endsWith(img.dataset.fallback)) return;
+        // Auch die scharfe Fassung abhaengen: solange sie angeboten wird,
+        // greift der Browser am breiten Bildschirm wieder zu ihr, und das
+        // Ersatzbild kaeme nie.
+        img.closest('picture')?.querySelector('source')?.remove();
+        img.src = img.dataset.fallback;
+      }, { once: true });
+    });
+  }
+
   function verdrahte() {
     grid.querySelectorAll('[data-warteliste]').forEach(knopf => {
       knopf.addEventListener('click', () => oeffneWarteliste(knopf.dataset.warteliste));
@@ -498,13 +617,7 @@
         if (event) ladeIcsHerunter(terminAlsIcs(event), `${event.id}.ics`);
       });
     });
-    // Bilder: fehlt das Eventbild, springt ein Abendfoto ein.
-    grid.querySelectorAll('.kachel-medien img').forEach(img => {
-      img.addEventListener('error', () => {
-        if (img.src.endsWith(img.dataset.fallback)) return;
-        img.src = img.dataset.fallback;
-      }, { once: true });
-    });
+    ersatzbilder(grid);
     // Hoerprobe: der Knopf erscheint nur, wenn das Video wirklich daliegt.
     grid.querySelectorAll('.kachel-medien').forEach(medien => {
       const video = medien.querySelector('video');
@@ -527,7 +640,7 @@
   }
 
   Promise.all([
-    fetch('data/event-medien.json', { cache: 'no-store' }).then(antwort => antwort.json()).catch(() => ({ bilder: [], videos: [] })),
+    holeMitFrist('data/event-medien.json').catch(() => ({ bilder: [], videos: [] })),
     holeTermine()
   ])
     .then(([medien, termine]) => {
@@ -544,8 +657,13 @@
       // Was vorbei ist, steht hinten: zuerst das, was noch zu holen ist.
       // Unter den vergangenen zuerst der letzte Abend - er ist der, an den
       // sich jemand erinnert. Der Dienst liefert nur die letzten sieben
-      // Tage, laenger haelt sich kein "verpasst" (Jonas, 17.09.).
-      const vergangene = alle.filter(istVorbei).sort((a, b) => nachDatum(b, a));
+      // Tage, laenger haelt sich kein "verpasst" (Jonas, 17.09.). Springt
+      // die hinterlegte Liste ein, gilt dieselbe Grenze: sonst staenden
+      // alle Abende seit September als "verpasst" unter dem Programm.
+      const vorSieben = new Date(heute);
+      vorSieben.setDate(vorSieben.getDate() - 7);
+      const grenze = vorSieben.toLocaleDateString('sv-SE');
+      const vergangene = alle.filter(t => istVorbei(t) && t.date >= grenze).sort((a, b) => nachDatum(b, a));
 
       if (!kommende.length && !vergangene.length) {
         grid.innerHTML = '<p class="events-laden">Gerade steht kein Termin fest – schau bald wieder vorbei oder trag dich unten ein.</p>';
@@ -578,6 +696,22 @@
         }
       }
 
+      // Direkt zu einem Abend: /events#abend=<kennung>. So landen die alten
+      // Adressen der einzelnen Abende (wirtschaft-dornbirn.at/event/<name>/,
+      // siehe _redirects) bei ihrer Kachel statt am Seitenanfang. Die Kachel
+      // kommt ins Bild und bekommt eine goldene Linie, mehr passiert nicht.
+      // Gibt es den Abend nicht mehr, bleibt die Seite oben stehen. Hinter
+      // dem Doppelkreuz, weil die Weiterleitung den Namen nur dort einsetzt.
+      const zumAbend = gewuenscht ? '' : (/^#abend=([a-z0-9-]+)$/.exec(window.location.hash) || [])[1] || '';
+      if (zumAbend) {
+        const abend = kommende.find(t => t.id === zumAbend || (t.varianten || []).some(v => v.id === zumAbend));
+        const kachelDazu = abend && grid.querySelector(`[data-kalender="${CSS.escape(abend.id)}"]`)?.closest('.event-kachel');
+        if (kachelDazu) {
+          kachelDazu.classList.add('ist-gesucht');
+          kachelDazu.scrollIntoView({ block: 'center' });
+        }
+      }
+
       // Die vergangenen Abende stehen NICHT im selben Raster: sonst sitzt
       // ein verpasster Abend in derselben Reihe wie einer, der noch zu
       // haben ist, und die Reihe erzaehlt zwei Geschichten (Jonas, 17.09.).
@@ -592,6 +726,7 @@
         bereich.innerHTML = '<p class="events-vorbei-kappe">schon gelaufen</p>'
           + `<div class="events-grid">${vergangene.map((termin, index) => kachel(termin, index, true)).join('')}</div>`;
         grid.after(bereich);
+        ersatzbilder(bereich);
       }
     })
     .catch(() => {

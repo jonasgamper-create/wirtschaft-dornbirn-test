@@ -134,7 +134,7 @@ drei Tage lang gingen keine Mails hinaus. Seither: zählen.
 | `ABSENDER_SERVICE`, `ABSENDER_WARTELISTE`, `ABSENDER_KULTURHAUS`, `EVENTS_ABSENDER` | Absender je Zweck (Reservierung/Takeaway, Warteliste „wirtschaft“, Warteliste Kulturhaus, Terminliste). **Alle leer, bis die Domains im Brevo-Konto des Hauses beglaubigt sind und dessen API-Schlüssel als `BREVO_KEY` im Dienst steht** (§9) – eine unbeglaubigte Adresse lässt Brevo gar nichts versenden. Leer heißt: es gilt `BREVO_ABSENDER`. |
 | `ANFRAGE_MAIL` | Wohin Anfragen aus Locations und Agentur gehen: `uri@eugen.family` (Hausentscheid 03.11., live seit 10.11.2026; vorher `willkommen@`). Seit 11.11. zeigen auch der Notweg der Formulare (Dienst nicht erreichbar → das Formular öffnet eine Mail) und die Vorgabe im Dienst dorthin. „Antworten“ in dieser Mail geht direkt an den Gast (`replyTo`); die Bestätigung an den Gast trägt `replyTo` `uri@eugen.family`. `willkommen@` bleibt Kontaktadresse der Seite. |
 | `ALT_RESERVIERUNG`, `ALT_TAKEAWAY` | Brücke ins Altsystem; leer heißt aus. Nach der Abschaltung der alten Seite beide leer. |
-| `OFFEN` | `"ja"` öffnet die Wirt-Ansicht **ohne** Hausschlüssel für jeden. Nur für Testphasen. Steht auf `"nein"`. |
+| `OFFEN` | `"ja"` öffnet die Wirt-Ansicht **ohne** Hausschlüssel für jeden. Nur für Testphasen. Steht auf `"nein"`. Gastprofile zeigt die Wirt-Ansicht in diesem Betrieb niemandem (seit 22.12.2026) – sie wäre sonst ohne jeden Nachweis lesbar. |
 | `VAPID_OEFFENTLICH`, `VAPID_KONTAKT` | Öffentlicher Teil des Push-Ausweises (kein Geheimnis). |
 
 **Erzeugte Dateien im Verzeichnis.** `npm run ci` baut `site/index.html`
@@ -208,7 +208,7 @@ reine Infoseite.
 ## 6. Daten: Durable Object, Sicherung, Fristen
 
 Der Dienst hält alles in **einer** SQLite-Datenbank (Durable Object
-`Haus`), sieben Tabellen:
+`Haus`), zehn Tabellen – neun davon stehen in der Sicherung:
 
 | Tabelle | Inhalt |
 |---|---|
@@ -217,8 +217,10 @@ Der Dienst hält alles in **einer** SQLite-Datenbank (Durable Object
 | `newsletter` | Abonnenten beider Listen (Wochenkarte, Termine) mit Bestätigungs-Token |
 | `einstellungen` | ~35 Schlüssel: Tischplan, Wochenkarte (+ Entwurf), Termine-Cache, Wartelisten, Zeitsperren, Öffnungszeiten, Automatik, eigene Kennungen, Papierkorb, Zähler … |
 | `zahlen` | Tageszähler für die Monatszahlen |
-| `sperrliste` | Fingerabdrücke abgewiesener Absender |
+| `sperrliste` | wer sich vom Newsletter abgemeldet hat – nur ein Fingerabdruck der Adresse |
 | `mittagskarte` | die hochgeladene PDF-Karte in Teilen (BLOB) |
+| `terminstopp` | wer in seiner Bestätigung keine Veranstaltungshinweise mehr will – nur ein Fingerabdruck der Adresse. In der Sicherung seit 22.12.2026 (Version 2) |
+| `gastprofile` | Gastprofile mit Einwilligung (Besuche, Wünsche, freiwillig genannte Unverträglichkeit), Schlüssel ist ein Fingerabdruck. In der Sicherung seit 22.12.2026 (Version 2) |
 | `geheimnisse` | seit 15.11.2026: der Brevo-Schlüssel und die Absender, wenn das Haus den Versand selbst umgestellt hat (§5). **Nicht** in der Sicherung |
 
 **Sicherung – der ganze Bestand als Datei** (seit 30.09.):
@@ -232,20 +234,169 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 ```
 
 Der Import leert jede Tabelle und befüllt sie neu, in einer Transaktion;
-ohne `ersetzen=1` passiert nichts. Geheimnisse sind nicht in der Datei –
+ohne `ersetzen=1` passiert nichts. Beide Wege verlangen den Hausschlüssel,
+auch wenn `OFFEN` gilt (seit 22.12.2026).
+
+**Eine Ausnahme: Ein Widerspruch gilt weiter** (seit 23.12.2026). Wer sich
+vom Newsletter abgemeldet hat oder keine Terminhinweise mehr will, bleibt
+abgemeldet, auch wenn die Datei älter ist als die Abmeldung. `sperrliste` und
+`terminstopp` werden deshalb nur ergänzt, nie geleert, und eine abgemeldete
+Adresse kommt aus der Datei nicht zurück. **Alles andere kennt der Dienst nach
+dem Einspielen nicht mehr:** Hat ein Gast seit der Sicherung um Löschung
+gebeten, das nach dem Einspielen noch einmal erledigen.
+
+Vor dem Ersetzen prüft der Dienst die ganze Datei in drei Schritten, und in
+jedem bleibt der Bestand bei einer Ablehnung, wie er war:
+
+1. **Die Form.** Fehlt eine Tabelle oder Spalte, ist eine Zeile nicht als
+   JSON lesbar (Grund endet auf `_json`) oder ist eine Einstellung, die der
+   Dienst als Liste oder als Objekt liest, etwas anderes (Grund endet auf
+   `_wert_liste` oder `_wert_objekt`, die Zahl davor ist die Zeile in
+   `einstellungen`), lehnt er die Datei ab, bevor er etwas anfasst.
+2. **Die Prüfsumme** (seit 22.12.2026). Jede Sicherung trägt im Feld
+   `pruefsumme` einen Fingerabdruck ihres Inhalts (SHA-256 über die Version
+   und jede Zeile jeder Tabelle). Beim Einspielen rechnet der Dienst nach.
+   Stimmt die Summe nicht, ist die Datei nicht mehr die, die er geschrieben
+   hat – ein Editor hat die Umlaute anders gespeichert, jemand hat eine Zeile
+   geändert, eine fehlt. Grund `pruefsumme_falsch`. Fehlt das Feld, lautet
+   der Grund `pruefsumme_fehlt`. Die Summe hängt nur am Inhalt, nicht an der
+   Schreibweise: Einrückung und Reihenfolge der Schlüssel dürfen sich ändern.
+3. **Das Probelesen.** Noch in der Transaktion baut der Dienst aus dem neuen
+   Bestand, was Wirt-Ansicht, Küche und Bildschirm sehen – samt der Meldung,
+   die danach an die offenen Geräte geht –, und liest die zugesperrten Tage
+   und die gesperrten Zeiten.
+   Scheitert das (Grund `bestand_unlesbar`), rollt er alles zurück. Das
+   fängt Inhalte, die der Form nach stimmen und mit denen er trotzdem nicht
+   arbeiten kann – etwa ein Menüplan ohne Inhalt. Es ist ein Fangnetz, keine
+   vollständige Prüfung: Nicht probegelesen werden das Programm der Abende,
+   die angemeldeten Geräte des Hauses und die Karte beim Bestellen.
+
+Warum die Prüfsumme: Form und Probelesen sehen nicht jeden Inhalt. Eine von
+Hand veränderte Datei kann beides bestehen und den Dienst später an einer
+Stelle stören, die beim Einspielen niemand gelesen hat. Die Gegenprüfung der
+Generalprobe fand in drei Runden jedes Mal eine tiefere solche Stelle. Was
+der Dienst unverändert zurückbekommt, hat er dagegen schon einmal gelesen.
+
+**Eine Datei ohne Prüfsumme** – jede, die vor dem 22.12.2026 gezogen wurde –
+oder eine bewusst bearbeitete spielt der Dienst nur auf ausdrücklichen Wunsch
+ein: `…/api/sicherung?ersetzen=1&ohne-pruefsumme=1`. Das ist der Ausnahmeweg
+für ein altes Backup im Notfall; besser ist, vorher eine frische Sicherung zu
+ziehen. Dann gelten Schritt 1 und 3, und anstelle der Prüfsumme vergleicht der
+Dienst, was in einer Zeile doppelt steht: Kennung, Tag und Adresse führt er
+einmal als Spalte und einmal im Inhalt. Wer von Hand nur eine der beiden
+Stellen ändert, bekommt die Datei zurück, zum Beispiel mit dem Grund
+`reservierungen_0_id_widerspruch`: Tabelle, Zeile (die erste ist 0), Spalte.
+Beide Stellen angleichen oder die Zeile ganz entfernen. Eine unveränderte
+Sicherung mit gültiger Prüfsumme weist der Dienst aus diesem Grund nie ab –
+steht so eine Zeile schon im Bestand, meldet sie die Generalprobe
+(`npm run generalprobe`).
+
+Die Antwort sagt, was galt und was noch offen ist:
+
+| Feld | Bedeutung |
+|---|---|
+| `eingespielt` | Zeilen je Tabelle in der Datei |
+| `pruefsumme` | `stimmt` oder `nicht geprueft` |
+| `geraete` | `verstaendigt`; bei `nicht verstaendigt` ist der Bestand trotzdem eingespielt, die offenen Geräte zeigen ihn erst nach dem Neuladen |
+
+Eine Datei, die der Dienst selbst geschrieben hat und die unverändert
+zurückkommt, besteht alle drei Schritte. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
-Datei enthält **Gästedaten** – nicht ins Repository, nicht per Mail, nach
-Gebrauch löschen. Empfehlung: einmal wöchentlich sichern (ein Cron-Job auf
+Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
+eine freiwillig genannte Unverträglichkeit stehen kann. Deshalb: nicht ins
+Repository, nicht per Mail, nach Gebrauch löschen. **Ein wöchentliches Backup
+höchstens 30 Tage aufheben:** Eine ältere Datei enthält Gäste, die der Dienst
+längst gelöscht hat, und die Zusage auf der Seite gilt auch für die Kopie.
+
+**Version 2 (22.12.2026):** Bis dahin fehlten `terminstopp` und
+`gastprofile` in der Datei. Bei einem Umzug in ein anderes Konto wären die
+Widersprüche gegen Terminhinweise und die Gastprofile verloren gegangen.
+Eine ältere Datei (Version 1) lässt sich weiter einspielen: sie ersetzt ihre
+sieben Tabellen und rührt die beiden anderen nicht an. `npm run ci` vergleicht
+seither die Tabellen des Dienstes mit denen der Sicherung – eine neue Tabelle
+ohne Sicherung fällt sofort auf. Empfehlung: einmal wöchentlich sichern (ein Cron-Job auf
 irgendeinem Rechner mit dem Hausschlüssel genügt).
 
-**Fristen** (so steht es auf der Seite, so tut es der Dienst): Reservierungen
-und Bestellungen werden spätestens 30 Tage nach dem Termin gelöscht;
-Wartelisten-Einträge nach dem Tag; Newsletter-Abonnenten bleiben bis zur
-Abmeldung.
+**Fristen** (so steht es auf der Seite, so tut es der Dienst):
 
-**Testdaten:** Namen mit `TEST` sind Testdaten. Vor dem echten Start in der
-Wirt-Ansicht entfernen (Reservierung: „entfernen“; Takeaway: „Tag leeren“)
-oder per Sicherung/Import bereinigen.
+| Was | Wie lange |
+|---|---|
+| Reservierungen, Bestellungen | bis zum 30. Tag nach dem Termin |
+| Anfragen (Feste, Catering, Agentur) | 90 Tage |
+| Warteliste Mittag | bis der Tag vorbei ist |
+| Warteliste Abend | bis der Abend vorbei ist; kennt der Dienst das Datum nicht, 60 Tage |
+| Newsletter, Anmeldung nicht bestätigt | 30 Tage |
+| Newsletter, bestätigt | bis zur Abmeldung |
+| Gastprofile | zwei Jahre nach dem letzten Besuch |
+| Papierkorb von „Tag leeren“ | 15 Minuten, dann lässt er sich nicht mehr zurückholen |
+| letzte Meldung an die Geräte des Hauses | 20 Minuten |
+| Brevo-Schlüssel einer Prüfung, auf die niemand umgestellt hat | 2 Stunden |
+| `sperrliste`, `terminstopp`, `zahlen` | bleiben – Fingerabdrücke und Tagessummen, keine Namen |
+
+Gelöscht wird einmal am Tag. Was nur Minuten oder Stunden gilt, benutzt der
+Dienst danach nicht mehr; aus dem Speicher fällt es beim nächsten
+Aufräumen.
+
+**Das tägliche Aufräumen** gehört zum Dienst und braucht keinen Zeitplan: Er
+stellt sich selbst einen Wecker (Durable Object Alarm), und jeder Lauf stellt
+den nächsten. Jeder Schritt läuft für sich – eine unlesbare Zeile an einer
+Stelle hält die anderen Fristen nicht auf; im Protokoll steht dann
+„Aufraeumen: … ist gescheitert“.
+
+- **Bis 22.12.2026 lief es im Betrieb fast nie.** Jede Buchung, jeder Laufgast
+  und jede Bestellung stellte denselben Wecker wieder auf „in 24 Stunden“.
+  Solange an jedem Tag jemand buchte, kam er nie zum Klingeln: Die Listen
+  zeigten Abgelaufenes nicht mehr, gespeichert blieb es. Im Echtbetrieb gilt
+  das, bis dieser Stand dort ausgerollt ist.
+- **Der erste Lauf nach dem Ausrollen löscht alles auf einmal**, was über
+  seiner Frist liegt. Das ist gewollt. Man sieht es an zwei Zahlen des Hauses:
+  Das Protokoll je Gericht und die Mengen auf dem Küchenzettel rechnen aus den
+  gespeicherten Bestellungen, danach also aus höchstens 30 Tagen. Die
+  Monatszahlen bleiben, sie stehen in einer eigenen Tabelle ohne Namen.
+- **Vor dem ersten Ausrollen eine Sicherung ziehen**, danach die Zeilenzahlen
+  vergleichen und die Datei löschen.
+- **Nach jedem Ausrollen den Speicher einmal wecken**
+  (`curl https://<dienst>/api/hinweis`): Der Dienst stellt den Wecker, sobald
+  sein Speicher das erste Mal gebraucht wird. `/api/gesundheit` genügt nicht,
+  diese Antwort kommt ohne den Speicher aus. Im Echtbetrieb wecken ihn die
+  Zeitpläne und jeder Seitenbesuch ohnehin; der Testdienst hat keine Zeitpläne.
+
+**Gastprofile:** Die Reservierungsseite fragt seit 23.08.2026 nicht mehr
+danach, und seit 22.12.2026 legt auch der Dienst über eine Buchung keines
+mehr an und ändert keines. Bis dahin nahm er den Wunsch (`profil` in der
+Buchung) weiter an, wenn ihn jemand von Hand mitschickte: wer die Adresse
+eines Gastes nannte, konnte dessen Besuche hochzählen und die gespeicherte
+Unverträglichkeit überschreiben – ohne jeden Nachweis. Profile, die es schon
+gibt, bleiben: Das Haus sieht sie in der Wirt-Ansicht an der Reservierung,
+nach zwei Jahren ohne Besuch fallen sie weg. `POST /api/gast` ist öffentlich
+und dient nur dem Widerruf (`widerruf: "alles"` oder `"gesundheit"`): die
+Antwort ist immer dieselbe und nennt nie den Inhalt eines Profils. Bis
+22.12.2026 gab dieser Weg jedem, der die Adresse eines Gastes nannte, dessen
+Besuchszahl und Unverträglichkeit zurück. Der Widerruf verlangt weiterhin
+keinen Nachweis – wer eine Adresse kennt, kann das Profil dazu löschen
+lassen. Ob der Baustein bleibt, entscheidet das Haus; wer ihn wieder
+einschaltet, braucht zuerst eine Bestätigung der Adresse (die Bausteine
+liegen in `server/src/gast.mjs`, der Dienst ruft sie beim Buchen nicht mehr
+auf).
+
+**Testdaten – und Löschen auf Wunsch eines Gastes:** Namen mit `TEST` sind
+Testdaten. Die Wirt-Ansicht kann einzelne Einträge der Wartelisten und
+Anfragen entfernen. „Tag leeren“ gilt nur für heute: Es löscht die
+Reservierungen des Tages und hakt die offenen Bestellungen ab, gelöscht werden
+diese erst nach ihrer Frist. Für **eine einzelne Reservierung oder Bestellung**
+gibt es dort noch keinen Knopf. Der Dienst kann es, mit dem Hausschlüssel:
+
+```bash
+# die id steht in GET /api/stand (Reservierung: parties, Bestellung: takeaway)
+curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
+     --data '{"art":"entfernen","id":"<id>"}' https://<dienst>/api/aktion
+curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
+     --data '{"art":"entfernen","id":"<id>"}' https://<dienst>/api/takeaway/aktion
+```
+
+Vor dem echten Start entweder so entfernen oder eine Sicherung ziehen, die
+`TEST`-Zeilen herausnehmen und sie mit `&ohne-pruefsumme=1` einspielen – die
+Prüfsumme passt nach dem Bearbeiten absichtlich nicht mehr.
 
 ---
 
@@ -408,7 +559,7 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 | bei Preisänderungen | nichts – Preise in Ticketist ändern, die Seite übernimmt sie (spätestens nach 12 Stunden); die Rückfalldatei frischt `npm run sync:termine` mit auf | Ticketist | – |
 | täglich mittags | Reservierungen und Bestellungen abarbeiten, Wartende verständigen | Wirt-Ansicht → heute | – |
 | bei Bedarf | Tag voll melden, Zeiten sperren, Tag absagen | Wirt-Ansicht → heute / haus | Der Dienst nimmt weiter an |
-| wöchentlich | Sicherung ziehen (§6) | `GET /api/sicherung` | Kein Backup |
+| wöchentlich | Sicherung ziehen, Dateien älter als 30 Tage löschen (§6) | `GET /api/sicherung` | Kein Backup – oder Gästedaten, die es nicht mehr geben dürfte |
 
 ---
 

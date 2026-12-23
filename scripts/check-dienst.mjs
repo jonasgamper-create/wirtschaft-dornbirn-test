@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AMPEL_WENIGE, ampelFuer, betroffenePartys, etagenReihenfolge, machId, planTaugt, pruefeAnfrage, raeumeAuf, sitzendeGaeste, tischBekannt, verteile, wendeAktionAn
+  AMPEL_WENIGE, ampelFuer, betroffenePartys, etagenReihenfolge, loeschgrenze, machId, planTaugt, pruefeAnfrage, sitzendeGaeste, tischBekannt, verteile, wendeAktionAn
 } from '../server/src/haus-logik.mjs';
 import { buildFloorplan } from '../site/floorplan-layout.mjs';
 import { planMitTischen, setzeAnzahl, zaehleGroessen } from '../site/tisch-anzahlen.mjs';
@@ -133,13 +133,12 @@ check('Die Eingabeliste bleibt unberuehrt', liste[0].arrived === undefined, Stri
 
 // ---- 5. Aufbewahrung ------------------------------------------------------
 
-const alt = [
-  { id: 'alt', date: '2026-01-01' },
-  { id: 'neu', date: heute }
-];
-check('Alte Reservierungen werden geloescht',
-  raeumeAuf(alt, heute, 30).map(entry => entry.id).join(',') === 'neu',
-  raeumeAuf(alt, heute, 30).map(entry => entry.id).join(','));
+// Zugesagt ist "spaetestens 30 Tage nach dem Termin". Aufgeraeumt wird einmal
+// am Tag, geloescht wird bis einschliesslich zu diesem Tag. Feste Tage, damit
+// die Grenze hier steht und nicht errechnet ist.
+for (const [heuteIst, letzter] of [['2027-02-10', '2027-01-11'], ['2027-03-01', '2027-01-30'], ['2028-03-01', '2028-01-31'], ['2027-01-15', '2026-12-16'], ['2027-04-28', '2027-03-29']]) {
+  check(`Am ${heuteIst} muss alles bis zum ${letzter} weg sein`, loeschgrenze(heuteIst) === letzter, loeschgrenze(heuteIst));
+}
 
 check('Kennungen sind eindeutig und sortierbar',
   machId(1000, 1) !== machId(1000, 2) && machId(1000, 1) < machId(1000, 2));
