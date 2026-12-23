@@ -1,6 +1,6 @@
 // Pruefung zur Generalprobe (22.12.2026).
 //
-// Zwei Dinge, beide ohne Netz:
+// Drei Dinge, alle ohne Netz:
 //
 //   1. Die Schranke der Generalprobe (scripts/generalprobe-schranke.mjs) laesst
 //      nur einen Testdienst zu - feste Beispiele, damit das Skript nie gegen
@@ -20,7 +20,7 @@
 //        - zwei gleichzeitige Buchungen sehen einander
 //        - ein anderes Gericht zum selben Preis ist eine neue Bestellung, und
 //          der zweite Klick auf eine volle Viertelstunde bleibt ein Doppelklick
-//        - nach dem Einspielen laeuft das Aufraeumen wieder an
+//        - auch nach dem Einspielen laeuft das Aufraeumen
 //      Und die zweite Runde der Gegenpruefung:
 //        - eine Buchung legt kein Gastprofil an und aendert keines; der
 //          Schluessel eines Profils verlaesst den Dienst nicht
@@ -38,18 +38,36 @@
 //          Bestand stehen, und kein Geraet hoert etwas
 //        - das Gastprofil ist nie Teil der Reservierung: es wird nicht
 //          mitgespeichert und geht aus keiner Zeile hinaus
+//      Und die vierte Runde:
+//        - sagen Spalte und Inhalt einer Zeile Verschiedenes, wird eine von
+//          Hand bearbeitete Datei abgelehnt - die eigene, unveraenderte
+//          Sicherung bleibt immer einspielbar
+//        - steht das Einspielen fest, meldet es nie mehr einen Fehler
+//        - der Wecker fuers Aufraeumen gehoert zum Dienst: keine Buchung
+//          schiebt ihn hinaus, und jede zugesagte Frist wird wirklich geloescht
+//      Und eine Bestandsaufnahme aller Personendaten im Dienst:
+//        - wer sich abgemeldet oder widersprochen hat, bleibt es - auch nach
+//          dem Einspielen einer aelteren Sicherung
+//        - was waehrend einer Mail, SMS oder Meldung oder beim Nachlesen des
+//          Programms geschieht, bleibt geschehen: niemand schreibt danach den
+//          alten Stand zurueck
+//        - die Kueche und der Bildschirm am Eingang bekommen nur, was sie zeigen
+//        - ein Aufruf des Links allein nimmt niemanden von der Warteliste
+//   3. Die Generalprobe selbst laeuft hier einmal ganz durch - gegen den
+//      Dienst im Arbeitsspeicher (generalprobe-trocken.mjs), ohne Netz.
 //
 // Alle Namen, Adressen und Nummern hier sind erfunden.
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { registerHooks } from 'node:module';
-import { DatabaseSync } from 'node:sqlite';
+import { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { baueHaus, dienst } from './dienst-im-speicher.mjs';
 import { istBestand, istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
 import { schluesselFuer, zaehleBesuch } from '../server/src/gast.mjs';
 import { gleicherKontakt } from '../server/src/kontakt.mjs';
-import { EINSTELLUNG_LISTEN, EINSTELLUNG_OBJEKTE, pruefsummeVon } from '../server/src/sicherung.mjs';
+import { EINSTELLUNG_LISTEN, EINSTELLUNG_OBJEKTE, pruefsummeVon, widerspruchIn } from '../server/src/sicherung.mjs';
 
 let fehler = 0;
 const check = (was, ok, detail = '') => { if (!ok) { fehler += 1; console.error(`  ✗ ${was}${detail ? ` - ${detail}` : ''}`); } };
@@ -123,21 +141,47 @@ check('Skript: sagt der Dienst nicht ausdruecklich nein, bricht es ab',
   /if \(!verschicktNie\(versand\)\) \{\n\s*abbruch\(/.test(skript));
 check('Skript: die Sicherung wird nie auf die Platte geschrieben', !/writeFile|createWriteStream|appendFile/.test(skript));
 check('Skript: der Schluessel wird nie ausgegeben', !/console\.(log|error)\([^)]*schluessel\b/.test(skript));
-// Vier Aufrufe koennten etwas ersetzen. Einer steht vor dem Wunsch: der mit
-// der Datei, die keine ist (Version 99) - den lehnt der Dienst an der Form
-// ab. Die drei anderen (falsche Pruefsumme, keine Pruefsumme, das echte
-// Zurueckspielen) stehen im Block, der nur mit --mit-wiederherstellung laeuft.
-const ERSETZEN = /\/api\/sicherung\?ersetzen=1/g;
-const wunschAb = skript.indexOf('if (MIT_WIEDERHERSTELLUNG) {');
-const wunschBis = skript.indexOf("} else {\n    console.log('  – Zurückspielen nicht geprobt");
-check('Skript: Zurueckspielen nur auf ausdruecklichen Wunsch',
-  /const MIT_WIEDERHERSTELLUNG = process\.argv\.includes\('--mit-wiederherstellung'\);/.test(skript)
-  && wunschAb > 0 && wunschBis > wunschAb
-  && (skript.match(ERSETZEN) || []).length === 4
-  && (skript.slice(wunschAb, wunschBis).match(ERSETZEN) || []).length === 3
-  && (skript.slice(0, wunschAb).match(ERSETZEN) || []).length === 1
-  && skript.slice(0, wunschAb).includes("ruf('/api/sicherung?ersetzen=1', { methode: 'POST', mitSchluessel: true, koerper: { version: 99, tabellen: {} } })"),
-  `${(skript.match(ERSETZEN) || []).length}/${wunschAb}/${wunschBis}`);
+
+// ---- 1a. Die Probe laeuft einmal ganz durch - ohne Netz --------------------------
+//
+// Bis 22.12.2026 las diese Pruefung nur den Text des Skripts: steht das
+// Zurueckspielen im richtigen Block? Ein leerer Block davor genuegte, um sie zu
+// taeuschen (vierte Gegenpruefung). Jetzt laeuft das Skript wirklich, gegen den
+// Dienst im Arbeitsspeicher, und gezaehlt wird, was es aufruft und was der
+// Dienst darauf antwortet.
+const trocken = (wahl, umgebung = {}) => {
+  const lauf = spawnSync(process.execPath, ['--import', './scripts/generalprobe-trocken.mjs', 'scripts/generalprobe.mjs', ...wahl], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', timeout: 60000,
+    env: { ...process.env, HAUS_TOKEN: 'trockenlauf', HAUS_TOKEN_DATEI: '', DIENST_OHNE_PRUEFSUMME: '', ...umgebung }
+  });
+  const zeile = art => JSON.parse(lauf.stdout.split('\n').find(eine => eine.startsWith(`${art} `))?.slice(art.length + 1) || 'null');
+  const aufrufe = zeile('AUFRUFE') || [];
+  return {
+    ende: lauf.status, text: lauf.stdout, aufrufe, bestand: JSON.stringify(zeile('BESTAND')),
+    // Die Antworten auf jeden Aufruf, der den ganzen Bestand ersetzen koennte.
+    ersetzen: aufrufe.filter(aufruf => aufruf.startsWith('POST ') && aufruf.includes('/api/sicherung?ersetzen=1')).map(aufruf => aufruf.split(' ').pop()).join(','),
+    detail: `Ende ${lauf.status}: ${(lauf.stdout.match(/^ {2}✗ .*$/gm) || []).join(' | ')}${lauf.stderr.slice(0, 300)}`
+  };
+};
+const LEER = '{"reservierungen":0,"bestellungen":0,"anfragen":0}';
+const ohneWunsch = trocken([]);
+check('Probe ohne Netz: besteht', ohneWunsch.ende === 0 && ohneWunsch.text.includes('Generalprobe bestanden.') && !ohneWunsch.text.includes('✗'), ohneWunsch.detail);
+check('Probe ohne Netz: jeder Aufruf geht an den Testdienst aus haus.json',
+  ohneWunsch.aufrufe.length > 50 && ohneWunsch.aufrufe.every(aufruf => aufruf.split(' ')[1].startsWith(`${haus_json.probe}/`)), String(ohneWunsch.aufrufe.length));
+check('Probe ohne Netz: laesst nichts im Dienst zurueck', ohneWunsch.bestand === LEER, ohneWunsch.bestand);
+check('Probe ohne den Wunsch: ersetzt nie etwas - der einzige Versuch ist die unpassende Datei, und die lehnt der Dienst ab',
+  ohneWunsch.ersetzen === '400' && ohneWunsch.text.includes('Zurückspielen nicht geprobt'), ohneWunsch.ersetzen);
+const mitWunsch = trocken(['--mit-wiederherstellung']);
+check('Probe mit Zurueckspielen: besteht', mitWunsch.ende === 0 && mitWunsch.text.includes('Generalprobe bestanden.') && !mitWunsch.text.includes('✗'), mitWunsch.detail);
+check('Probe mit Zurueckspielen: vier Dateien lehnt der Dienst ab, erst die echte nimmt er', mitWunsch.ersetzen === '400,400,400,400,200', mitWunsch.ersetzen);
+check('Probe mit Zurueckspielen: laesst nichts im Dienst zurueck', mitWunsch.bestand === LEER, mitWunsch.bestand);
+// Ein aelterer Dienst liefert noch keine Pruefsumme: die Probe sagt das,
+// spielt nichts zurueck, raeumt auf und endet mit einem Fehler.
+const ohneSumme = trocken(['--mit-wiederherstellung'], { DIENST_OHNE_PRUEFSUMME: '1' });
+check('Probe gegen einen Dienst ohne Pruefsumme: endet mit Fehler, aber nicht mitten im Lauf',
+  ohneSumme.ende === 1 && ohneSumme.text.includes('Zurückspielen ist ausgelassen') && ohneSumme.text.includes('Alle Probe-Einträge entfernt'), ohneSumme.detail);
+check('Probe gegen einen Dienst ohne Pruefsumme: spielt nichts zurueck und laesst nichts liegen',
+  ohneSumme.ersetzen === '400' && ohneSumme.bestand === LEER, `${ohneSumme.ersetzen} ${ohneSumme.bestand}`);
 
 // ---- 1b. Was die Probe als Antwort gelten laesst - an Beispielen ---------------
 
@@ -208,70 +252,10 @@ check('Kontakt: zweimal nichts ist nie dieselbe', !gleicherKontakt({}, {}) && !g
 
 // ---- 3. Der Dienst selbst --------------------------------------------------------
 
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === 'cloudflare:workers') {
-      return { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true };
-    }
-    return next(specifier, context);
-  },
-  load(url, context, next) {
-    if (url.startsWith('file:') && url.endsWith('.json')) {
-      return { format: 'module', source: `export default ${readFileSync(fileURLToPath(url), 'utf8')};`, shortCircuit: true };
-    }
-    if (url.startsWith('file:') && url.endsWith('.js')) {
-      return { format: 'module', source: readFileSync(fileURLToPath(url), 'utf8'), shortCircuit: true };
-    }
-    return next(url, context);
-  }
-});
-const { Haus, default: dienst } = await import('../server/src/index.js');
-
 // Kein Netz: jeder Versuch faellt auf.
 let netzAufrufe = 0;
 globalThis.fetch = async () => { netzAufrufe += 1; throw new Error('kein Netz in dieser Pruefung'); };
 
-function baueHaus(umgebung = {}) {
-  const db = new DatabaseSync(':memory:');
-  const alarme = [];
-  const sql = {
-    exec(abfrage, ...werte) {
-      const anweisung = db.prepare(abfrage);
-      const lesend = /^\s*(SELECT|PRAGMA|WITH)\b/i.test(abfrage) || /\bRETURNING\b/i.test(abfrage);
-      const zeilen = lesend ? anweisung.all(...werte) : (anweisung.run(...werte), []);
-      return { toArray: () => zeilen, one: () => zeilen[0], [Symbol.iterator]: () => zeilen[Symbol.iterator]() };
-    }
-  };
-  const offen = [];
-  // Offene Geraete (Wirt-Ansicht, Bildschirm): was der Dienst ihnen schickt,
-  // merken sie sich. Eine Pruefung haengt sie mit geraet() an.
-  const sockets = [];
-  const ctx = {
-    storage: {
-      sql,
-      setAlarm: async zeit => { alarme.push(zeit); }, getAlarm: async () => null, deleteAlarm: async () => {},
-      // Wie im Dienst: alles oder nichts.
-      transactionSync(arbeit) {
-        db.exec('BEGIN');
-        try { const wert = arbeit(); db.exec('COMMIT'); return wert; } catch (fehlerInnen) { db.exec('ROLLBACK'); throw fehlerInnen; }
-      }
-    },
-    blockConcurrencyWhile: fn => fn(),
-    waitUntil: versprechen => { offen.push(Promise.resolve(versprechen).catch(() => {})); },
-    getWebSockets: () => sockets,
-    getTags: socket => socket.tags,
-    acceptWebSocket: () => {}
-  };
-  // Wie die Testumgebung: der Dienst verschickt nichts.
-  const env = { HAUS_TOKEN: 'test', OFFEN: 'nein', MAILVERSAND_EINRICHTEN: 'nein', GAESTE_SEITE: 'https://seite.example.org', ...umgebung };
-  const haus = new Haus(ctx, env);
-  // Der Worker davor (die Adressen des Dienstes) erreicht das Haus ueber
-  // env.HAUS. Hier ohne Umweg: dasselbe Haus, dieselbe Datenbank.
-  env.HAUS = { jurisdiction() { throw new Error('gibt es oertlich nicht'); }, idFromName: wert => wert, get: () => haus };
-  return { haus, db, env, alarme, sockets, fertig: async () => { while (offen.length) await Promise.all(offen.splice(0)); } };
-}
-/** Ein offenes Geraet im Haus oder der Bildschirm am Eingang. */
-const geraet = (rolle = 'haus') => ({ tags: [rolle], gesendet: [], send(text) { this.gesendet.push(text); } });
 /** Ein Aufruf von aussen, wie ihn ein Browser oder ein Fremder schickt. */
 async function vonAussen(env, pfad, { methode = 'GET', koerper, schluessel } = {}) {
   const kopf = {};
@@ -308,10 +292,15 @@ async function legeProfilAn(db, kontakt, wunsch = {}, reservierung = null) {
   return schluessel;
 }
 
-// Feste Tage: Montag, 11.01.2027 ist "heute", gebucht wird fuer Dienstag.
+// Feste Tage: Montag, 11.01.2027 ist "heute", gebucht wird fuer Dienstag. Auch
+// die Uhr steht dort still. Bis 23.12.2026 lief sie echt weiter - und weil das
+// Aufraeumen jetzt wirklich loescht, waere diese Pruefung ab dem 11.02.2027
+// ohne jede Aenderung rot geworden.
 const HEUTE = '2027-01-11';
 const DIENSTAG = '2027-01-12';
 const MITTWOCH = '2027-01-13';
+const uhrAuf = zeit => mock.timers.setTime(Date.parse(zeit));
+mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEUTE}T09:00:00Z`) });
 
 // ---- 3a. Doppelte Buchung -------------------------------------------------------
 {
@@ -471,9 +460,14 @@ const MITTWOCH = '2027-01-13';
     ['ein Buchstabe in einem Namen', kopie => { kopie.tabellen.reservierungen[0].daten = kopie.tabellen.reservierungen[0].daten.replace('Dora', 'Dara'); }],
     ['ein Umlaut, den ein Editor anders speichert', kopie => { kopie.tabellen.reservierungen[0].daten = kopie.tabellen.reservierungen[0].daten.replace('Beispiel', 'BeispiÃ¤l'); }],
     ['eine Zeile weniger', kopie => { kopie.tabellen.terminstopp.pop(); }],
-    ['eine Zeile doppelt', kopie => { kopie.tabellen.reservierungen.push({ ...kopie.tabellen.reservierungen[0], id: 'zweite' }); }],
+    ['eine Zeile doppelt', kopie => { kopie.tabellen.terminstopp.push({ ...kopie.tabellen.terminstopp[0], fingerabdruck: 'zweite' }); }],
     ['zwei Zeilen vertauscht', kopie => { kopie.tabellen.einstellungen.reverse(); }],
     ['ein anderer Tag in der Spalte', kopie => { kopie.tabellen.reservierungen[0].tag = MITTWOCH; }],
+    ['ein anderer Tag in Spalte und Inhalt', kopie => {
+      const zeile = kopie.tabellen.reservierungen[0];
+      zeile.tag = MITTWOCH;
+      zeile.daten = zeile.daten.replaceAll(DIENSTAG, MITTWOCH);
+    }],
     ['das Gastprofil eines anderen', kopie => { kopie.tabellen.gastprofile[0].schluessel = 'f'.repeat(64); }],
     ['die Version', kopie => { kopie.version = 1; }]
   ];
@@ -486,6 +480,17 @@ const MITTWOCH = '2027-01-13';
     try { ergebnis = await haus.wiederherstellen(kopie, { ersetzen: true }); } catch (fehlerInnen) { ergebnis = { geworfen: fehlerInnen.message }; }
     check(`Veraenderte Datei (${was}): abgelehnt, bevor etwas ersetzt wird`,
       ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch' && JSON.stringify(reservierungen(db)) === vorher, JSON.stringify(ergebnis));
+  }
+  // Nur ein ausdrueckliches Ja schaltet die Pruefsumme ab - und nur eines
+  // ersetzt. Nicht irgendein Wert, der als wahr gilt.
+  for (const [was, wert] of [['der Text "nein"', 'nein'], ['der Text "true"', 'true'], ['eine Eins', 1], ['ein leeres Objekt', {}]]) {
+    const vorher = JSON.stringify(reservierungen(db));
+    const kopie = veraendert(k => { k.tabellen.reservierungen[0].daten = k.tabellen.reservierungen[0].daten.replace('Dora', 'Dara'); });
+    const ohneSumme = await haus.wiederherstellen(kopie, { ersetzen: true, ohnePruefsumme: wert });
+    const ohneJa = await haus.wiederherstellen(veraendert(() => {}), { ersetzen: wert });
+    check(`Einspielen: ${was} ist kein Ja - weder zum Ersetzen noch zum Verzicht auf die Pruefsumme`,
+      ohneSumme.ok === false && ohneSumme.grund === 'pruefsumme_falsch' && ohneJa.ok === false && ohneJa.grund === 'ersetzen_fehlt'
+      && JSON.stringify(reservierungen(db)) === vorher, JSON.stringify([ohneSumme, ohneJa]));
   }
   for (const [was, pruefsumme] of [['fehlt', undefined], ['ist leer', ''], ['ist null', null]]) {
     const kopie = veraendert(k => { if (pruefsumme === undefined) delete k.pruefsumme; else k.pruefsumme = pruefsumme; });
@@ -551,6 +556,48 @@ const MITTWOCH = '2027-01-13';
   check('Version 1: ersetzt die Reservierungen', reservierungen(db).length === 1 && reservierungen(db)[0].id === 'alt-1');
   check('Version 1: ruehrt Widersprueche und Gastprofile nicht an',
     db.prepare('SELECT COUNT(*) AS n FROM terminstopp').get().n === 1 && db.prepare('SELECT COUNT(*) AS n FROM gastprofile').get().n === 1);
+}
+
+{
+  // Ein Widerspruch gilt weiter, auch wenn die Datei aelter ist als er. Die
+  // Sicherung hier ist von vorher; danach meldet sich Ada vom Newsletter ab
+  // und Alma will keine Terminhinweise mehr. Bis 22.12.2026 stand Ada nach dem
+  // Einspielen wieder als bestaetigt da, und beide Widersprueche waren weg.
+  const { haus, db, fertig } = baueHaus();
+  await haus.buche({ name: 'Alma Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'alma@example.org' } }, HEUTE, '');
+  for (const email of ['ada@example.org', 'anna@example.org']) {
+    await haus.newsletterAnmeldung({ email, einwilligung: true, liste: 'mittagskarte' }, '');
+  }
+  await fertig();
+  const token = email => db.prepare('SELECT token FROM newsletter WHERE email = ?').get(email)?.token;
+  for (const email of ['ada@example.org', 'anna@example.org']) await haus.newsletterJa(token(email));
+  const adressen = quelle => quelle.prepare('SELECT email FROM newsletter ORDER BY email').all().map(zeile => zeile.email).join();
+  const zahl = (quelle, tabelle) => quelle.prepare(`SELECT COUNT(*) AS n FROM ${tabelle}`).get().n;
+  const vorher = await haus.sicherung();
+  const adasToken = token('ada@example.org');
+  check('Widerspruch: Vorbereitung - zwei bestaetigte Adressen, noch keiner widerspricht',
+    adressen(db) === 'ada@example.org,anna@example.org' && zahl(db, 'sperrliste') === 0 && zahl(db, 'terminstopp') === 0);
+  await haus.newsletterWeg(adasToken);
+  await haus.keineTermine(reservierungen(db)[0].token);
+  const sperren = JSON.stringify([db.prepare('SELECT * FROM sperrliste').all(), db.prepare('SELECT * FROM terminstopp').all()]);
+  const eingespielt = await haus.wiederherstellen(vorher, { ersetzen: true });
+  check('Widerspruch: die aeltere Sicherung laesst sich einspielen', eingespielt.ok === true && eingespielt.pruefsumme === 'stimmt', JSON.stringify(eingespielt));
+  check('Widerspruch: wer sich danach abgemeldet hat, kommt aus der Datei nicht zurueck - alle anderen schon', adressen(db) === 'anna@example.org', adressen(db));
+  check('Widerspruch: beide Widersprueche stehen noch da, mit ihrem Datum',
+    JSON.stringify([db.prepare('SELECT * FROM sperrliste').all(), db.prepare('SELECT * FROM terminstopp').all()]) === sperren);
+  check('Widerspruch: der alte Bestaetigungslink holt niemanden zurueck', (await haus.newsletterJa(adasToken)).ok === false && adressen(db) === 'anna@example.org');
+  check('Widerspruch: wieder anmelden laesst sich die Adresse auch nicht',
+    (await haus.newsletterAnmeldung({ email: 'ada@example.org', einwilligung: true, liste: 'mittagskarte' }, '')).gesperrt === true && adressen(db) === 'anna@example.org');
+  // Traegt schon die Datei den Widerspruch, bleibt es einer - und in einem
+  // frischen Dienst kommt er aus der Datei.
+  const danach = await haus.sicherung();
+  const nochmal = await haus.wiederherstellen(danach, { ersetzen: true });
+  check('Widerspruch: zweimal derselbe bleibt einer', nochmal.ok === true && zahl(db, 'sperrliste') === 1 && zahl(db, 'terminstopp') === 1, JSON.stringify(nochmal));
+  const neu = baueHaus();
+  await neu.haus.wiederherstellen(danach, { ersetzen: true });
+  check('Widerspruch: in einem frischen Dienst steht er, wie die Datei ihn traegt',
+    adressen(neu.db) === 'anna@example.org' && zahl(neu.db, 'sperrliste') === 1 && zahl(neu.db, 'terminstopp') === 1);
+  await fertig();
 }
 
 // ---- 3e. Das Gastprofil: keine Auskunft, kein Anlegen ueber eine Buchung ---------
@@ -699,7 +746,7 @@ const MITTWOCH = '2027-01-13';
 
 // ---- 3g. Eine Datei, mit der der Dienst nicht arbeiten kann, ersetzt nichts --------
 {
-  const { haus, db, alarme, sockets, fertig } = baueHaus();
+  const { haus, db, ctx, wecker, geraet, fertig } = baueHaus();
   await haus.buche({ name: 'Gerda Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'gerda@example.org' } }, HEUTE, '');
   await legeProfilAn(db, { email: 'gerda@example.org' }, {}, reservierungen(db)[0].id);
   await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
@@ -708,7 +755,7 @@ const MITTWOCH = '2027-01-13';
   const datei = await haus.sicherung();
   const bestand = () => JSON.stringify(['reservierungen', 'einstellungen', 'takeaway', 'gastprofile'].map(name => db.prepare(`SELECT * FROM ${name}`).all()));
   const vorher = bestand();
-  const weckerVorher = alarme.length;
+  const weckerVorher = JSON.stringify(wecker);
   const arbeitet = async () => { try { return (await haus.stand()).parties.length === 1; } catch { return false; } };
   const kaputteFaelle = [
     ['reservierungen', 'daten', '{"name":"abgeschnitten', 'reservierungen_0_daten_json'],
@@ -776,12 +823,13 @@ const MITTWOCH = '2027-01-13';
   // Zwei Geraete hoeren mit: die Wirt-Ansicht und der Bildschirm am Eingang.
   const wirtGeraet = geraet('haus');
   const schirmGeraet = geraet('schirm');
-  sockets.push(wirtGeraet, schirmGeraet);
   const gehoert = () => wirtGeraet.gesendet.length + schirmGeraet.gesendet.length;
   const unbrauchbar = [
     ['menueplan', '{}', 'ein Menueplan ohne Inhalt'],
     ['zeitSperren', '[null]', 'eine gesperrte Zeit ohne Inhalt'],
     ['warteliste', '[null]', 'ein Eintrag der Warteliste ohne Inhalt'],
+    // Die Wirt-Ansicht liest die zugesperrten Tage nicht - jede Buchung schon.
+    ['geschlosseneTage', '[{"toString":0}]', 'ein zugesperrter Tag, der kein Tag ist'],
     // Der Zaehlerstand, den die Meldung an die Geraete hochzaehlt. Bis
     // 22.12.2026 scheiterte sie daran erst NACH dem Festschreiben.
     ['version', '{"toString":0}', 'ein Zaehlerstand, der keine Zahl ist']
@@ -792,8 +840,8 @@ const MITTWOCH = '2027-01-13';
       ergebnis.ok === false && ergebnis.grund === 'bestand_unlesbar' && bestand() === vorher, JSON.stringify(ergebnis));
     check(`Unbrauchbarer Inhalt (${was}): die Wirt-Ansicht arbeitet weiter`, await arbeitet());
   }
-  check('Abgelehnte Dateien stellen keinen Wecker, melden keine Aenderung, und kein Geraet hoert etwas',
-    alarme.length === weckerVorher && bestand() === vorher && gehoert() === 0, `${alarme.length - weckerVorher}/${gehoert()}`);
+  check('Abgelehnte Dateien ruehren den Wecker nicht an, melden keine Aenderung, und kein Geraet hoert etwas',
+    JSON.stringify(wecker) === weckerVorher && bestand() === vorher && gehoert() === 0, `${JSON.stringify(wecker)}/${gehoert()}`);
 
   // Dieselben Dateien OHNE ausdruecklichen Wunsch - und die Faelle der dritten
   // Gegenpruefung, die Formpruefung und Probelesen nicht sehen: sie scheitern
@@ -804,11 +852,22 @@ const MITTWOCH = '2027-01-13';
     return kopie;
   };
   const heuteImHaus = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+  // Spalte und Inhalt einer Zeile sagen Verschiedenes: das wird auch auf
+  // ausdruecklichen Wunsch nicht eingespielt, und die Antwort nennt die Zeile.
+  const WIDERSPRUECHE = [
+    ['eine Reservierung, die in der Zeile anders heisst als in der Spalte', mitZeile('reservierungen', party => ({ ...party, id: 'eine-andere' })), 'reservierungen_0_id_widerspruch'],
+    ['eine Reservierung ohne Tag', mitZeile('reservierungen', ({ date, ...rest }) => rest), 'reservierungen_0_tag_widerspruch'],
+    ['eine Reservierung ohne Kennung', mitZeile('reservierungen', ({ id, ...rest }) => rest), 'reservierungen_0_id_widerspruch'],
+    ['eine Bestellung fuer einen anderen Tag als in der Spalte', mitZeile('takeaway', bestellung => ({ ...bestellung, date: MITTWOCH })), 'takeaway_0_tag_widerspruch']
+  ];
+  for (const [was, kopie, grund] of WIDERSPRUECHE) {
+    const ergebnis = await einspielen(kopie);
+    check(`Auf Wunsch ohne Pruefsumme (${was}): trotzdem abgelehnt, die Zeile wird genannt`,
+      ergebnis.ok === false && ergebnis.grund === grund && bestand() === vorher && gehoert() === 0, JSON.stringify(ergebnis));
+  }
   const VERAENDERT = [
     ...unbrauchbar.map(([schluessel, wert, was]) => [was, mitEinstellung(schluessel, wert)]),
-    ['eine Reservierung, die in der Zeile anders heisst als in der Spalte', mitZeile('reservierungen', party => ({ ...party, id: 'eine-andere' }))],
-    ['eine Reservierung ohne Tag', mitZeile('reservierungen', ({ date, ...rest }) => rest)],
-    ['eine Reservierung ohne Kennung', mitZeile('reservierungen', ({ id, ...rest }) => rest)],
+    ...WIDERSPRUECHE.map(([was, kopie]) => [was, kopie]),
     ['eine Reservierung mit eingebettetem Gastprofil', mitZeile('reservierungen', party => ({ ...party, gast: { besuche: 9, unvertraeglichkeit: 'Erdnuss' } }))],
     ['eine Karte mit einem Gericht ohne Inhalt', mitEinstellung('takeawayKarte', '[null]')],
     ['ein Tischplan ohne Inhalt', mitEinstellung('floorplan', '{}')],
@@ -821,8 +880,8 @@ const MITTWOCH = '2027-01-13';
   ];
   for (const [was, kopie] of VERAENDERT) {
     const ergebnis = await einspielen(kopie, {});
-    check(`Veraenderte Datei (${was}): die Pruefsumme stimmt nicht - abgelehnt, nichts ersetzt, kein Wecker, kein Geraet hoert etwas`,
-      ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch' && bestand() === vorher && alarme.length === weckerVorher && gehoert() === 0,
+    check(`Veraenderte Datei (${was}): abgelehnt, nichts ersetzt, der Wecker unberuehrt, kein Geraet hoert etwas`,
+      ergebnis.ok === false && ergebnis.grund === 'pruefsumme_falsch' && bestand() === vorher && JSON.stringify(wecker) === weckerVorher && gehoert() === 0,
       JSON.stringify(ergebnis));
   }
   check('Nach allen abgelehnten Dateien arbeitet die Wirt-Ansicht weiter', await arbeitet());
@@ -832,17 +891,22 @@ const MITTWOCH = '2027-01-13';
   } catch (fehlerInnen) { gebucht = { geworfen: fehlerInnen.message }; }
   await fertig();
   check('Nach den abgelehnten Dateien nimmt der Dienst weiter Buchungen an', gebucht.ok === true && gebucht.angenommen === true, JSON.stringify(gebucht).slice(0, 200));
+  // Die Meldung an die Geraete ist seit der dritten Runde zweigeteilt (bauen,
+  // dann verschicken). Der gewoehnliche Weg muss sie weiter nehmen.
+  check('Eine Buchung hoert jedes Geraet genau einmal: die Wirt-Ansicht mit Kontakt, der Bildschirm ohne',
+    wirtGeraet.gesendet.length === 1 && schirmGeraet.gesendet.length === 1
+    && wirtGeraet.gesendet[0].includes('greta@example.org') && schirmGeraet.gesendet[0].includes('Greta Beispiel')
+    && !schirmGeraet.gesendet[0].includes('greta@example.org'), `${wirtGeraet.gesendet.length}/${schirmGeraet.gesendet.length}`);
   db.prepare('DELETE FROM reservierungen WHERE id = ?').run(gebucht.reservierung?.id ?? '');
   const gaestedaten = () => JSON.stringify(['reservierungen', 'takeaway', 'gastprofile'].map(name => db.prepare(`SELECT * FROM ${name}`).all()));
   const gaestedatenVorher = gaestedaten();
-  // Die Buchung von eben haben die Geraete gehoert, und sie hat einen Wecker
-  // gestellt. Gezaehlt wird ab hier.
+  // Die Buchung von eben haben die Geraete gehoert. Gezaehlt wird ab hier.
   wirtGeraet.gesendet.length = 0;
   schirmGeraet.gesendet.length = 0;
-  const weckerVorDemEinspielen = alarme.length;
   const unveraendert = await haus.wiederherstellen(datei, { ersetzen: true });
   check('Die unveraenderte Datei laesst sich weiter einspielen - mit demselben Bestand',
-    unveraendert.ok === true && unveraendert.pruefsumme === 'stimmt' && gaestedaten() === gaestedatenVorher, JSON.stringify(unveraendert));
+    unveraendert.ok === true && unveraendert.pruefsumme === 'stimmt' && unveraendert.geraete === 'verstaendigt'
+    && gaestedaten() === gaestedatenVorher, JSON.stringify(unveraendert));
   // Erst jetzt, nachdem alles feststeht, hoeren die Geraete davon - jedes
   // genau einmal, jedes seinen Stand: der Bildschirm ohne Kontaktdaten.
   const anWirt = wirtGeraet.gesendet.map(text => JSON.parse(text));
@@ -853,7 +917,62 @@ const MITTWOCH = '2027-01-13';
   check('Der Bildschirm bekommt dabei keine Kontaktdaten, die Wirt-Ansicht schon',
     anWirt.length === 1 && anSchirm.length === 1
     && !schirmGeraet.gesendet[0].includes('gerda@example.org') && wirtGeraet.gesendet[0].includes('gerda@example.org'));
-  check('Der Wecker ist danach gestellt', alarme.length === weckerVorDemEinspielen + 1, String(alarme.length - weckerVorDemEinspielen));
+  check('Kein Geraet hoert etwas, bevor der neue Bestand feststeht', wirtGeraet.verfrueht === 0 && schirmGeraet.verfrueht === 0,
+    `${wirtGeraet.verfrueht}/${schirmGeraet.verfrueht}`);
+  check('Das Einspielen schiebt den Wecker nicht hinaus', JSON.stringify(wecker) === weckerVorher, JSON.stringify(wecker));
+
+  // Steht der neue Bestand fest, darf nichts mehr einen Fehler daraus machen:
+  // weder Geraete, die sich nicht erreichen lassen, noch ein Vermerk in der
+  // Datei, den niemand geprueft hat.
+  let tief = [];
+  for (let i = 0; i < 200000; i += 1) tief = [tief];
+  const holeGeraete = ctx.getWebSockets;
+  ctx.getWebSockets = () => { throw new Error('Geraete nicht erreichbar'); };
+  let trotzdem;
+  try { trotzdem = JSON.parse(JSON.stringify(await haus.wiederherstellen({ ...datei, erstellt: tief }, { ersetzen: true }))); } catch (fehlerInnen) { trotzdem = { geworfen: fehlerInnen.message }; }
+  ctx.getWebSockets = holeGeraete;
+  check('Sind die Geraete nicht erreichbar, ist das Einspielen trotzdem gelungen - und die Antwort sagt beides',
+    trotzdem.ok === true && trotzdem.geraete === 'nicht verstaendigt' && trotzdem.erstellt === null
+    && gaestedaten() === gaestedatenVorher, JSON.stringify(trotzdem).slice(0, 200));
+
+}
+
+{
+  // Ein Widerspruch, der schon im Bestand steht. Die eigene, unveraenderte
+  // Sicherung bleibt trotzdem einspielbar und stellt genau diesen Bestand
+  // wieder her - eine Sicherung, die an einer Zeile haengen bleibt, waere
+  // keine. Bearbeitet jemand sie von Hand, wird die Zeile genannt.
+  const { haus, db, klingle, fertig } = baueHaus();
+  await haus.buche({ name: 'Gisela Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'gisela@example.org' } }, HEUTE, '');
+  await fertig();
+  // Zwei Zeilen, dieselbe Kennung im Inhalt.
+  const zeile = db.prepare('SELECT * FROM reservierungen').get();
+  db.prepare('INSERT INTO reservierungen (id, tag, daten) VALUES (?, ?, ?)').run('zweite-zeile', zeile.tag, zeile.daten);
+  // Eine Anmeldung mit einem halben Zeichen in der Adresse. In der Spalte
+  // ersetzt es die Datenbank, im Inhalt bleibt es stehen. Bis 22.12.2026 nahm
+  // die Seite so eine Adresse an - jetzt nicht mehr, hier und bei der Buchung.
+  const halb = '\ud83d@example.org';
+  const angemeldet = await haus.newsletterAnmeldung({ email: halb, einwilligung: true, liste: 'mittagskarte' }, '');
+  const gebuchtHalb = await haus.buche({ name: 'Gernot Beispiel', date: DIENSTAG, time: '12:30', guests: 2, kontakt: { email: halb } }, HEUTE, '');
+  await fertig();
+  check('Eine Adresse mit einem halben Zeichen nimmt niemand mehr an',
+    angemeldet.ok === false && angemeldet.grund === 'mail' && gebuchtHalb.ok === false && gebuchtHalb.grund === 'mail'
+    && db.prepare('SELECT COUNT(*) AS n FROM newsletter').get().n === 0, JSON.stringify([angemeldet, gebuchtHalb]).slice(0, 200));
+  db.prepare('INSERT OR REPLACE INTO newsletter (email, token, daten) VALUES (?, ?, ?)').run(halb, 't', JSON.stringify({ email: halb, token: 't', status: 'bestaetigt' }));
+  const bestand = () => JSON.stringify(['reservierungen', 'newsletter'].map(name => db.prepare(`SELECT * FROM ${name}`).all()));
+  const vorher = bestand();
+  const datei = JSON.parse(JSON.stringify(await haus.sicherung()));
+  check('Vorbereitung: in beiden Tabellen sagt eine Zeile Verschiedenes',
+    db.prepare('SELECT email FROM newsletter').get().email !== halb && widerspruchIn(datei) === 'reservierungen_1_id_widerspruch', widerspruchIn(datei));
+  const mitSumme = await haus.wiederherstellen(datei, { ersetzen: true });
+  check('Die eigene, unveraenderte Sicherung bleibt einspielbar - auch wenn schon der Bestand sich widerspricht',
+    mitSumme.ok === true && mitSumme.pruefsumme === 'stimmt' && bestand() === vorher, JSON.stringify(mitSumme));
+  const ohneSumme = await haus.wiederherstellen(datei, { ersetzen: true, ohnePruefsumme: true });
+  check('Ohne Pruefsumme wird derselbe Widerspruch abgelehnt und genannt',
+    ohneSumme.ok === false && ohneSumme.grund === 'reservierungen_1_id_widerspruch' && bestand() === vorher, JSON.stringify(ohneSumme));
+  // Und das Aufraeumen macht aus den zwei Zeilen keine eine.
+  await klingle();
+  check('Das Aufraeumen laesst beide Zeilen stehen', db.prepare('SELECT COUNT(*) AS n FROM reservierungen').get().n === 2);
 }
 
 {
@@ -1059,42 +1178,227 @@ const MITTWOCH = '2027-01-13';
   check('Volle Viertelstunde: es bleibt bei drei Bestellungen', bestellungen(db).length === 3);
 }
 
-// ---- 3j. Das Aufraeumen laeuft weiter ------------------------------------------------
+// ---- 3j. Das Aufraeumen: der Wecker gehoert zum Dienst, und jede Frist wird wahr ---------
+//
+// Bis 22.12.2026 stellte jede Buchung und jede Bestellung den Wecker auf "in 24
+// Stunden", und ein neuer Wecker ersetzt den alten. Buchte an jedem Tag jemand,
+// lief das Aufraeumen nie. Anfragen und Wartelisten wurden ueberhaupt nur
+// geloescht, wenn jemand die Liste wieder anfasste.
+uhrAuf('2027-02-08T09:00:00Z');
 {
-  // Nach einem Umzug: der neue Dienst hat noch nie eine Buchung gesehen.
-  const alt = baueHaus();
-  await alt.haus.buche({ name: 'Rosa Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'rosa@example.org' } }, HEUTE, '');
-  await alt.fertig();
-  const datei = await alt.haus.sicherung();
-  const neu = baueHaus();
-  check('Wecker: ein leerer Dienst hat keinen', neu.alarme.length === 0);
-  await neu.haus.wiederherstellen(JSON.parse(JSON.stringify(datei)), { ersetzen: true });
-  check('Wecker: nach dem Einspielen ist das Aufraeumen gestellt (in einem Tag)',
-    neu.alarme.length === 1 && Math.abs(neu.alarme[0] - Date.now() - 24 * 60 * 60 * 1000) < 60 * 1000, String(neu.alarme));
-  const abgelehnt = baueHaus();
-  const absage = await abgelehnt.haus.wiederherstellen({ version: 99 }, { ersetzen: true });
-  const ohneErsetzen = await abgelehnt.haus.wiederherstellen(JSON.parse(JSON.stringify(datei)), {});
-  check('Wecker: eine abgelehnte Datei stellt keinen', absage.ok === false && ohneErsetzen.ok === false && abgelehnt.alarme.length === 0,
-    String(abgelehnt.alarme.length));
+  const { haus, db, wecker, fertig } = baueHaus();
+  await fertig();
+  const amStart = JSON.stringify([Date.parse('2027-02-09T09:00:00Z')]);
+  check('Wecker: jeder Dienst hat ab dem ersten Start einen, in einem Tag', JSON.stringify(wecker.gestellt) === amStart, JSON.stringify(wecker.gestellt));
+  // Alles, was am Tag so passiert - nichts davon ruehrt ihn an.
+  uhrAuf('2027-02-08T10:00:00Z');
+  await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
+  const amTag = [
+    ['eine Buchung', await haus.buche({ name: 'Rosa Beispiel', date: '2027-02-09', time: '12:00', guests: 2, kontakt: { email: 'rosa@example.org' } }, '2027-02-08', '')],
+    ['eine Reservierung am Telefon', await haus.legeEinfach({ name: 'Rudi Beispiel', date: '2027-02-09', time: '12:30', guests: 2 })],
+    ['ein Gast an der Tuer', await haus.laufkunde(2, '2027-02-08', '11:45')],
+    ['eine Bestellung', await haus.bestelleTakeaway({ name: 'Rita Beispiel', telefon: '0660 4444446', datum: '2027-02-09', abholung: '12:30', posten: [{ id: 'g1', menge: 1 }] }, '2027-02-08', '11:00')],
+    ['eine Anfrage', await haus.anfrageAnnehmen({ art: 'feste', name: 'Ralf Beispiel', email: 'ralf@example.org', betreff: 'Fest im Mai', zeilen: ['Vierzig Gaeste'], einwilligung: true })],
+    ['das Einspielen einer Sicherung', await haus.wiederherstellen(await haus.sicherung(), { ersetzen: true })],
+    ['eine abgelehnte Datei', { ok: (await haus.wiederherstellen({ version: 99 }, { ersetzen: true })).ok === false }]
+  ];
+  await fertig();
+  for (const [was, ergebnis] of amTag) check(`Wecker: Vorbereitung - ${was} hat geklappt`, ergebnis.ok === true, JSON.stringify(ergebnis).slice(0, 160));
+  check('Wecker: keine Buchung, keine Bestellung und kein Einspielen schiebt ihn hinaus', JSON.stringify(wecker.gestellt) === amStart, JSON.stringify(wecker.gestellt));
+  check('Wecker: Vorbereitung - es liegt etwas im Dienst', reservierungen(db).length === 3 && bestellungen(db).length === 1);
 }
 {
-  // Nur noch ein Gastprofil im Dienst: seine zwei Jahre muessen ablaufen koennen.
-  const profil = alter => JSON.stringify({ besuche: 1, seit: alter, gesehen: alter, zuletzt: alter.slice(0, 10), unvertraeglichkeit: null });
-  const frisch = baueHaus();
-  frisch.db.prepare('INSERT INTO gastprofile (schluessel, daten) VALUES (?, ?)').run('a'.repeat(64), profil(new Date().toISOString()));
-  await frisch.haus.alarm();
-  check('Wecker: ein Gastprofil allein haelt das Aufraeumen am Laufen',
-    frisch.alarme.length === 1 && frisch.db.prepare('SELECT COUNT(*) AS n FROM gastprofile').get().n === 1, String(frisch.alarme.length));
-  const alt = baueHaus();
-  const vorDreiJahren = new Date(Date.now() - 3 * 365 * 24 * 60 * 60 * 1000).toISOString();
-  alt.db.prepare('INSERT INTO gastprofile (schluessel, daten) VALUES (?, ?)').run('b'.repeat(64), profil(vorDreiJahren));
-  await alt.haus.alarm();
-  check('Wecker: ein Profil ohne Besuch seit ueber zwei Jahren faellt weg - danach ist Ruhe',
-    alt.alarme.length === 0 && alt.db.prepare('SELECT COUNT(*) AS n FROM gastprofile').get().n === 0, String(alt.alarme.length));
-  const leer = baueHaus();
-  await leer.haus.alarm();
-  check('Wecker: ein leerer Dienst stellt keinen neuen', leer.alarme.length === 0);
+  // Vierzig Tage Betrieb, an jedem zwei Reservierungen - morgens und abends.
+  // Der Wecker klingelt, sobald er faellig ist. Mit dem alten Dienst klingelte
+  // er kein einziges Mal, und alle achtzig Reservierungen lagen noch da.
+  uhrAuf('2027-01-01T05:00:00Z');
+  const { haus, db, wecker, klingle, fertig } = baueHaus();
+  await fertig();
+  let gelaufen = 0;
+  for (let tag = 1; tag <= 40; tag += 1) {
+    const datum = new Date(Date.UTC(2027, 0, tag, 12)).toISOString().slice(0, 10);
+    for (const zeit of ['08:00', '19:00']) {
+      uhrAuf(`${datum}T${zeit}:00Z`);
+      if (wecker.zeit !== null && wecker.zeit <= Date.now()) { gelaufen += 1; await klingle(); }
+      await haus.legeEinfach({ name: `Tag ${tag}`, date: datum, time: '12:00', guests: 2 });
+    }
+  }
+  await fertig();
+  const tage = [...new Set(reservierungen(db).map(party => party.date))].sort();
+  check('Aufraeumen: laeuft auch, wenn an jedem Tag jemand bucht', gelaufen === 39, String(gelaufen));
+  check('Aufraeumen: nach vierzig Tagen Betrieb ist nichts aelter als 29 Tage',
+    tage[0] === '2027-01-11' && tage.at(-1) === '2027-02-09' && tage.length === 30 && reservierungen(db).length === 60, `${tage[0]} bis ${tage.at(-1)}, ${reservierungen(db).length}`);
 }
+{
+  // Der Dienst schlaeft und wacht auf, WEIL der Wecker klingelt: dann laeuft
+  // zuerst der Konstruktor. Er darf den faelligen Lauf nicht hinausschieben.
+  uhrAuf('2027-02-08T09:00:00Z');
+  const vorher = baueHaus();
+  await vorher.fertig();
+  const faellig = vorher.wecker.zeit;
+  uhrAuf('2027-02-09T09:00:01Z');
+  const { wecker, klingle, fertig, neustart } = vorher.neustart();
+  await fertig();
+  check('Wecker: ein Neustart laesst den faelligen stehen', wecker.zeit === faellig && wecker.gestellt.length === 1, JSON.stringify(wecker));
+  await klingle();
+  check('Wecker: nach dem Aufraeumen ist er auf den naechsten Tag gestellt - auch ohne einen einzigen Eintrag',
+    wecker.zeit === Date.parse('2027-02-10T09:00:01Z') && wecker.gestellt.length === 2, JSON.stringify(wecker));
+  // Ging er verloren (sechs Versuche, alle gescheitert), stellt ihn der naechste Start.
+  wecker.zeit = null;
+  uhrAuf('2027-02-12T07:00:00Z');
+  await neustart().fertig();
+  check('Wecker: ist er verloren gegangen, stellt ihn der naechste Start neu', wecker.zeit === Date.parse('2027-02-13T07:00:00Z'), JSON.stringify(wecker));
+  // Und gibt die Laufzeit gar keine Auskunft, arbeitet der Dienst trotzdem.
+  const stumm = { gestellt: [], get zeit() { throw new Error('keine Auskunft'); } };
+  const ohneWecker = baueHaus({}, { wecker: stumm });
+  let gebucht;
+  try {
+    await ohneWecker.fertig();
+    gebucht = await ohneWecker.haus.legeEinfach({ name: 'Rosa Beispiel', date: '2027-02-12', time: '12:00', guests: 2 });
+  } catch (fehlerInnen) { gebucht = { geworfen: fehlerInnen.message }; }
+  check('Wecker: laesst er sich nicht abfragen, nimmt der Dienst trotzdem Buchungen an', gebucht.ok === true, JSON.stringify(gebucht).slice(0, 160));
+}
+{
+  // Jede Frist an ihrer Grenze. Im Haus ist es Donnerstag, 11.02.2027, 00:30 -
+  // auf dem Server noch der 10. Gezaehlt wird der Tag im Haus.
+  uhrAuf('2027-02-10T23:30:00Z');
+  const { haus, db, klingle, fertig } = baueHaus();
+  await fertig();
+  const setze = (schluessel, wert) => db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(schluessel, JSON.stringify(wert));
+  const lies = schluessel => { const zeile = db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(schluessel); return zeile ? JSON.parse(zeile.wert) : null; };
+  for (const tabelle of ['reservierungen', 'takeaway']) {
+    for (const [id, tag] of [['uralt', '2026-06-01'], ['tag-30', '2027-01-12'], ['tag-29', '2027-01-13'], ['morgen', '2027-02-12']]) {
+      db.prepare(`INSERT INTO ${tabelle} (id, tag, daten) VALUES (?, ?, ?)`).run(id, tag, JSON.stringify({ id, date: tag, name: 'Test Beispiel', status: 'offen' }));
+    }
+  }
+  // Heute ist der neunzigste Tag nach dem 13.11.: auch die Anfrage vom Abend faellt weg.
+  setze('anfragen', [{ id: 'weg', zeit: '2026-11-13T21:00:00Z', name: 'Anton Beispiel' }, { id: 'bleibt', zeit: '2026-11-14T00:10:00Z', name: 'Berta Beispiel' }]);
+  setze('pushHausLetzte', { titel: 'Neue Anfrage: Fest', text: 'Dora Beispiel · dora@example.org', um: '2027-02-10T23:09:00Z' });
+  const legeProbeAn = gueltigBis => db.prepare("INSERT INTO geheimnisse (name, wert) VALUES ('mailversandProbe', ?) ON CONFLICT(name) DO UPDATE SET wert = excluded.wert")
+    .run(JSON.stringify({ id: 'p', schluessel: `xkeysib-${'c'.repeat(64)}-NURzumPruefen01`, an: 'emil@example.org', gueltigBis }));
+  legeProbeAn('2027-02-10T23:29:00Z');
+  setze('warteliste', [{ datum: '2027-02-10', email: 'weg@example.org', status: 'wartet', personen: 2 }, { datum: '2027-02-11', email: 'bleibt@example.org', status: 'wartet', personen: 2 }]);
+  setze('eventWarteliste', [{ id: 'weg', datum: '2027-02-10', email: 'weg@example.org' }, { id: 'bleibt', datum: '2027-02-11', email: 'bleibt@example.org' },
+    { id: 'weg-ohne-tag', datum: '', eingetragen: '2026-12-12T10:00:00Z' }, { id: 'bleibt-ohne-tag', datum: '', eingetragen: '2026-12-13T10:00:00Z' }]);
+  setze('papierkorb', { tag: '2027-02-10', zeit: '2027-02-10T23:14:00Z', parties: [{ id: 'geleert', date: '2027-02-10', name: 'Cora Beispiel' }], takeawayIds: [] });
+  for (const [email, status, angefragtAm] of [['weg@example.org', 'offen', '2027-01-11T23:29:00Z'], ['bleibt@example.org', 'offen', '2027-01-11T23:31:00Z'], ['abonniert@example.org', 'bestaetigt', '2026-01-01T10:00:00Z']]) {
+    db.prepare('INSERT INTO newsletter (email, token, daten) VALUES (?, ?, ?)').run(email, `t-${email}`, JSON.stringify({ email, token: `t-${email}`, status, angefragtAm }));
+  }
+  // Das alte Profil nennt im Inhalt einen anderen Schluessel als die Spalte:
+  // geloescht wird trotzdem die Zeile, die es wirklich ist.
+  for (const [schluessel, gesehen, mehr] of [['a'.repeat(64), '2024-02-01T10:00:00.000Z', { schluessel: 'ein-anderer' }], ['b'.repeat(64), '2026-02-01T10:00:00.000Z', {}]]) {
+    db.prepare('INSERT INTO gastprofile (schluessel, daten) VALUES (?, ?)').run(schluessel, JSON.stringify({ besuche: 1, gesehen, unvertraeglichkeit: null, ...mehr }));
+  }
+  await klingle();
+  const ids = liste => (liste || []).map(eintrag => eintrag.id || eintrag.email || eintrag.schluessel?.slice(0, 1)).join(',');
+  check('Frist: Reservierungen sind am dreissigsten Tag weg, am neunundzwanzigsten noch da', ids(reservierungen(db)) === 'tag-29,morgen', ids(reservierungen(db)));
+  check('Frist: Bestellungen ebenso', ids(bestellungen(db)) === 'tag-29,morgen', ids(bestellungen(db)));
+  check('Frist: Anfragen sind am neunzigsten Tag weg, am neunundachtzigsten noch da', ids(lies('anfragen')) === 'bleibt', ids(lies('anfragen')));
+  check('Frist: die letzte Meldung an die Geraete ist nach zwanzig Minuten weg', lies('pushHausLetzte') === null, JSON.stringify(lies('pushHausLetzte')));
+  check('Frist: der Schluessel einer abgelaufenen Mailpruefung ist weg', db.prepare('SELECT COUNT(*) AS n FROM geheimnisse').get().n === 0);
+  check('Frist: die Mittags-Warteliste behaelt nur heute und spaeter', ids(lies('warteliste')) === 'bleibt@example.org', ids(lies('warteliste')));
+  check('Frist: die Warteliste der Abende behaelt nur heute und spaeter, ohne Datum sechzig Tage', ids(lies('eventWarteliste')) === 'bleibt,bleibt-ohne-tag', ids(lies('eventWarteliste')));
+  check('Frist: ein abgelaufener Papierkorb wird geleert, nicht nur versteckt', lies('papierkorb') === null, JSON.stringify(lies('papierkorb')));
+  check('Frist: unbestaetigte Anmeldungen sind nach dreissig Tagen weg, bestaetigte bleiben',
+    ids(db.prepare('SELECT email FROM newsletter ORDER BY email').all()) === 'abonniert@example.org,bleibt@example.org');
+  check('Frist: ein Gastprofil ohne Besuch seit zwei Jahren ist weg', ids(profile(db)) === 'b', ids(profile(db)));
+  check('Frist: im ganzen Bestand steht kein abgelaufener Eintrag mehr',
+    !['weg@example.org', 'Anton Beispiel', 'Cora Beispiel', 'dora@example.org', 'emil@example.org', 'uralt', 'tag-30'].some(spur => JSON.stringify(['reservierungen', 'takeaway', 'newsletter', 'einstellungen', 'gastprofile', 'geheimnisse'].map(name => db.prepare(`SELECT * FROM ${name}`).all())).includes(spur)));
+
+  // Der Papierkorb gilt eine Viertelstunde, eine Meldung zwanzig Minuten, eine
+  // Mailpruefung zwei Stunden - bis dahin laesst das Aufraeumen sie stehen.
+  await haus.leereTag('2027-02-12');
+  setze('pushHausLetzte', { titel: 'Neue Reservierung', text: 'Frieda Beispiel', um: '2027-02-10T23:30:00Z' });
+  legeProbeAn('2027-02-11T01:00:00Z');
+  uhrAuf('2027-02-10T23:44:00Z');
+  await klingle();
+  check('Frist: eine frische Meldung und eine gueltige Mailpruefung bleiben',
+    lies('pushHausLetzte')?.text === 'Frieda Beispiel' && db.prepare('SELECT COUNT(*) AS n FROM geheimnisse').get().n === 1);
+  const zurueck = await haus.stelleTagWiederHer();
+  check('Frist: ein frischer Papierkorb ueberlebt das Aufraeumen, der Tag laesst sich zurueckholen',
+    zurueck.ok === true && ids(reservierungen(db)) === 'tag-29,morgen', `${JSON.stringify(zurueck)} ${ids(reservierungen(db))}`);
+
+  // Ohne lesbare Zeit laesst sich keine Frist zaehlen: dann gilt beides als
+  // abgelaufen - sonst bliebe es fuer immer liegen.
+  setze('pushHausLetzte', { titel: 'Neue Reservierung', text: 'Frieda Beispiel', um: 'gestern' });
+  setze('papierkorb', { tag: '2027-02-10', zeit: 'gestern', parties: [{ id: 'geleert', date: '2027-02-10', name: 'Cora Beispiel' }], takeawayIds: [] });
+  check('Frist: ein Papierkorb ohne lesbare Zeit wird nicht mehr angeboten', (await haus.stand()).papierkorb === null);
+  await klingle();
+  check('Frist: Papierkorb und Meldung ohne lesbare Zeit sind beim Aufraeumen weg', lies('papierkorb') === null && lies('pushHausLetzte') === null, JSON.stringify([lies('papierkorb'), lies('pushHausLetzte')]));
+
+  // Derselbe Augenblick am Schalter: im Haus hat der 11. begonnen, fuer den 10. bucht niemand mehr.
+  const { env } = baueHaus();
+  const bucheAm = datum => vonAussen(env, '/api/reservierung', { methode: 'POST', koerper: { name: 'Nora Beispiel', date: datum, time: '12:00', guests: 2, kontakt: { email: 'nora@example.org' } } });
+  const gestern = await bucheAm('2027-02-10');
+  const heuteNoch = await bucheAm('2027-02-11');
+  check('Kurz nach Mitternacht: fuer gestern wird nichts mehr angenommen, fuer heute schon',
+    gestern.status === 400 && gestern.daten?.grund === 'vergangen' && heuteNoch.status === 200 && heuteNoch.daten?.ok === true, `${gestern.text.slice(0, 80)} ${heuteNoch.text.slice(0, 80)}`);
+}
+{
+  // Eine unlesbare Zeile an einer Stelle haelt die Fristen der anderen nicht
+  // auf. Bis 22.12.2026 begann das Aufraeumen mit dem Lesen aller
+  // Reservierungen: eine kaputte Zeile, und nichts wurde je wieder geloescht.
+  uhrAuf('2027-02-11T03:00:00Z');
+  const { db, wecker, klingle, fertig } = baueHaus();
+  await fertig();
+  db.prepare("INSERT INTO reservierungen (id, tag, daten) VALUES ('kaputt', '2027-02-12', '{\"name\":\"Gustav Beispiel')").run();
+  db.prepare("INSERT INTO reservierungen (id, tag, daten) VALUES ('alt', '2026-12-01', '{}')").run();
+  db.prepare("INSERT INTO takeaway (id, tag, daten) VALUES ('alt', '2026-12-01', '{}')").run();
+  db.prepare("INSERT INTO gastprofile (schluessel, daten) VALUES ('kaputt', 'x')").run();
+  db.prepare("INSERT INTO newsletter (email, token, daten) VALUES ('alt@example.org', 't', ?)").run(JSON.stringify({ email: 'alt@example.org', token: 't', status: 'offen', angefragtAm: '2026-12-01T10:00:00Z' }));
+  db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('eventWarteliste', '[null]')").run();
+  db.prepare("INSERT INTO einstellungen (schluessel, wert) VALUES ('warteliste', ?)").run(JSON.stringify([{ datum: '2027-02-10', email: 'alt@example.org' }]));
+  const protokoll = [];
+  const echt = console.error;
+  console.error = (...zeile) => protokoll.push(zeile.join(' '));
+  let geworfen = false;
+  try { await klingle(); } catch { geworfen = true; } finally { console.error = echt; }
+  check('Aufraeumen: eine unlesbare Zeile bricht es nicht ab', !geworfen);
+  check('Aufraeumen: eine unlesbare Zeile haelt die anderen Fristen nicht auf',
+    db.prepare('SELECT id FROM reservierungen').all().map(z => z.id).join() === 'kaputt' && bestellungen(db).length === 0
+    && db.prepare('SELECT COUNT(*) AS n FROM newsletter').get().n === 0
+    && db.prepare("SELECT wert FROM einstellungen WHERE schluessel = 'warteliste'").get().wert === '[]');
+  check('Aufraeumen: auch dann kommt der naechste Lauf', wecker.zeit === Date.parse('2027-02-12T03:00:00Z'), String(wecker.zeit));
+  check('Aufraeumen: das Protokoll nennt den Schritt und keinen Inhalt',
+    protokoll.length === 3 && ['Profilkopien', 'Gastprofile', 'eventWarteliste'].every((was, n) => protokoll[n] === `Aufraeumen: ${was} ist gescheitert`), protokoll.join(' | '));
+}
+{
+  // Was nie unter eine Frist fiele, wird gar nicht erst angenommen.
+  uhrAuf('2027-02-08T09:00:00Z');
+  const { haus, db, fertig } = baueHaus();
+  await fertig();
+  const eintrag = datum => haus.wartelisteEintragen({ name: 'Hilde Beispiel', email: 'hilde@example.org', datum, personen: 2 });
+  check('Warteliste: neunzig Tage voraus geht, danach nicht - und nicht fuer das Jahr 2999',
+    (await eintrag('2027-05-07')).ok === true && (await eintrag('2027-05-10')).grund === 'datum' && (await eintrag('2999-01-02')).grund === 'datum');
+  for (const [was, party] of [['ein Tag namens "morgen"', { id: 'a', date: 'morgen' }], ['ein Tag als Liste', { id: 'a', date: ['2027-02-09'] }],
+    ['eine Kennung als Zahl', { id: 5, date: '2027-02-09' }], ['ohne Kennung', { date: '2027-02-09' }], ['gar nichts', undefined]]) {
+    check(`Reservierung aus dem Haus: ${was} wird abgelehnt`, (await haus.lege(party)).grund === 'unvollstaendig' && reservierungen(db).length === 0);
+  }
+  check('Reservierung aus dem Haus: mit Kennung und Tag wird sie uebernommen',
+    (await haus.lege({ id: 'a', date: '2027-02-09', time: '12:00', guests: 2, name: 'Heinz Beispiel', tableIds: [] })).ok === true && reservierungen(db).length === 1);
+}
+{
+  // Dasselbe beim Eintrag am Telefon: ein Tag in einer Liste liest sich wie
+  // ein Tag, stuende im Inhalt aber als Liste da.
+  const { haus, db, fertig } = baueHaus();
+  await fertig();
+  const amTelefon = { name: 'Hanna Beispiel', date: '2027-02-09', time: '12:00', guests: 2 };
+  check('Eintrag am Telefon: Tag und Uhrzeit muessen Text sein',
+    (await haus.legeEinfach({ ...amTelefon, date: ['2027-02-09'] })).grund === 'datum' && (await haus.legeEinfach({ ...amTelefon, time: ['12:00'] })).grund === 'uhrzeit' && reservierungen(db).length === 0);
+  check('Eintrag am Telefon: als Text wird er uebernommen', (await haus.legeEinfach(amTelefon)).ok === true && reservierungen(db).length === 1);
+}
+{
+  // Scheitert das Neuschreiben an einer Zeile, stehen alle noch da - sonst
+  // waere alles nach ihr verloren.
+  const { haus, db, fertig } = baueHaus();
+  await fertig();
+  for (const id of ['a', 'b', 'c']) await haus.lege({ id, date: '2027-02-09', time: '12:00', guests: 2, name: `Gast ${id}`, status: 'offen', tableIds: [] });
+  aendereZeile(db, 'reservierungen', 'b', ({ date, ...ohneTag }) => ohneTag);
+  let geworfen = false;
+  try { await haus.aktion({ art: 'entfernen', id: 'a' }); } catch { geworfen = true; }
+  check('Neuschreiben: alles oder nichts', geworfen && reservierungen(db).length === 3, String(reservierungen(db).length));
+}
+uhrAuf(`${HEUTE}T09:00:00Z`);
 
 // ---- 3k. Das Gastprofil ist nie Teil der Reservierung -------------------------------------
 //
@@ -1108,10 +1412,9 @@ const MITTWOCH = '2027-01-13';
   const KOPIE = { besuche: 9, unvertraeglichkeit: 'Erdnuss' };
   for (const offen of ['nein', 'ja']) {
     const betrieb = offen === 'ja' ? 'offener Betrieb' : 'mit Schluessel';
-    const { haus, db, env, sockets, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL, OFFEN: offen });
+    const { haus, db, env, geraet, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL, OFFEN: offen });
     const wirtGeraet = geraet('haus');
     const schirmGeraet = geraet('schirm');
-    sockets.push(wirtGeraet, schirmGeraet);
     const imHaus = { id: 'haus-1', name: 'Hilde Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: null, status: 'offen',
       tableIds: [], dishes: {}, arrived: null, left: null, source: 'haus', quelle: 'haus', eingegangen: '2027-01-11T09:00:00.000Z' };
     // 1. Die Seite im Haus schickt einen Eintrag samt Profil-Kopie zurueck.
@@ -1120,6 +1423,13 @@ const MITTWOCH = '2027-01-13';
     check(`Profil-Kopie (${betrieb}): gespeichert wird sie nicht`,
       !('gast' in reservierungen(db)[0]) && !db.prepare('SELECT daten FROM reservierungen').all().some(zeile => zeile.daten.includes('Erdnuss')));
     check(`Profil-Kopie (${betrieb}): die Antwort traegt sie nicht`, !gelegt.text.includes('Erdnuss'));
+    // Dasselbe, wenn der Dienst schon einen Kalender-Veranstalter gemerkt hat,
+    // den die Seite nicht kennt: den behaelt er, die Kopie trotzdem nicht.
+    aendereZeile(db, 'reservierungen', 'haus-1', party => ({ ...party, organisator: 'kalender@example.org' }));
+    await vonAussen(env, '/api/reservierung/intern', { methode: 'POST', koerper: { reservierung: { ...imHaus, notiz: 'am Fenster', gast: KOPIE } }, schluessel: SCHLUESSEL });
+    check(`Profil-Kopie (${betrieb}): auch neben dem gemerkten Veranstalter wird sie nicht gespeichert`,
+      reservierungen(db)[0].organisator === 'kalender@example.org' && reservierungen(db)[0].notiz === 'am Fenster' && !('gast' in reservierungen(db)[0]),
+      JSON.stringify(reservierungen(db)[0]).slice(0, 200));
     // 2. Eine Zeile, die sie schon traegt - von frueher oder aus einer Datei.
     db.prepare('INSERT INTO reservierungen (id, tag, daten) VALUES (?, ?, ?)').run('alt-1', DIENSTAG,
       JSON.stringify({ ...imHaus, id: 'alt-1', name: 'Ida Beispiel', time: '12:30', token: 'zeichen-von-ida', kontakt: { email: 'ida@example.org', telefon: null }, gast: KOPIE }));
@@ -1155,6 +1465,17 @@ const MITTWOCH = '2027-01-13';
     await fertig();
     check(`Profil-Kopie (${betrieb}): nach dem Aufraeumen traegt keine Zeile sie mehr`,
       reservierungen(db).length === 3 && !db.prepare('SELECT daten FROM reservierungen').all().some(zeile => zeile.daten.includes('Erdnuss')));
+    // 6. "Tag leeren": der Papierkorb haelt die Reservierungen eine
+    // Viertelstunde fest - ohne Kopie, und beim Zurueckholen auch.
+    db.prepare('INSERT INTO reservierungen (id, tag, daten) VALUES (?, ?, ?)').run('alt-3', DIENSTAG,
+      JSON.stringify({ ...imHaus, id: 'alt-3', name: 'Inge Beispiel', time: '13:30', gast: KOPIE }));
+    const geleert = await haus.leereTag(DIENSTAG);
+    const imKorb = db.prepare("SELECT wert FROM einstellungen WHERE schluessel = 'papierkorb'").get().wert;
+    check(`Profil-Kopie (${betrieb}): der Papierkorb traegt sie nicht`,
+      geleert.geleert === 4 && imKorb.includes('Inge Beispiel') && !imKorb.includes('Erdnuss') && !imKorb.includes('"gast"'), imKorb.slice(0, 160));
+    const zurueck = await haus.stelleTagWiederHer();
+    check(`Profil-Kopie (${betrieb}): zurueckgeholt sind alle vier Reservierungen, keine mit Kopie`,
+      zurueck.ok === true && reservierungen(db).length === 4 && !reservierungen(db).some(party => 'gast' in party));
   }
   // Ein ECHTES Profil neben einer Kopie: das Haus sieht das echte, nie die Kopie.
   const { haus, db, env, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL });
@@ -1168,10 +1489,282 @@ const MITTWOCH = '2027-01-13';
     JSON.stringify(stand?.parties[0].gast) === '{"besuche":1,"unvertraeglichkeit":"Sellerie"}', JSON.stringify(stand?.parties[0].gast));
 }
 
+// ---- 3l. Was waehrend einer Mail, SMS oder Meldung geschieht, bleibt geschehen -----------
+//
+// Eine Mail, eine SMS, ein Anklopfen beim Geraet: solange der Dienst auf die
+// Antwort wartet, laufen andere Aufrufe weiter. Bis 22.12.2026 schrieb er
+// danach die Fassung von vorher zurueck - und nahm damit zurueck, was
+// inzwischen geschehen war: eine Absage, eine Abmeldung, einen Eintrag.
+//
+// Hier antwortet das Netz (erfunden), und waehrend der ersten Antwort - oder
+// der ersten von einer bestimmten Adresse (`bei`) - geschieht etwas.
+const paar = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const { d, x, y } = await crypto.subtle.exportKey('jwk', paar.privateKey);
+const MIT_VERSAND = {
+  MAILVERSAND_EINRICHTEN: 'ja', BREVO_KEY: 'erfunden', BREVO_ABSENDER: 'haus@example.org', BREVO_SMS_ABSENDER: 'Beispiel',
+  VAPID_PRIVAT: JSON.stringify({ d, x, y }), VAPID_OEFFENTLICH: 'erfunden', VAPID_KONTAKT: 'mailto:haus@example.org'
+};
+async function waehrendDesVersands({ geschieht, versand, erloschen = '', bei = '', seite = () => '{}' }) {
+  const ohneNetz = globalThis.fetch;
+  const ziele = [];
+  const briefe = [];
+  let geschehen = false;
+  globalThis.fetch = async (adresse, sendung) => {
+    ziele.push(String(adresse));
+    briefe.push(String(sendung?.body || ''));
+    if (!geschehen && String(adresse).includes(bei)) { geschehen = true; await geschieht(); }
+    return new Response(seite(String(adresse)), { status: erloschen && String(adresse).includes(erloschen) ? 410 : 201 });
+  };
+  try { return { ergebnis: await versand(), ziele, briefe }; } finally { globalThis.fetch = ohneNetz; }
+}
+const lieseEinstellung = (db, schluessel) => JSON.parse(db.prepare('SELECT wert FROM einstellungen WHERE schluessel = ?').get(schluessel)?.wert ?? 'null');
+const setzeEinstellung = (db, schluessel, wert) => db.prepare('INSERT INTO einstellungen (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert').run(schluessel, JSON.stringify(wert));
+/** Ein ausverkaufter Abend, den der Ticketdienst kennt. */
+const ABEND = 'test-abend-1';
+const legeAbendAn = db => {
+  setzeEinstellung(db, 'eigeneKennungen', [ABEND]);
+  setzeEinstellung(db, 'termine', { [ABEND]: { geholtAm: '2027-01-11T08:00:00.000Z',
+    termin: { id: ABEND, date: '2027-01-20', zeit: '20:00', title: 'Testabend', ticketUrl: 'https://karten.example.org/test-abend-1', haus: 'wirtschaft', buchbar: false } } });
+};
+const warteAuf = (haus, vorname) => haus.eventWartelisteEintragen(
+  { name: `${vorname} Beispiel`, email: `${vorname.toLowerCase()}@example.org`, personen: 2, wege: [ABEND] }, 'wirt', '');
+{
+  // Die Warteliste eines Abends: "alle verstaendigen".
+  const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+  legeAbendAn(db);
+  for (const wer of ['Moni', 'Max', 'Mia']) await warteAuf(haus, wer);
+  await fertig();
+  const eintrag = wer => lieseEinstellung(db, 'eventWarteliste').find(e => e.email === `${wer}@example.org`);
+  check('Warteliste Abend: Vorbereitung - drei warten', lieseEinstellung(db, 'eventWarteliste').length === 3);
+  const [moni, max, mia] = ['moni', 'max', 'mia'].map(eintrag);
+  const { ergebnis, ziele, briefe } = await waehrendDesVersands({
+    geschieht: async () => {
+      // Moni, die gerade ihre Mail bekommt, und Mia, die noch drankaeme, tragen
+      // sich aus. Mona traegt sich ein.
+      await haus.eventWartelisteAntwort(moni.token, 'austragen');
+      await haus.eventWartelisteAntwort(mia.token, 'austragen');
+      await warteAuf(haus, 'Mona');
+    },
+    versand: () => haus.eventWartelisteAktion({ art: 'mail_alle', weg: ABEND }, 'https://dienst.example.org')
+  });
+  await fertig();
+  const liste = lieseEinstellung(db, 'eventWarteliste');
+  check('Warteliste Abend: wer sich waehrend des Versands austraegt, bleibt weg - wer sich eintraegt, bleibt drauf',
+    liste.map(e => e.email).join() === 'max@example.org,mona@example.org', liste.map(e => e.email).join());
+  check('Warteliste Abend: der Versand ist vermerkt, wo er stattfand',
+    liste[0]?.status === 'informiert' && liste[0].mails.length === 1 && liste[0].mails[0].ok === true && liste[1]?.status === 'wartet' && liste[1].mails.length === 0, JSON.stringify(liste.map(e => [e.status, e.mails])));
+  check('Warteliste Abend: wer nicht mehr wartet, bekommt keine Mail mehr', ziele.length === 2 && ergebnis.versucht === 2 && ergebnis.gesendet === 2, `${ziele.length} ${JSON.stringify(ergebnis)}`);
+  check('Warteliste Abend: jede Mail traegt den eigenen Link zum Austragen',
+    [moni, max].every((wer, n) => briefe[n]?.includes(`https://dienst.example.org/warteliste/antwort?t=${wer.token}&a=austragen`)));
+}
+{
+  // Die Warteliste zu Mittag: eine Mail an Nils.
+  const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+  const eintragen = vorname => haus.wartelisteEintragen({ name: `${vorname} Beispiel`, email: `${vorname.toLowerCase()}@example.org`, datum: MITTWOCH, personen: 2 });
+  setzeEinstellung(db, 'warteliste', []);
+  await waehrendDesVersands({ geschieht: async () => {}, versand: async () => { await eintragen('Nils'); await eintragen('Nora'); await fertig(); } });
+  check('Warteliste Mittag: Vorbereitung - zwei warten', lieseEinstellung(db, 'warteliste').length === 2);
+  await waehrendDesVersands({
+    geschieht: async () => {
+      await haus.mittagWartelisteAktion({ art: 'entfernen', datum: MITTWOCH, email: 'nora@example.org' });
+      const vorhanden = lieseEinstellung(db, 'warteliste');
+      setzeEinstellung(db, 'warteliste', [...vorhanden, { ...vorhanden[0], name: 'Nele Beispiel', email: 'nele@example.org' }]);
+    },
+    versand: () => haus.mittagWartelisteAktion({ art: 'mail', datum: MITTWOCH, email: 'nils@example.org' })
+  });
+  await fertig();
+  const liste = lieseEinstellung(db, 'warteliste');
+  check('Warteliste Mittag: was waehrend der Mail geschieht, bleibt - und die Mail ist vermerkt',
+    liste.map(e => e.email).sort().join() === 'nele@example.org,nils@example.org' && JSON.stringify(liste.find(e => e.email === 'nils@example.org')) !== JSON.stringify(liste.find(e => e.email === 'nele@example.org')),
+    JSON.stringify(liste).slice(0, 300));
+}
+{
+  // Die Geraete des Hauses: eines ist erloschen, eines meldet sich waehrenddessen ab, eines kommt dazu.
+  const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+  for (const name of ['erloschen', 'geht', 'bleibt']) await haus.pushHausAnmelden({ endpunkt: `https://geraete.example.org/${name}`, geraet: name });
+  await waehrendDesVersands({
+    erloschen: 'erloschen',
+    bei: 'geraete.example.org',
+    geschieht: async () => {
+      await haus.pushHausAbmelden({ endpunkt: 'https://geraete.example.org/geht' });
+      await haus.pushHausAnmelden({ endpunkt: 'https://geraete.example.org/kommt', geraet: 'kommt' });
+    },
+    versand: async () => { await haus.anfrageAnnehmen({ art: 'feste', name: 'Olga Beispiel', email: 'olga@example.org', betreff: 'Fest', zeilen: ['Zwanzig Gaeste'], einwilligung: true }); await fertig(); }
+  });
+  check('Geraete des Hauses: das erloschene faellt heraus, das abgemeldete bleibt weg, das neue bleibt',
+    lieseEinstellung(db, 'pushHaus').map(a => a.geraet).sort().join() === 'bleibt,kommt', JSON.stringify(lieseEinstellung(db, 'pushHaus').map(a => a.geraet)));
+}
+{
+  // Und dass es ueberhaupt klopft: Reservierung, Bestellung und Anfrage
+  // melden sich beim Geraet des Hauses.
+  const { haus, db, fertig } = baueHaus({ ...MIT_VERSAND, BREVO_ABSENDER: '' });
+  await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
+  await haus.pushHausAnmelden({ endpunkt: 'https://geraete.example.org/tresen', geraet: 'tresen' });
+  for (const [was, neuigkeit, name] of [
+    ['eine Reservierung', () => haus.buche({ name: 'Paul Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'paul@example.org' } }, HEUTE, ''), 'Paul'],
+    ['eine Bestellung', () => haus.bestelleTakeaway({ name: 'Petra Beispiel', telefon: '0660 4444450', datum: DIENSTAG, abholung: '12:30', posten: [{ id: 'g1', menge: 1 }] }, HEUTE, '20:00'), 'Petra'],
+    ['eine Anfrage', () => haus.anfrageAnnehmen({ art: 'feste', name: 'Quirin Beispiel', email: 'quirin@example.org', betreff: 'Fest', zeilen: ['Zwanzig Gaeste'], einwilligung: true }), 'Quirin']
+  ]) {
+    const { ergebnis, ziele } = await waehrendDesVersands({ geschieht: async () => {}, versand: async () => { const antwort = await neuigkeit(); await fertig(); return antwort; } });
+    check(`Geraete des Hauses: ${was} klopft einmal an, mit dem Namen in der letzten Meldung`,
+      ergebnis.ok === true && ziele.filter(ziel => ziel.endsWith('/tresen')).length === 1 && JSON.stringify(lieseEinstellung(db, 'pushHausLetzte')).includes(name), `${JSON.stringify(ergebnis).slice(0, 120)} ${ziele.join()}`);
+  }
+}
+for (const [was, geschieht, erwartet] of [
+  ['abgeholt', (haus, id) => haus.takeawayAktion({ art: 'abgeholt', id }), 'abgeholt/ohne'],
+  ['entfernt', (haus, id) => haus.takeawayAktion({ art: 'entfernen', id }), 'keine'],
+  ['mit einem neuen Geraet angemeldet', (haus, id, token) => haus.pushAnmelden(token, { endpunkt: 'https://geraete.example.org/neu' }), 'fertig/neu']
+]) {
+  // Das Geraet des Gastes: seine Anmeldung ist erloschen, waehrend des Anklopfens geschieht etwas.
+  const { haus, db, fertig } = baueHaus({ ...MIT_VERSAND, BREVO_ABSENDER: '' });
+  await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
+  await haus.bestelleTakeaway({ name: 'Pia Beispiel', telefon: '0660 4444446', datum: DIENSTAG, abholung: '12:30', posten: [{ id: 'g1', menge: 1 }] }, HEUTE, '20:00');
+  await fertig();
+  const { id, token } = bestellungen(db)[0];
+  await haus.pushAnmelden(token, { endpunkt: 'https://geraete.example.org/erloschen' });
+  await waehrendDesVersands({ erloschen: 'erloschen', geschieht: () => geschieht(haus, id, token), versand: () => haus.takeawayAktion({ art: 'fertig', id, zeit: '12:20', rolle: 'kueche' }) });
+  await fertig();
+  const danach = bestellungen(db)[0];
+  const ist = danach ? `${danach.status}/${danach.push?.endpunkt.split('/').pop() || 'ohne'}` : 'keine';
+  check(`Geraet des Gastes: waehrend des Anklopfens ${was} - dabei bleibt es`, ist === erwartet, ist);
+}
+{
+  // Das Programm: waehrend beim Ticketdienst nachgelesen wird, gibt das Haus
+  // einen Abend her und nimmt einen anderen auf.
+  const eventseite = adresse => {
+    const kennung = adresse.match(/\/events\/(test-abend-\d)$/)?.[1];
+    return kennung ? `window.event = ${JSON.stringify({ id: 1, name: `Gelesen ${kennung}`, startAt: '2027-01-20T20:00:00+01:00', canTicketsBePurchased: true })};` : '{}';
+  };
+  const titel = db => Object.entries(lieseEinstellung(db, 'termine')).filter(([, e]) => e.termin).map(([k, e]) => `${k}:${e.termin.title}`).sort().join();
+  const zweiAbende = db => {
+    legeAbendAn(db);
+    const stand = lieseEinstellung(db, 'termine');
+    setzeEinstellung(db, 'eigeneKennungen', [ABEND, 'test-abend-2']);
+    setzeEinstellung(db, 'termine', { ...stand, 'test-abend-2': { ...stand[ABEND], termin: { ...stand[ABEND].termin, id: 'test-abend-2' } } });
+  };
+  {
+    // Im Hintergrund, weil jemand die Eventseite oeffnet: gelesen werden sechs
+    // andere Abende.
+    const { haus, db, fertig } = baueHaus();
+    zweiAbende(db);
+    const { ziele } = await waehrendDesVersands({
+      seite: eventseite,
+      geschieht: async () => {
+        check('Programm: hergeben und aufnehmen gelingt', (await haus.kennungEntfernen('test-abend-2')).ok && (await haus.kennungAufnehmen({ link: 'https://www.ticketist.io/events/test-abend-3' })).ok);
+      },
+      versand: async () => { await haus.termine(); await fertig(); }
+    });
+    check('Programm: was waehrend des Nachlesens hergegeben und aufgenommen wurde, bleibt so',
+      ziele.length > 6 && titel(db) === `${ABEND}:Testabend,test-abend-3:Gelesen test-abend-3`, `${ziele.length} ${titel(db)}`);
+  }
+  {
+    // Zweimal am Tag und auf Knopfdruck: gelesen werden die ausverkauften
+    // Abende und der, auf den jemand wartet.
+    const { haus, db, fertig } = baueHaus();
+    zweiAbende(db);
+    await warteAuf(haus, 'Theo');
+    await fertig();
+    const auffrischen = geschieht => waehrendDesVersands({ seite: eventseite, bei: `/events/${ABEND}`, geschieht, versand: async () => { await haus.wartelisteAuffrischen(); await fertig(); } });
+    await auffrischen(async () => {});
+    check('Programm: ein nachgelesener Abend steht mit dem neuen Stand da', titel(db) === `${ABEND}:Gelesen ${ABEND},test-abend-2:Gelesen test-abend-2`, titel(db));
+    await auffrischen(() => haus.kennungEntfernen(ABEND));
+    check('Programm: ein Abend, der waehrend des Nachlesens hergegeben wird, kommt nicht zurueck', titel(db) === 'test-abend-2:Gelesen test-abend-2', titel(db));
+    await auffrischen(async () => {});
+    check('Programm: auch beim naechsten Durchgang nicht, obwohl noch jemand auf ihn wartet',
+      titel(db) === 'test-abend-2:Gelesen test-abend-2' && lieseEinstellung(db, 'eventWarteliste').length === 1, titel(db));
+  }
+}
+for (const [was, geschieht, erwartet] of [
+  ['sagt der Gast ab', (haus, party) => haus.gastAbsage(party.token), 'storniert'],
+  ['nimmt das Haus die Reservierung heraus', (haus, party) => haus.aktion({ art: 'entfernen', id: party.id }), 'keine']
+]) {
+  // Die Erinnerung per SMS, am Tag des Besuchs.
+  const { haus, db, fertig } = baueHaus({ ...MIT_VERSAND, BREVO_ABSENDER: '' });
+  await haus.setzeSms(true);
+  await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
+    await haus.buche({ name: 'Rolf Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { telefon: '0660 4444447' } }, HEUTE, '');
+    await fertig();
+  } });
+  const party = reservierungen(db)[0];
+  const { ergebnis, ziele } = await waehrendDesVersands({ geschieht: () => geschieht(haus, party), versand: () => haus.erinnere(DIENSTAG, '11:05') });
+  await fertig();
+  const danach = reservierungen(db)[0];
+  check(`Erinnerung: waehrend der SMS ${was} - dabei bleibt es`,
+    ergebnis.faellig === 1 && ziele.length === 1 && (danach?.status || 'keine') === erwartet && (!danach || Boolean(danach.erinnertUm)), `${ziele.length} ${JSON.stringify(danach || null).slice(0, 200)}`);
+}
+
+// ---- 3m. Die Kueche und der Bildschirm am Eingang bekommen nur, was sie zeigen -----------
+{
+  const SCHLUESSEL = 'nur-fuer-diese-pruefung';
+  const { haus, env, ctx, geraet, fertig } = baueHaus({ HAUS_TOKEN: SCHLUESSEL });
+  const [wirt, schirm, kueche] = ['haus', 'schirm', 'kueche'].map(geraet);
+  await haus.setzeTakeawayKarte('Testgericht mit Reis 12,50');
+  await haus.buche({ name: 'Sara Beispiel', date: HEUTE, time: '12:00', guests: 2, wunsch: 'Kinderstuhl bitte', kontakt: { email: 'sara@example.org', telefon: '0660 4444448' } }, HEUTE, '');
+  await haus.bestelleTakeaway({ name: 'Tim Beispiel', telefon: '0660 4444449', email: 'tim@example.org', datum: DIENSTAG, abholung: '12:30', posten: [{ id: 'g1', menge: 1 }] }, HEUTE, '20:00');
+  await haus.anfrageAnnehmen({ art: 'feste', name: 'Ulla Beispiel', email: 'ulla@example.org', betreff: 'Fest', zeilen: ['Zwanzig Gaeste'], einwilligung: true });
+  await fertig();
+  const bestellung = (await haus.stand()).takeaway[0];
+  // Was in den beiden schmalen Staenden nie stehen darf.
+  const GEHEIM = ['sara@example.org', '4444448', 'tim@example.org', '4444449', 'Kinderstuhl', 'ulla@example.org', 'Ulla'];
+  const letzter = einGeraet => JSON.parse(einGeraet.gesendet.at(-1)).stand;
+  check('Rollen: Vorbereitung - die Wirt-Ansicht bekommt alles davon',
+    wirt.gesendet.length === kueche.gesendet.length && schirm.gesendet.length === kueche.gesendet.length && kueche.gesendet.length >= 3
+    && GEHEIM.every(spur => wirt.gesendet.at(-1).includes(spur)), GEHEIM.filter(spur => !wirt.gesendet.at(-1).includes(spur)).join());
+  check('Kueche: jede Aenderung bringt ihr ihren Stand - die Bestellung mit Gericht und Namen',
+    letzter(kueche).rolle === 'kueche' && letzter(kueche).takeaway.length === 1 && letzter(kueche).takeaway[0].name === 'Tim Beispiel'
+    && letzter(kueche).takeaway[0].posten[0].name === 'Testgericht mit Reis', kueche.gesendet.at(-1).slice(0, 200));
+  check('Kueche: keine Reservierung, keine Anfrage, keine Nummer, keine Adresse - in keiner einzigen Meldung',
+    !kueche.gesendet.some(text => [...GEHEIM, 'Sara'].some(spur => text.includes(spur))) && !('parties' in letzter(kueche)) && !('anfragen' in letzter(kueche)));
+  check('Kueche: auch der Schluessel zur Seite des Gastes bleibt draussen', !kueche.gesendet.some(text => text.includes('"token"')));
+  check('Bildschirm: der Name schon, der Wunsch des Gastes und seine Erreichbarkeit nicht',
+    letzter(schirm).parties[0].name === 'Sara Beispiel' && !('notiz' in letzter(schirm).parties[0]) && !schirm.gesendet.some(text => GEHEIM.some(spur => text.includes(spur))));
+  // Auf Nachfrage dasselbe: am offenen Draht und ueber die Adresse.
+  for (const [einGeraet, wer] of [[kueche, 'Kueche'], [schirm, 'Bildschirm']]) {
+    const bisher = einGeraet.gesendet.length;
+    haus.webSocketMessage(einGeraet);
+    check(`${wer}: auf Nachfrage kommt derselbe schmale Stand`,
+      einGeraet.gesendet.length === bisher + 1 && !GEHEIM.some(spur => einGeraet.gesendet.at(-1).includes(spur)), einGeraet.gesendet.at(-1).slice(0, 120));
+  }
+  const ruf = async rolle => (await vonAussen(env, `/api/stand${rolle}`, { schluessel: SCHLUESSEL }));
+  const schmal = await ruf('?rolle=kueche');
+  check('Kueche: ueber die Adresse bekommt sie auch nur ihren Stand',
+    schmal.status === 200 && schmal.daten.stand.rolle === 'kueche' && ![...GEHEIM, 'Sara', '"token"'].some(spur => schmal.text.includes(spur)), schmal.text.slice(0, 160));
+  for (const rolle of ['', '?rolle=', '?rolle=irgendwas', '?rolle=haus']) {
+    check(`Stand${rolle || ' ohne Rolle'}: der ganze, wie ihn die Wirt-Ansicht braucht`, standAus(await ruf(rolle))?.parties.length === 1);
+  }
+  check('Kueche: ohne Schluessel bekommt auch sie nichts', (await vonAussen(env, '/api/stand?rolle=kueche')).status === 401);
+  check('Kueche: was sie nicht sieht, ist trotzdem da', bestellung.telefon.includes('4444449') && ctx.getWebSockets().length === 3);
+}
+
+// ---- 3n. Von der Warteliste austragen: erst fragen, dann loeschen ------------------------
+{
+  const { haus, db, env, fertig } = baueHaus();
+  legeAbendAn(db);
+  for (const wer of ['Vera', 'Willi']) await warteAuf(haus, wer);
+  await fertig();
+  const stehen = () => lieseEinstellung(db, 'eventWarteliste').map(e => `${e.email.split('@')[0]}:${e.status}`).join();
+  const [vera, willi] = lieseEinstellung(db, 'eventWarteliste');
+  // Der Link aus der Mail - und dasselbe Formular, das die Seite dann zeigt.
+  const oeffne = (token, art) => vonAussen(env, `/warteliste/antwort?t=${token}&a=${art}`);
+  const druecke = async (token, art) => {
+    const antwort = await dienst.fetch(new Request(`https://dienst.example.org/warteliste/antwort?a=${art}`, { method: 'POST', body: new URLSearchParams({ t: token }) }), env);
+    return { status: antwort.status, text: await antwort.text() };
+  };
+  const frage = await oeffne(vera.token, 'austragen');
+  check('Austragen: der Aufruf allein loescht nichts - er zeigt einen Knopf',
+    frage.status === 200 && frage.text.includes('<form method="post" action="/warteliste/antwort?a=austragen">') && frage.text.includes(`value="${vera.token}"`) && stehen() === 'vera:wartet,willi:wartet', stehen());
+  const weg = await druecke(vera.token, 'austragen');
+  check('Austragen: erst der Knopf loescht den Eintrag', weg.status === 200 && weg.text.includes('Ausgetragen') && stehen() === 'willi:wartet', stehen());
+  check('Austragen: ein zweites Mal gibt es nichts mehr auszutragen', (await druecke(vera.token, 'austragen')).status === 404 && (await druecke('', 'austragen')).status === 404 && stehen() === 'willi:wartet');
+  check('Die beiden anderen Antworten bleiben ein Klick: sie loeschen nichts',
+    (await oeffne(willi.token, 'gebucht')).status === 200 && stehen() === 'willi:gebucht' && (await oeffne(willi.token, 'kein_bedarf')).status === 200 && stehen() === 'willi:kein_bedarf', stehen());
+}
+
+mock.timers.reset();
 check('Kein einziger Aufruf ins Netz', netzAufrufe === 0, String(netzAufrufe));
 
 if (fehler) {
   console.error(`Generalprobe-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen und Aufräum-Wecker geprüft.');
+console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Austragen erst nach Rückfrage und die ganze Probe ohne Netz geprüft.');

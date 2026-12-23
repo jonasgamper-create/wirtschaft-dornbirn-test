@@ -240,7 +240,10 @@ check('Ohne Datum: nach 60 Tagen weg',
 
 const aufnahme = eventWartelisteAufnahmeMail({ name: 'Anna', wege: [{ titel: 'Gernot Kulis', datum: '2026-10-07', zeit: '20:00' }], austragLinks: ['https://d/warteliste/antwort?t=t1&a=austragen'] });
 check('Aufnahmemail nennt Abend und Austragen', aufnahme.text.includes('Gernot Kulis') && aufnahme.text.includes('a=austragen') && aufnahme.html.includes('austragen'));
-const frei = eventWartelisteFreiMail({ name: 'Anna', titel: 'Gernot Kulis', datum: '2026-10-07', zeit: '20:00', personen: 2, ticketUrl: 'https://www.ticketist.io/events/kulis-02-2026', gebuchtLink: 'https://d/g', keinBedarfLink: 'https://d/k' });
+const frei = eventWartelisteFreiMail({ name: 'Anna', titel: 'Gernot Kulis', datum: '2026-10-07', zeit: '20:00', personen: 2, ticketUrl: 'https://www.ticketist.io/events/kulis-02-2026', gebuchtLink: 'https://d/g', keinBedarfLink: 'https://d/k', austragLink: 'https://d/warteliste/antwort?t=t1&a=austragen' });
+// Die Eventseite sagt zu: "austragen geht mit einem Klick in jeder Mail".
+check('Jede Mail der Warteliste traegt den Link zum Austragen - auch die mit den Karten',
+  frei.text.includes('https://d/warteliste/antwort?t=t1&a=austragen') && frei.html.includes('href="https://d/warteliste/antwort?t=t1&amp;a=austragen"'));
 check('Freimail traegt Ticketlink und beide Antworten',
   frei.html.includes('https://www.ticketist.io/events/kulis-02-2026') && frei.html.includes('https://d/g') && frei.html.includes('https://d/k') && frei.text.includes('https://d/k'));
 check('Freimail reserviert nichts', /nicht reserviert/.test(frei.text));
