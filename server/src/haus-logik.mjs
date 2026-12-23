@@ -8,6 +8,16 @@ import { assignTables, durationFor, occupiesAt } from '../../site/table-assignme
 /** Wie lange eine Reservierung aufbewahrt wird, bevor sie geloescht wird. */
 export const AUFBEWAHRUNG_TAGE = 30;
 
+/** So weit voraus laesst sich online buchen. */
+export const ONLINE_TAGE_VORAUS = 90;
+
+/** Der Tag, der so viele Tage nach `heute` liegt - oder davor, bei einer negativen Zahl. */
+export function tagVersetzt(heute, tage) {
+  const tag = new Date(`${heute}T00:00:00Z`);
+  tag.setUTCDate(tag.getUTCDate() + tage);
+  return tag.toISOString().slice(0, 10);
+}
+
 /** Hoechstzahl Online-Reservierungen je Absender und Stunde. */
 export const ONLINE_LIMIT_PRO_STUNDE = 6;
 
@@ -18,7 +28,7 @@ const UHRZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
  * Eine Online-Anfrage in eine saubere Reservierung verwandeln - oder ablehnen.
  * Absichtlich streng: alles, was von aussen kommt, ist unbekannt.
  */
-export function pruefeAnfrage(roh, { heute, tageImVoraus = 90 } = {}) {
+export function pruefeAnfrage(roh, { heute, tageImVoraus = ONLINE_TAGE_VORAUS } = {}) {
   const name = String(roh?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
   const date = String(roh?.date ?? '');
   const time = String(roh?.time ?? '');
@@ -49,9 +59,7 @@ export function pruefeAnfrage(roh, { heute, tageImVoraus = 90 } = {}) {
   // fuellen.
   if (heute) {
     if (date < heute) return { ok: false, grund: 'vergangen' };
-    const grenze = new Date(`${heute}T00:00:00Z`);
-    grenze.setUTCDate(grenze.getUTCDate() + tageImVoraus);
-    if (date > grenze.toISOString().slice(0, 10)) return { ok: false, grund: 'zu_weit' };
+    if (date > tagVersetzt(heute, tageImVoraus)) return { ok: false, grund: 'zu_weit' };
   }
   return { ok: true, anfrage: { name, date, time, guests } };
 }
@@ -366,16 +374,16 @@ export function wendeAktionAn(parties, aktion) {
       return { ok: true, parties: liste };
     }
     case 'entfernen':
+      if (!finde(aktion.id)) return { ok: false, grund: 'unbekannt' };
       return { ok: true, parties: liste.filter(party => party.id !== aktion.id) };
     default:
       return { ok: false, grund: 'unbekannt' };
   }
 }
 
-/** Alles aelter als die Aufbewahrungsfrist faellt weg. */
-export function raeumeAuf(parties, heute, tage = AUFBEWAHRUNG_TAGE) {
-  const grenze = new Date(`${heute}T00:00:00Z`);
-  grenze.setUTCDate(grenze.getUTCDate() - tage);
-  const alsText = grenze.toISOString().slice(0, 10);
-  return parties.filter(party => party.date >= alsText);
-}
+/**
+ * Der letzte Tag, dessen Reservierungen und Bestellungen heute weg muessen.
+ * Zugesagt ist "spaetestens 30 Tage nach dem Termin". Aufgeraeumt wird einmal
+ * am Tag - also loescht der Lauf am dreissigsten Tag, nicht erst der danach.
+ */
+export const loeschgrenze = (heute, tage = AUFBEWAHRUNG_TAGE) => tagVersetzt(heute, -tage);

@@ -80,7 +80,12 @@ Danach:
 - **Bestätigungsmail** mit dem Link zum Austragen.
 - Sobald Karten da sind: die Mail **„Es gibt wieder Karten“** mit dem
   Ticketlink und zwei Antwortknöpfen — *Ich habe gebucht* / *Brauche keine
-  mehr*. Beides ein Klick, kein Formular; die Antwort landet beim Wirt.
+  mehr*. Jeder öffnet eine Seite, die kurz nachfragt; erst der Knopf dort
+  schickt die Antwort an den Wirt (seit 23.12.2026, Grund in
+  [Abschnitt 13](#13-datenschutz)).
+- Wer schon verständigt wurde oder geantwortet hat und sich **noch einmal
+  einträgt**, wartet wieder (seit 23.12.2026). Bis dahin behielt er den alten
+  Stand, und bei den nächsten Karten schrieb ihm niemand.
 - Wer sich für einen Abend einträgt, für den es **gerade wieder Karten gibt**,
   bekommt keine Warteliste, sondern die Buchung geöffnet: „Gute Nachricht,
   für diesen Abend gibt es gerade wieder Karten.“
@@ -268,6 +273,11 @@ Link eingefügt → der Abend stand sofort im Programm (47 statt 46 Kennungen)
 → die Warteliste nahm Eintragungen dafür an → entfernt → sofort wieder weg
 und die Warteliste lehnte ab.
 
+**Was das Haus entfernt, bleibt weg** (seit 23.12.2026), auch wenn die eigenen
+Eventseiten den Abend noch verlinken. Bis dahin nahm ihn der Dienst beim
+nächsten Nachsehen von dort wieder auf. Soll er doch wieder ins Programm:
+denselben Link noch einmal einfügen.
+
 **Preise kommen von selbst** (seit 11.11.2026): Kategorien, Preise und freie
 Karten gibt der Ticketdienst öffentlich heraus, der Dienst liest sie mit dem
 Abend. Hat ein Abend beim Ticketdienst keine Kategorien, zeigt die Kachel
@@ -360,7 +370,8 @@ Tickets, und hat mit den Abenden nichts zu tun — außer der Form.
 Meldet der Wirt einen Tag als voll (oder ist keine Zeit mehr frei), zeigt die
 Reservierungsseite statt der Zeiten die Warteliste: Name, E-Mail,
 Personenzahl. Mehr wird nicht gefragt. Dieselbe Adresse steht je Tag nur
-einmal auf der Liste, höchstens 30 Einträge je Tag.
+einmal auf der Liste, höchstens 30 Einträge je Tag. Wer schon verständigt
+wurde und sich noch einmal einträgt, wartet wieder (seit 23.12.2026).
 
 ### Was von selbst passiert
 
@@ -370,6 +381,11 @@ Personenzahl her passt. Eine Sechsergruppe zu rufen, weil ein Zweiertisch
 frei wurde, wäre eine Einladung zur Enttäuschung — deshalb die Prüfung.
 Die Mail reserviert nichts; gebucht wird über den normalen Weg mit denselben
 Grenzen. So kann die Warteliste nie an der Kapazitätsprüfung vorbei buchen.
+Geht die Mail nicht hinaus, wartet der Gast weiter, und der Fehlversuch steht
+mit Uhrzeit in seiner Zeile (seit 23.12.2026). Bis dahin galt er als
+verständigt, und niemand erfuhr davon. Liegt es an seiner Adresse (vertippt),
+bekommt gleich der Nächste die Mail; bei jeder anderen Störung ginge es allen
+gleich, und er bleibt der Erste.
 
 ### Was der Wirt seit 21.09.2026 sieht und tun kann
 
@@ -454,13 +470,21 @@ Zwei Vorkehrungen:
 - Erhoben werden Name, E-Mail, Kartenzahl und — freiwillig — die
   Telefonnummer, für genau die angehakten Abende.
 - Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Anbahnung).
-- Jede Bestätigungsmail trägt einen Link zum Austragen; ein Klick löscht den
-  Eintrag samt Kontaktdaten.
-- Nach dem Abend löscht sich jeder Eintrag automatisch.
-- Die Antwort-Geheimnisse der Gäste stehen ausschließlich in deren Mails. Sie
-  sind weder in der Übersicht des Hauses noch im Live-Stand enthalten; nur
-  beim Eintrag am Telefon gibt der Dienst sie einmalig an den Wirt zurück,
-  damit er sie weitergeben kann.
+- Jede Bestätigungsmail und jede Mail „Wieder Karten“ trägt einen Link zum
+  Austragen. Er öffnet eine Seite mit einem Knopf; erst der Knopf löscht den
+  Eintrag samt Kontaktdaten (seit 23.12.2026). Der Grund: Manche
+  Mailprogramme und Virenprüfer öffnen jeden Link einer Mail von selbst. Bis
+  dahin hätte schon das den Gast von der Liste genommen.
+- Nach dem Abend löscht sich jeder Eintrag automatisch. Wird ein Abend
+  **verschoben**, zählt das Datum, das beim Eintragen galt: Wer wartet, fällt
+  am Tag nach dem ursprünglichen Termin heraus. Die Wartenden also vorher
+  verständigen. War der Ticketdienst beim Eintragen nicht erreichbar, fehlt
+  dem Eintrag das Datum; es gilt dann das des Abends, sobald der Dienst ihn
+  kennt (seit 23.12.2026), sonst bleibt der Eintrag 60 Tage.
+- Die Antwort-Geheimnisse der Gäste stehen in deren Mails und im Speicher des
+  Dienstes, also auch in jeder Sicherung. Sie sind weder in der Übersicht des
+  Hauses noch im Live-Stand enthalten; nur beim Eintrag am Telefon gibt der
+  Dienst sie einmalig an den Wirt zurück, damit er sie weitergeben kann.
 - Der Text steht auf der Seite unter
   [Datenschutz → Warteliste für ausverkaufte Abende](../site/datenschutz-sicherheit.html).
 
@@ -524,9 +548,10 @@ Die Gruppen beim Wirt sind exakt dieselben acht Wege.
 - „hat gebucht“ mit Notiz → grün, Rückmeldung „vom Haus“ mit Zeit.
 - Eintrag am Telefon → Quelle „vom Haus“, keine Bestätigungsmail, die drei
   Antwortlinks kommen zurück.
-- Antwortlink „gebucht“ → Dankesseite, beim Wirt „Rückmeldung per Mail-Link“.
-  „austragen“ → Eintrag samt Adresse weg, derselbe Link danach 404. Falsches
-  Geheimnis → 404.
+- Antwortlink „gebucht“ → fragt erst nach (seit 23.12.2026), nach dem Knopf
+  Dankesseite, beim Wirt „Rückmeldung per Mail-Link“. „austragen“ → fragt erst
+  nach, nach dem Knopf ist der Eintrag samt Adresse weg, derselbe Knopf danach
+  404. Falsches Geheimnis → 404.
 - „Jetzt nachsehen“ → 9 Abende in 2,7 Sekunden neu gelesen, verkaufte Karten
   standen danach in jeder Gruppe (774, 676, 809, 224, 214, 20, 429, 221, 825).
 - Live: eine Eintragung auf der Gastseite erscheint ohne Neuladen beim Wirt.
@@ -605,7 +630,8 @@ Die Gruppen beim Wirt sind exakt dieselben acht Wege.
 | `POST /api/event-warteliste/intern` | Haus | Eintrag am Telefon |
 | `POST /api/event-warteliste/aktion` | Haus | verständigen, Stand, Notiz, entfernen |
 | `POST /api/event-warteliste/auffrischen` | Haus | jetzt beim Ticketdienst nachsehen |
-| `GET /warteliste/antwort?t=…&a=…` | Gast mit seinem Geheimnis | gebucht / kein Bedarf / austragen |
+| `GET /warteliste/antwort?t=…&a=…` | jeder mit dem Link | zeigt nur die Rückfrage (`gebucht`, `kein_bedarf`, `austragen`), ändert nichts |
+| `POST /warteliste/antwort?a=…` | Gast mit seinem Geheimnis (Feld `t`) | die Antwort selbst |
 | `POST /api/termine/kennung` | Haus | Abend aufnehmen |
 | `POST /api/termine/kennung/entfernen` | Haus | Abend hergeben |
 | `POST /api/warteliste` | jeder | Gast trägt sich für einen Mittag ein |
@@ -617,6 +643,7 @@ Die Gruppen beim Wirt sind exakt dieselben acht Wege.
 |---|---|
 | `eventWarteliste` | die Einträge; höchstens 200 je Weg, 8 Wege je Eintragung |
 | `eigeneKennungen` | die selbst aufgenommenen Abende, höchstens 80 |
+| `entfernteKennungen` | was das Haus wieder entfernt hat, höchstens 120: Der Dienst nimmt es von den Eventseiten nicht noch einmal auf |
 | `termine` | je Kennung `{ geholtAm, termin, verkauft, verkauftMax, preise }` – `preise` sind die gelesenen Kategorien |
 | `warteliste` | die Mittags-Einträge; höchstens 30 je Tag |
 | `wartelisteTakt` | Merker gegen Doppelläufe um 06:00 und 12:00 |
