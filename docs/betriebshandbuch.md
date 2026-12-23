@@ -109,10 +109,13 @@ output/tischplan/ die gebauten Einzeldateien der Wirt-Ansicht – erzeugt
 | Ziel | Wie | Wann |
 |---|---|---|
 | GitHub Pages | automatisch durch `pages.yml` | bei jedem Merge auf `main` |
-| Cloudflare Pages | `npm run deploy:seite` (baut und lädt `dist/` hoch) | von Hand nach jedem Merge – oder das Projekt im Cloudflare-Dashboard mit dem Repository verbinden, dann automatisch |
+| Cloudflare Pages | `npm run deploy:seite` (baut und lädt `dist/` hoch) | von Hand nach jedem Merge – oder das Projekt im Cloudflare-Dashboard mit dem Repository verbinden, dann automatisch (dabei die Umgebungsvariable `PUBLIC_ENV` auf `production` setzen) |
 
-Beide zeigen denselben Build. Nach dem Umzug auf die Domain bleibt nur
-einer (siehe `umzug-domain-plan.md`).
+Beide zeigen dieselbe Seite. Ein Unterschied ist nicht zu sehen: Nur `npm run
+deploy:seite` baut sie so, dass Google sie unter der Domain zeigen darf
+(`PUBLIC_ENV=production`). Die GitHub-Kopie, die Testseite,
+`wirtschaft-dornbirn.pages.dev` und `neu.` bleiben für Google gesperrt.
+Nach dem Umzug auf die Domain bleibt nur einer (siehe `umzug-domain-plan.md`).
 
 ### Dienst
 

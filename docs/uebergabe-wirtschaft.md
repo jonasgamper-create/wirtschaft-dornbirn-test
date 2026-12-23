@@ -173,6 +173,7 @@ Die neue Seite läuft unter einer echten Adresse eurer Domain – die alte
 Seite unter `wirtschaft-dornbirn.at` bleibt dabei genau so, wie sie ist.
 Das ist keine Probe: Unter `neu.` läuft der echte Dienst, wer dort bucht,
 hat gebucht. Ausprobieren ohne Folgen geht auf der Testseite (Abschnitt 6).
+Bei Google taucht `neu.` nicht auf: diese Adresse ist dort gesperrt.
 
 - [ ] Cloudflare Pages → Projekt → *Custom domains* → `neu.wirtschaft-dornbirn.at` hinzufügen (**zuerst** hier, dann DNS)
 - [ ] Bei Hetzner **einen** neuen Eintrag: `neu` · CNAME · `<projekt>.pages.dev`
@@ -224,6 +225,9 @@ Vorteil: das spätere Umschalten und Zurückschalten ist dann ein Klick.
 - [ ] `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, `npm run ci`, PR, freigeben; Dienst neu ausrollen (fünf `schedule:`)
   - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen am Umzugstag weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
   - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte am Umzugstag die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
+- [ ] Seite veröffentlichen: `npm run deploy:seite`
+  - Der Befehl baut die Seite so, dass Google sie unter `wirtschaft-dornbirn.at` zeigen darf. Unter `wirtschaft-dornbirn.pages.dev` und `neu.` bleibt sie für Google gesperrt, damit sie dort nicht ein zweites Mal auftaucht.
+  - Auch danach jede Änderung nur mit diesem Befehl veröffentlichen. Wer `npm run ci` laufen lässt und `dist/` von Hand hochlädt, lädt den Testbau hoch: die Seite sieht gleich aus, verschwindet aber nach und nach aus Google.
 - [ ] Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen. Cloudflare setzt die beiden Einträge selbst.
 - [ ] `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün
 - [ ] Hannah: Startseite, eine Reservierung, die Wirt-Ansicht
@@ -251,6 +255,8 @@ Umschalten und Rückweg hinausgegangen sind.
 - [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
 - [ ] Erst wenn die letzte im alten Dienst gebuchte Reservierung vorbei ist: seine Abmeldungen in den neuen Dienst übernehmen (Betriebshandbuch, Abschnitt 6, „In einem leeren Dienst“). Sonst bekäme Post, wer sich dort abgemeldet hat.
 - [ ] Jonas' Zugänge entfernt; danach alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht. Die alte Seite erst, wenn keine Faltkarte mit altem QR-Code mehr ausliegt.
+- [ ] Google-Unternehmensprofil der Wirtschaft: die Links zu Webseite, Speisekarte und Reservierung einmal anklicken. Sie werden weitergeleitet; besser ist, dort gleich die neuen Adressen einzutragen.
+- [ ] Den Eintrag `neu` entfernen (Cloudflare Pages → *Custom domains*, dann DNS). Er war nur zum Anschauen da.
 - [ ] Unterschriften im Übergabeprotokoll (`uebergabe.md`)
 
 ---

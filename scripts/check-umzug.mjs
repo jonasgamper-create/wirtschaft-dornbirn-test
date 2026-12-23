@@ -10,6 +10,7 @@
 // landen, die Hauptseiten, die QR-Ziele (auf die gepruefte Seite
 // umgerechnet) und ob der Dienst diese Herkunft annimmt.
 import { readFile } from 'node:fs/promises';
+import { DOMAIN } from './seiten-fuer-google.mjs';
 import { herkuenfte, istTestname, sollAnnehmen } from './umzug-erwartung.mjs';
 
 const SEITE = (process.env.SEITE || 'https://wirtschaft-dornbirn.pages.dev').replace(/\/+$/, '');
@@ -170,37 +171,54 @@ for (const [art, adresse] of [['Echtbetrieb', haus.api], ['Probe', haus.probe]])
 
 // ---- Sichtbarkeit bei Google ------------------------------------------------
 //
-// Die stillste Falle des ganzen Umzugs: Solange die Seite nicht unter der
-// echten Domain liegt, traegt JEDE Seite "noindex" und robots.txt sperrt
-// alles. Das ist richtig - ein zweiter Abzug der Seite soll nicht neben dem
-// Original im Suchergebnis stehen.
+// Die stillste Falle des ganzen Umzugs: ob Google die Seite sehen darf, sieht
+// man ihr nicht an. Niemand merkt es, bis die Gaeste ausbleiben. Dieselbe
+// Seite gibt es unter mehreren Adressen, und bei Google soll genau eine
+// stehen - die Domain. Darum prueft das hier in BEIDE Richtungen:
 //
-// Umgelegt wird das erst im Build, und zwar nur mit PUBLIC_ENV=production
-// (scripts/build-public.mjs). Vergisst das jemand am Umzugstag, geht die
-// Seite live und ist fuer Google unsichtbar. Niemand merkt es, bis die
-// Gaeste ausbleiben.
-//
-// Darum prueft das hier in BEIDE Richtungen: auf einer Testadresse muss die
-// Sperre stehen, auf der echten Domain muss sie weg sein.
+//   - Unter der Domain darf nichts "noindex" sagen. In den Seiten faellt es
+//     weg, wenn die echte Seite veroeffentlicht wird (npm run deploy:seite).
+//     Wer nur `npm run ci` baut und dist/ von Hand hochlaedt, laesst es stehen.
+//   - Unter pages.dev und neu. haelt eine Kopfzeile die Seite heraus
+//     (X-Robots-Tag, site/_headers), auch nach dem Umzug.
+//   - Die Sitemap nennt jede Seite unter der Adresse, die ohne Umweg
+//     antwortet, und die Seite nennt dieselbe als ihre Hauptadresse. Google
+//     kennt von der alten Seite nur /sitemap_index.xml - die fuehrt hierher.
 
 const echteDomain = /^https:\/\/(www\.)?wirtschaft-dornbirn\.at$/.test(SEITE);
+const perKopfzeile = /\.pages\.dev$|^neu\./.test(new URL(SEITE).hostname);
 console.log('\nSichtbarkeit bei Google');
 try {
-  const seite = await (await fetch(SEITE + '/')).text();
-  const robots = await (await fetch(SEITE + '/robots.txt')).text();
-  const gesperrt = /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(seite);
-  const robotsZu = /^\s*Disallow:\s*\/\s*$/m.test(robots);
+  const start = await fetch(SEITE + '/');
+  const inDerSeite = /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(await start.text());
+  const imKopf = /noindex/i.test(start.headers.get('x-robots-tag') || '');
+  const robotsZu = /^\s*Disallow:\s*\/\s*$/m.test(await (await fetch(SEITE + '/robots.txt')).text());
   if (echteDomain) {
-    zeile(!gesperrt, 'Startseite ist fuer Google freigegeben (kein noindex)');
+    zeile(!inDerSeite && !imKopf, 'Startseite ist fuer Google freigegeben (kein noindex, weder in der Seite noch in der Kopfzeile)');
     zeile(!robotsZu, 'robots.txt sperrt nicht die ganze Seite');
-    if (gesperrt || robotsZu) {
-      console.log('     → Der Build lief ohne PUBLIC_ENV=production.');
-      console.log('       Richtig: PUBLIC_ENV=production npm run deploy:seite');
-    }
+    if (inDerSeite || robotsZu) console.log('     → Das ist der Testbau. Die echte Seite veroeffentlicht: npm run deploy:seite');
+    if (imKopf) console.log('     → site/_headers sperrt die Domain selbst. Dort duerfen nur pages.dev und neu. stehen.');
   } else {
-    zeile(gesperrt, 'Testadresse traegt noindex (darf nicht im Suchergebnis stehen)');
-    zeile(robotsZu, 'Testadresse sperrt per robots.txt');
+    zeile(perKopfzeile ? imKopf : inDerSeite, `diese Adresse bleibt aus Google draussen (${[inDerSeite && 'noindex in der Seite', imKopf && 'Kopfzeile X-Robots-Tag'].filter(Boolean).join(' und ') || 'nichts haelt sie heraus'})`);
+    if (perKopfzeile && !imKopf) console.log('     → Hier liegt ein Stand von vor dem 23.12.2026: Seite neu veroeffentlichen, dann traegt sie die Kopfzeile.');
+    // Der Testbau sperrt zusaetzlich alles in robots.txt. Der echte Bau darf
+    // das hier NICHT: eine Seite, die Google nicht abrufen darf, kann ihm
+    // auch nicht sagen, dass sie draussen bleiben soll.
+    zeile(robotsZu === inDerSeite, `robots.txt passt dazu (${robotsZu ? 'Testbau, sperrt alles' : 'echter Bau, Google darf nachsehen'})`);
   }
+
+  const gelistet = [...(await (await fetch(SEITE + '/sitemap.xml')).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
+  const daneben = [];
+  for (const adresse of gelistet) {
+    const antwort = await fetch(SEITE + new URL(adresse).pathname, { redirect: 'manual' });
+    const haupt = ((await antwort.text()).match(/<link rel="canonical" href="([^"]*)">/) || [])[1];
+    if (antwort.status !== 200 || haupt !== adresse || !adresse.startsWith(DOMAIN)) daneben.push(`${adresse} (${antwort.status}, Hauptadresse ${haupt || 'fehlt'})`);
+  }
+  zeile(gelistet.length > 0 && !daneben.length, daneben.length
+    ? `Sitemap: ${daneben.join(', ')}`
+    : `Sitemap nennt ${gelistet.length} Seiten, jede antwortet ohne Umweg und nennt sich selbst als Hauptadresse`);
+  const alt = await landet('/sitemap_index.xml');
+  zeile(alt.ok && alt.ziel === '/sitemap.xml', `alte Sitemap-Adresse /sitemap_index.xml → ${alt.ziel} (${alt.status})`);
 } catch (e) {
   zeile(false, `Sichtbarkeit nicht pruefbar (${e.message})`);
 }

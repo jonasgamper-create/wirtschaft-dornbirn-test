@@ -45,6 +45,8 @@ Dauerhaft lösen lässt sich das auf zwei Arten, beide einmalig:
 1. **Cloudflare mit dem Repository verbinden** (Dashboard → Pages → Projekt →
    Git). Danach baut Cloudflare bei jedem Zusammenführen selbst. Braucht eine
    Anmeldung bei GitHub im Cloudflare-Dashboard, geht nicht von hier aus.
+   Dabei die Umgebungsvariable `PUBLIC_ENV` auf `production` setzen – sonst
+   baut Cloudflare den Testbau, und die Seite ist für Google unsichtbar.
 2. **Einen API-Schlüssel hinterlegen** (`CLOUDFLARE_API_TOKEN` als Secret im
    Repository) und den Veröffentlichungsschritt in die bestehende
    GitHub-Action aufnehmen.

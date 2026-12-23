@@ -661,7 +661,8 @@ zu dieser einen Veröffentlichung und wird nicht weitergegeben – der Dienst
 nimmt sie als Herkunft nicht an.
 
 Die echte Seite veröffentlicht `npm run deploy:seite`. Die beiden Befehle
-unterscheiden sich nur im Ziel.
+unterscheiden sich im Ziel und in einem Punkt, den man nicht sieht: Nur die
+echte Seite wird so gebaut, dass Google sie unter der Domain zeigen darf.
 
 ### Prüfen, ob die Testseite wirklich die Testseite ist
 
@@ -779,13 +780,16 @@ annimmt. Die zweite sagt, was noch an Jonas hängt.
 - Die alte Seite am Umhängetag abschalten. Damit ist der Rückweg weg.
 - Takeaway im Echtbetrieb testen. `ALT_TAKEAWAY` leitet an den echten
   Lieferdienst weiter, daraus entsteht eine echte Bestellung.
-- Am Umzugstag die Indexsperre vergessen. Ohne `PUBLIC_ENV=production` baut
-  `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die alles
-  sperrt. Richtig:
+- Den Testbau unter der Domain veröffentlichen. Ohne `PUBLIC_ENV=production`
+  baut `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die
+  alles sperrt. Seit 23.12.2026 setzt `npm run deploy:seite` den Schalter
+  selbst – am Umzugstag und bei jeder Änderung danach. Richtig:
 
   ```bash
-  PUBLIC_ENV=production npm run deploy:seite
+  npm run deploy:seite
   SEITE=https://wirtschaft-dornbirn.at npm run check:umzug
   ```
 
-  Die Prüfung sagt es, wenn es vergessen wurde.
+  Die Prüfung sagt es, wenn doch der Testbau liegt. Unter
+  `wirtschaft-dornbirn.pages.dev` und `neu.` hält eine Kopfzeile
+  (`site/_headers`) die Seite aus Google heraus.

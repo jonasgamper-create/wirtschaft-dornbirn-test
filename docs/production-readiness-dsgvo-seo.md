@@ -106,7 +106,10 @@ Werbekosten. Google-Ads-Budget wird separat vom Betreuungsentgelt freigegeben.
 
 ## Produktionsschalter
 
-Die Testdomain wird erst dann ersetzt, wenn alle Nachweise vorliegen. Erst dann
-wird der Build mit `PUBLIC_ENV=production` erstellt, wodurch die Robots-Meta-
-Angabe auf `index,follow` wechselt und die Produktions-Sitemap ausgegeben
-wird. Ohne diese Freigabe bleibt `noindex` absichtlich aktiv.
+Die Testdomain wird erst dann ersetzt, wenn alle Nachweise vorliegen. Bei
+Google sichtbar wird die Seite erst mit der Domain: Unter jeder anderen
+Adresse hält eine Kopfzeile sie heraus (`X-Robots-Tag: noindex`,
+`site/_headers`), die Testseite und die GitHub-Kopie tragen `noindex`
+zusätzlich in jeder Seite. `npm run deploy:seite` baut dafür mit
+`PUBLIC_ENV=production` (seit 23.12.2026 im Befehl selbst): Die Robots-Meta-
+Angabe wechselt auf `index,follow`, und robots.txt nennt die Sitemap.

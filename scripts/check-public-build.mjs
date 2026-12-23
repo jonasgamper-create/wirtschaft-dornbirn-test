@@ -1,6 +1,7 @@
 import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { adresseVon, GESPERRT_PER_KOPFZEILE, NICHT_FUER_GOOGLE } from './seiten-fuer-google.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist');
@@ -46,6 +47,56 @@ const gesperrt = /^\s*Disallow:\s*\/\s*$/m.test(robots) || robots.includes('Disa
 if (robots && !gesperrt) throw new Error('robots.txt muss /tischplan/ ausschließen');
 
 console.log(`Public-Build-Prüfung OK (inklusive ${expectedPaths.length} nicht verlinkter Tischplan-Seiten).`);
+
+// ---- Was Google finden soll --------------------------------------------------
+//
+// Bis 23.12.2026 nannte die Sitemap vier von neun Seiten - Programm, Karte,
+// Takeaway, Reservierung und Agentur fehlten -, und nur die Startseite sagte,
+// welche ihrer Adressen die richtige ist. Gefunden im Trockenlauf des
+// Umzugstags. Seitdem gilt: jede Seite fuer Gaeste steht in der Sitemap und
+// nennt genau diese Adresse als ihre Hauptadresse; alle anderen Adressen
+// derselben Seite haelt eine Kopfzeile heraus.
+{
+  const lies = name => readFile(path.join(output, name), 'utf8');
+  const seiten = files.filter(name => name.endsWith('.html') && !NICHT_FUER_GOOGLE.includes(name));
+  const soll = seiten.map(adresseVon).sort();
+  const gelistet = [...(await lies('sitemap.xml')).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]).sort();
+  if (gelistet.join() !== soll.join()) {
+    throw new Error(`sitemap.xml nennt nicht genau die Seiten für Gäste. Fehlt: ${soll.filter(a => !gelistet.includes(a)).join(', ') || 'nichts'}. Zu viel: ${gelistet.filter((a, i) => !soll.includes(a) || gelistet.indexOf(a) !== i).join(', ') || 'nichts'}`);
+  }
+  const versteckt = html => /<meta name="robots" content="[^"]*noindex/.test(html);
+  const gesperrt = [];
+  for (const name of seiten) {
+    const html = await lies(name);
+    const haupt = [...html.matchAll(/<link rel="canonical" href="([^"]*)">/g)].map(m => m[1]);
+    if (haupt.join() !== adresseVon(name)) throw new Error(`${name}: als Hauptadresse (canonical) steht "${haupt.join(', ')}", erwartet ${adresseVon(name)}`);
+    if (versteckt(html)) gesperrt.push(name);
+  }
+  for (const name of NICHT_FUER_GOOGLE) {
+    if (!versteckt(await lies(name))) throw new Error(`${name} gehört in kein Suchergebnis und muss noindex tragen`);
+  }
+  // Alle oder keine, und robots.txt passend dazu: der Testbau sperrt alles,
+  // der echte Bau nichts. Eine Mischung waere unter der Domain unsichtbar.
+  const allesZu = /^\s*Disallow:\s*\/\s*$/m.test(robots);
+  if (gesperrt.length !== (allesZu ? seiten.length : 0)) {
+    throw new Error(`robots.txt sperrt ${allesZu ? 'alles' : 'nicht alles'}, noindex tragen aber ${gesperrt.length} von ${seiten.length} Seiten: ${gesperrt.join(', ')}`);
+  }
+  const kopfzeilen = await lies('_headers');
+  for (const muster of GESPERRT_PER_KOPFZEILE) {
+    if (!kopfzeilen.includes(`\n${muster}\n  X-Robots-Tag: noindex\n`)) throw new Error(`_headers hält ${muster} nicht aus Google heraus`);
+  }
+  if ((kopfzeilen.match(/^\s+X-Robots-Tag:/gmi) || []).length !== GESPERRT_PER_KOPFZEILE.length) {
+    throw new Error('_headers sperrt mehr Adressen für Google als vorgesehen - die Domain darf nicht dabei sein');
+  }
+  // Der Schalter steckt im Befehl, nicht im Kopf: wer spaeter eine kleine
+  // Aenderung veroeffentlicht und ihn vergisst, naehme die Seite still aus
+  // dem Suchergebnis.
+  const { scripts } = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+  if (!scripts['deploy:seite'].startsWith('PUBLIC_ENV=production npm run ci && ')) {
+    throw new Error('deploy:seite muss mit PUBLIC_ENV=production bauen, sonst ist die Seite unter der Domain für Google unsichtbar');
+  }
+  console.log(`Google OK: ${seiten.length} Seiten in der Sitemap, jede mit ihrer Hauptadresse; dieser Bau ${allesZu ? 'sperrt alles (Testbau)' : 'ist unter der Domain sichtbar'}.`);
+}
 
 // Die veroeffentlichten Tischplan-Seiten sind Einzeldateien mit eigener CSP.
 // Sie wurde einmal uebersehen: die Quelldatei war richtig gesetzt, die

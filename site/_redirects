@@ -21,6 +21,8 @@
 /event/:kennung               /events#abend=:kennung  301
 /event/:kennung/              /events#abend=:kennung  301
 /event/*                      /events                 301
+# Die Sitemap der alten Seite hiess anders. Google fragt dort weiter nach.
+/sitemap_index.xml            /sitemap.xml            301
 /veranstaltungskalender       /events                 301
 /veranstaltungskalender/      /events                 301
 /comedynacht                  /events                 301

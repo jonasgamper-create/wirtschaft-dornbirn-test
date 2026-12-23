@@ -14,3 +14,20 @@
 
 /tischplan/assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Dieselbe Seite gibt es unter mehreren Adressen; bei Google soll nur die
+# Domain stehen. Die Adresse des Projekts (wirtschaft-dornbirn.pages.dev)
+# bleibt auch nach dem Umzug - dorthin zeigen die gedruckten QR-Codes und die
+# Wirt-Ansicht auf den Geraeten des Hauses. Unter neu. schaut sich das Haus
+# die Seite vor dem Umzug an. In den Seiten selbst faellt "noindex" beim
+# Veroeffentlichen weg (npm run deploy:seite), hier bleibt es fuer diese
+# Adressen stehen. Muster aus der Cloudflare-Doku zu _headers; geprueft von
+# check:public und check:umzug.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://neu.wirtschaft-dornbirn.at/*
+  X-Robots-Tag: noindex
