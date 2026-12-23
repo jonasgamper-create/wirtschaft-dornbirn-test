@@ -486,11 +486,12 @@ try {
     melde(fehlendeSumme.status === 400 && fehlendeSumme.daten?.grund === 'pruefsumme_fehlt'
       && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),
     'Eine Datei ohne Prüfsumme wird abgelehnt, solange es niemand ausdrücklich verlangt');
-    // Von Hand bearbeitet, auf ausdruecklichen Wunsch ohne Pruefsumme: dieselbe
-    // Reservierung ein zweites Mal, unter einer anderen Kennung in der Spalte.
-    const vorlage = sicherung.tabellen.reservierungen[0];
+    // Von Hand bearbeitet, auf ausdruecklichen Wunsch ohne Pruefsumme: die
+    // Reservierung der Probe ein zweites Mal, unter einer anderen Kennung in
+    // der Spalte. Steht sie nicht in der Sicherung, ist das oben schon gemeldet.
+    const vorlage = sicherung.tabellen.reservierungen.find(zeile => angelegt.reservierungen.has(zeile.id));
     const bearbeitet = { ...sicherung, tabellen: { ...sicherung.tabellen,
-      reservierungen: [...sicherung.tabellen.reservierungen, { ...vorlage, id: `${vorlage.id}-doppelt` }] } };
+      reservierungen: [...sicherung.tabellen.reservierungen, { ...vorlage, id: `${vorlage?.id}-doppelt` }] } };
     const widersprochen = await ruf('/api/sicherung?ersetzen=1&ohne-pruefsumme=1', { methode: 'POST', mitSchluessel: true, koerper: bearbeitet });
     melde(widersprochen.status === 400 && /_id_widerspruch$/.test(String(widersprochen.daten?.grund || ''))
       && Boolean(spaeterId) && Boolean(await reservierung(spaeterId)),

@@ -8,7 +8,9 @@
 // und was sie wirklich aufruft, statt nur ihren Text zu lesen
 // (check-generalprobe.mjs). Am Ende stehen zwei Zeilen auf der Ausgabe:
 // "AUFRUFE" mit jedem Aufruf und der Antwort des Dienstes darauf, "BESTAND"
-// mit dem, was im Dienst liegen geblieben ist.
+// mit dem, was im Dienst liegen geblieben ist: Zeilen in irgendeiner Tabelle
+// ausser den Einstellungen und den Monatszahlen, Einstellungen mit einer nicht
+// leeren Liste, und Zeilen mit Name, Adresse oder Nummer der Probe.
 //
 // DIENST_OHNE_PRUEFSUMME=1 spielt einen Dienst nach, dessen Sicherung noch
 // keine Pruefsumme traegt - der Stand vor dem 22.12.2026.
@@ -36,8 +38,12 @@ globalThis.fetch = async (adresse, wahl = {}) => {
   return antwort;
 };
 process.on('exit', () => {
-  const zeilen = tabelle => db.prepare(`SELECT COUNT(*) AS n FROM ${tabelle}`).get().n;
-  const anfragen = db.prepare("SELECT wert FROM einstellungen WHERE schluessel = 'anfragen'").get();
+  const alles = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()
+    .flatMap(({ name }) => db.prepare(`SELECT * FROM ${name}`).all().map(zeile => ({ name, zeile })));
   console.log(`AUFRUFE ${JSON.stringify(aufrufe)}`);
-  console.log(`BESTAND ${JSON.stringify({ reservierungen: zeilen('reservierungen'), bestellungen: zeilen('takeaway'), anfragen: anfragen ? JSON.parse(anfragen.wert).length : 0 })}`);
+  console.log(`BESTAND ${JSON.stringify({
+    zeilen: alles.filter(({ name }) => !['einstellungen', 'zahlen'].includes(name)).length,
+    listen: alles.filter(({ name, zeile }) => name === 'einstellungen' && JSON.parse(zeile.wert)?.length && Array.isArray(JSON.parse(zeile.wert))).map(({ zeile }) => zeile.schluessel),
+    spuren: alles.filter(({ zeile }) => /TEST Generalprobe|generalprobe-|000 0000/.test(JSON.stringify(zeile))).length
+  })}`);
 });

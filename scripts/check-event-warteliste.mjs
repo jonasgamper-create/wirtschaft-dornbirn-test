@@ -225,6 +225,29 @@ liste = setzeStatus(liste, 'ew-3', 'wartet', { von: 'wirt', jetzt: 'j' });
 check('Zurueck auf wartend loescht die Rueckmeldung', liste[2].status === 'wartet' && liste[2].rueckmeldung === null);
 check('Unbekannter Stand aendert nichts', setzeStatus(liste, 'ew-3', 'kaputt') === liste);
 check('Entfernen', entferneEintrag(liste, 'ew-3').length === liste.length - 1);
+
+// Wer verstaendigt war oder geantwortet hat und sich neu eintraegt, wartet
+// wieder: hinten, mit seinen neuen Angaben. Kennung und Geheimnis bleiben, die
+// Links in seinen frueheren Mails stimmen also weiter.
+for (const status of ['informiert', 'gebucht', 'kein_bedarf']) {
+  const vorher = setzeStatus(setzeStatus(liste, 'ew-3', 'wartet'), 'ew-1', status, { von: 'gast', jetzt: 'j', notiz: 'Stammgast' });
+  const wieder = nimmAufEvent(vorher, { ...anna, name: 'Anna Huber', personen: 3, wege: ['kulis-02-2026'] }, info, '2026-09-20T08:00:00Z', () => { throw new Error('keine neue Kennung'); });
+  const letzter = wieder.liste.at(-1);
+  check(`Neu eingetragen nach "${status}": wartet wieder, hinten, einmal, mit den neuen Angaben`,
+    wieder.ok && wieder.schon.length === 0 && wieder.angelegt.length === 1 && wieder.liste.length === vorher.length
+    && letzter.status === 'wartet' && letzter.rueckmeldung === null && letzter.personen === 3 && letzter.name === 'Anna Huber' && letzter.eingetragen === '2026-09-20T08:00:00Z', JSON.stringify(letzter));
+  check(`Neu eingetragen nach "${status}": Kennung, Geheimnis, Mails und Notiz bleiben`,
+    letzter.id === 'ew-1' && letzter.token === 't1' && letzter.mails.length === 1 && letzter.notiz === 'Stammgast', JSON.stringify(letzter));
+}
+check('Neu eingetragen auf einer vollen Liste: er stand schon drauf', (() => {
+  let volle = [];
+  for (let i = 0; i < HOECHSTENS_JE_WEG; i += 1) {
+    volle = nimmAufEvent(volle, { name: 'X', email: `x${i}@b.at`, personen: 1, wege: ['luis-2026'] }, info, 't', neu).liste;
+  }
+  volle = volle.map((eintrag, i) => (i ? eintrag : { ...eintrag, status: 'informiert' }));
+  const r = nimmAufEvent(volle, { name: 'X', email: 'x0@b.at', personen: 1, wege: ['luis-2026'] }, info, 't2', neu);
+  return r.ok && r.voll.length === 0 && r.angelegt.length === 1 && r.liste.length === HOECHSTENS_JE_WEG;
+})());
 check('Gebuchte zaehlen nicht mehr als wartend',
   wartelisteUebersicht(liste, frisch, heute).find(g => g.weg === 'kulis-02-2026').wartend === 1);
 
@@ -235,6 +258,13 @@ check('Am Abend selbst bleibt er', raeumeEventWartelisteAb(liste, '2026-10-07').
 check('Ohne Datum: nach 60 Tagen weg',
   raeumeEventWartelisteAb([{ datum: '', eingetragen: '2026-01-01T00:00:00Z' }], '2026-09-18').length === 0
   && raeumeEventWartelisteAb([{ datum: '', eingetragen: '2026-09-01T00:00:00Z' }], '2026-09-18').length === 1);
+// Ein Datum, das der Gast mitschickt, kann das Jahr 2999 sein. Mehr als zwei
+// Jahre voraus zaehlt es wie keines: 60 Tage, dann weg.
+check('Ein Abend in zwei Jahren bleibt, bis er war',
+  raeumeEventWartelisteAb([{ datum: '2028-09-17', eingetragen: '2026-01-01T00:00:00Z' }], '2026-09-18').length === 1);
+check('Weiter voraus: nach 60 Tagen weg',
+  raeumeEventWartelisteAb([{ datum: '2028-09-18', eingetragen: '2026-01-01T00:00:00Z' }, { datum: '2999-01-01', eingetragen: '2026-01-01T00:00:00Z' }], '2026-09-18').length === 0
+  && raeumeEventWartelisteAb([{ datum: '2999-01-01', eingetragen: '2026-09-01T00:00:00Z' }], '2026-09-18').length === 1);
 
 // ---- 7. Mails --------------------------------------------------------------
 

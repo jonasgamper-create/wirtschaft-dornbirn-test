@@ -39,11 +39,11 @@ export const OFFEN_TAGE = 30;
 // Absichtlich einfach: eine Adresse mit genau einem @, etwas davor, ein Punkt
 // dahinter. Strengere Muster lehnen gueltige Adressen ab, und die Wahrheit
 // ueber eine Adresse sagt ohnehin erst die Bestaetigungsmail.
-const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+const MAIL = /^[^\s@\x00-\x1f\x7f]+@[^\s@\x00-\x1f\x7f]+\.[a-z]{2,}$/i;
 
-// Nur ein halbes Zeichen (ein zerschnittenes Emoji) faellt durch: die Datenbank
-// ersetzt es in der Spalte, im Inhalt bleibt es stehen - dieselbe Anmeldung
-// stuende dann unter zwei Adressen da.
+// Durch fallen nur Steuerzeichen (oben) und ein halbes Zeichen (ein
+// zerschnittenes Emoji): beides speichert die Datenbank anders, als es im Inhalt
+// steht - dieselbe Anmeldung stuende dann unter zwei Adressen da.
 export const istMail = wert => {
   const adresse = String(wert ?? '').trim();
   return MAIL.test(adresse) && adresse.isWellFormed();
@@ -82,6 +82,27 @@ export function machEintrag({ email, quelle, token, jetzt, liste = 'mittagskarte
   };
 }
 
+/** Zu welcher Liste eine Anmeldung gehoert. Ohne Angabe stammt sie von vor der Trennung: Mittagskarte. */
+export const listeVon = eintrag => eintrag.liste || 'mittagskarte';
+
+/**
+ * Gespeichert wird eine Zeile je Adresse, darin eine Anmeldung je Liste: die
+ * erste ist der Inhalt selbst, eine zweite steht unter `weitere`. Bis
+ * 23.12.2026 trug die Zeile nur eine. Wer die Mittagskarte bestaetigt hatte und
+ * sich dazu fuer die Termine eintrug - oder von jemand anderem eingetragen
+ * wurde -, war damit kein Abonnent der Mittagskarte mehr.
+ *
+ * Adresse und Schluessel der ersten kommen aus den Spalten: nach ihnen wird
+ * gesucht und geloescht, der Inhalt sagt sie nur noch einmal.
+ */
+export function anmeldungenAus({ email, token, daten }) {
+  const { weitere, ...erste } = JSON.parse(daten);
+  return [{ ...erste, email, token }, ...(Array.isArray(weitere) ? weitere : []).map(eintrag => ({ ...eintrag, email }))];
+}
+export const alsZeile = ([erste, ...weitere]) => ({
+  token: erste.token, daten: JSON.stringify(weitere.length ? { ...erste, weitere } : erste)
+});
+
 /** Der Klick in der Bestaetigungsmail. Erst hier entsteht die Einwilligung. */
 export function bestaetige(eintrag, jetzt) {
   if (!eintrag) return { ok: false, grund: 'unbekannt' };
@@ -119,9 +140,6 @@ export function raeumeAufOffene(eintraege, jetzt, tage = OFFEN_TAGE) {
  * Abmeldelink - die fruehere Fassung gab nur Adress-Strings zurueck, und der
  * Montagsversand griff dann auf eintrag.email und eintrag.token eines
  * Strings zu: die Mail ging an "undefined", der Abmeldelink war leer.
- * Eintraege ohne Listenfeld stammen von vor der Trennung und sind
- * Mittagskarte.
  */
 export const empfaenger = (eintraege, liste = 'mittagskarte') => eintraege
-  .filter(eintrag => eintrag.status === 'bestaetigt'
-    && (eintrag.liste || 'mittagskarte') === liste);
+  .filter(eintrag => eintrag.status === 'bestaetigt' && listeVon(eintrag) === liste);

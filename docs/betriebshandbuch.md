@@ -29,6 +29,35 @@ Regel ändert, ändert den Kommentar daneben mit.
 Alles kostet heute nichts: Cloudflare Gratisstufe (Worker, Durable Object,
 Pages), GitHub (öffentliches Repository), Brevo Gratisstufe.
 
+**Was Cloudflare davon an einem Tag erlaubt – und was das Haus braucht.**
+Gemessen am 23.12.2026 auf Cloudflares Laufzeit im Testlauf, mit dem Bestand
+eines Monats. Der gewöhnliche Tag hat 30 Reservierungen, 20 Bestellungen und
+500 Seitenbesuche, der sehr volle 60, 50 und 1.500; bei jeder Reservierung
+tippt das Haus „Da“ und „Fertig“. Wie viel wirklich los ist, weiß das Haus –
+die Tage sind angenommen, nicht gezählt.
+
+| Grenze je Tag (Gratisstufe) | Erlaubt | Gewöhnlicher Tag | Sehr voller Tag |
+|---|---|---|---|
+| geschriebene Zeilen | 100.000 | 1.735 (2 %) | 4.480 (4 %) |
+| gelesene Zeilen | 5 Millionen | 0,5 Millionen (10 %) | 2,2 Millionen (44 %) |
+| Aufrufe des Dienstes | 100.000 | rund 5.000 (5 %) | rund 15.000 (15 %) |
+
+- **Bis 23.12.2026 hätte ein gewöhnlicher Tag nicht gereicht:** Jeder Tipp auf
+  „Da“ oder „Fertig“ schrieb alle gespeicherten Reservierungen neu, zusammen
+  175.000 Zeilen. Im Echtbetrieb gilt das, bis dieser Stand dort ausgerollt ist.
+- **Ist eine Grenze erreicht**, können laut Cloudflare weitere Vorgänge mit
+  einem Fehler enden, bis um 00:00 UTC neu gezählt wird – im Haus 1 Uhr, im
+  Sommer 2 Uhr. Dann nimmt der Dienst womöglich keine Buchung mehr an. Der
+  Verbrauch steht im Cloudflare-Dashboard beim Durable Object; ein Blick nach
+  der ersten vollen Woche genügt.
+- **Wird es knapp:** Workers Paid kostet mindestens 5 US-Dollar im Monat und
+  hebt beide Zeilengrenzen auf ein Vielfaches an. Am Dienst ändert sich nichts.
+- **Beim Weiterbauen:** Was ein Gast oder ein Bildschirm oft fragt, liest nur
+  seinen Tag oder alles ab heute (`#amTag`, `#abHeute`), und ein Tipp schreibt
+  nur seine eine Zeile. Den ganzen Bestand bekommt nur die Wirt-Ansicht, bei
+  jeder Änderung neu: nach einem gewöhnlichen Monat rund 370 Kilobyte je
+  offenem Gerät, nach einem sehr vollen 770.
+
 ---
 
 ## 2. Konten – heute und Ziel
@@ -243,12 +272,35 @@ abgemeldet, auch wenn die Datei älter ist als die Abmeldung. `sperrliste` und
 `terminstopp` werden deshalb nur ergänzt, nie geleert, und eine abgemeldete
 Adresse kommt aus der Datei nicht zurück. **Alles andere kennt der Dienst nach
 dem Einspielen nicht mehr:** Hat ein Gast seit der Sicherung um Löschung
-gebeten, das nach dem Einspielen noch einmal erledigen.
+gebeten, das nach dem Einspielen noch einmal erledigen. Auch was Gäste selbst
+über ihren Link abgesagt oder gelöscht haben, steht wieder da, und das Haus
+erfährt es nicht. Deshalb immer die jüngste Datei nehmen.
+
+**In einem leeren Dienst gilt diese Ausnahme nicht** – beim Umzug in ein
+anderes Konto oder nach einem Neuaufbau. Er kennt nur, was in der Datei steht;
+was danach im alten Dienst geschah, fehlt ihm. Für den Umzug heißt das:
+
+1. **Den Bestand unmittelbar vor dem Umstellen der Seite übernehmen**, am
+   besten nach dem Mittag. Wer die Sicherung schon Tage vorher zum Üben
+   eingespielt hat, zieht jetzt eine neue: Bis zum Umstellen buchen die Gäste
+   im alten Dienst.
+2. **Links in schon verschickten Mails führen weiter zum alten Dienst** –
+   absagen, abmelden, austragen. Was ein Gast dort tut, erfährt der neue nicht.
+   Der alte Dienst bleibt deshalb stehen, bis die letzte dort gebuchte
+   Reservierung vorbei ist, und bis dahin schaut jemand täglich in seine
+   Wirt-Ansicht und trägt Absagen im neuen Dienst nach.
+3. **Bevor der alte Dienst gelöscht wird, seine Abmeldungen übernehmen:** von
+   beiden Diensten eine Sicherung ziehen, die Zeilen aus `sperrliste` und
+   `terminstopp` des alten in die Datei des neuen dazuschreiben und diese mit
+   `&ohne-pruefsumme=1` in den neuen einspielen. Doppelte Zeilen stören nicht,
+   und wer sich abgemeldet hat, fällt dabei aus den Abonnenten.
 
 Vor dem Ersetzen prüft der Dienst die ganze Datei in drei Schritten, und in
 jedem bleibt der Bestand bei einer Ablehnung, wie er war:
 
-1. **Die Form.** Fehlt eine Tabelle oder Spalte, ist eine Zeile nicht als
+1. **Die Form.** Ist die Datei gar keine Sicherung (`kein_objekt`), kennt der
+   Dienst ihre Version nicht (`version`), fehlt eine Tabelle (`tabelle_<Name>`)
+   oder eine Spalte (`<Tabelle>_<Zeile>_<Spalte>`), ist eine Zeile nicht als
    JSON lesbar (Grund endet auf `_json`) oder ist eine Einstellung, die der
    Dienst als Liste oder als Objekt liest, etwas anderes (Grund endet auf
    `_wert_liste` oder `_wert_objekt`, die Zahl davor ist die Zeile in
@@ -283,36 +335,55 @@ ein: `…/api/sicherung?ersetzen=1&ohne-pruefsumme=1`. Das ist der Ausnahmeweg
 für ein altes Backup im Notfall; besser ist, vorher eine frische Sicherung zu
 ziehen. Dann gelten Schritt 1 und 3, und anstelle der Prüfsumme vergleicht der
 Dienst, was in einer Zeile doppelt steht: Kennung, Tag und Adresse führt er
-einmal als Spalte und einmal im Inhalt. Wer von Hand nur eine der beiden
-Stellen ändert, bekommt die Datei zurück, zum Beispiel mit dem Grund
+einmal als Spalte und einmal im Inhalt. **Es gilt immer die Spalte.** Wer von
+Hand nur den Inhalt ändert, bekäme also stillschweigend nicht, was er wollte –
+deshalb weist der Dienst die Datei zurück, zum Beispiel mit dem Grund
 `reservierungen_0_id_widerspruch`: Tabelle, Zeile (die erste ist 0), Spalte.
 Beide Stellen angleichen oder die Zeile ganz entfernen. Eine unveränderte
-Sicherung mit gültiger Prüfsumme weist der Dienst aus diesem Grund nie ab –
-steht so eine Zeile schon im Bestand, meldet sie die Generalprobe
-(`npm run generalprobe`).
+Sicherung mit gültiger Prüfsumme weist der Dienst aus diesem Grund nie ab.
+Steht so eine Zeile schon im Bestand, schadet sie dort nicht, weil überall die
+Spalte gilt; wird sie das nächste Mal gespeichert, stimmt auch der Inhalt. Auf
+dem Testdienst nennt sie die Generalprobe (`npm run generalprobe`), im
+Echtbetrieb meldet sie niemand.
 
 Die Antwort sagt, was galt und was noch offen ist:
 
 | Feld | Bedeutung |
 |---|---|
-| `eingespielt` | Zeilen je Tabelle in der Datei |
+| `eingespielt` | Zeilen je Tabelle **in der Datei**. Ob sie im Dienst stehen, zeigt erst eine neue Sicherung danach: ihre Zeilenzahlen mit diesen vergleichen. Weniger bei `newsletter` oder mehr bei `sperrliste` und `terminstopp` ist richtig – das sind die Widersprüche von oben |
 | `pruefsumme` | `stimmt` oder `nicht geprueft` |
 | `geraete` | `verstaendigt`; bei `nicht verstaendigt` ist der Bestand trotzdem eingespielt, die offenen Geräte zeigen ihn erst nach dem Neuladen |
+
+Antwortet der Dienst mit 500 und dem Grund `fehler`, ist das kein Urteil über
+die Datei, sondern ein Fehler im Dienst: Die Transaktion ist zurückgerollt, der
+alte Bestand steht noch da.
 
 Eine Datei, die der Dienst selbst geschrieben hat und die unverändert
 zurückkommt, besteht alle drei Schritte. Geheimnisse sind nicht in der Datei –
 weder die aus Cloudflare noch die Tabelle `geheimnisse`. Die
 Datei enthält **Gästedaten** – seit Version 2 auch die Gastprofile, in denen
 eine freiwillig genannte Unverträglichkeit stehen kann. Deshalb: nicht ins
-Repository, nicht per Mail, nach Gebrauch löschen. **Ein wöchentliches Backup
-höchstens 30 Tage aufheben:** Eine ältere Datei enthält Gäste, die der Dienst
-längst gelöscht hat, und die Zusage auf der Seite gilt auch für die Kopie.
+Repository, nicht per Mail, nach Gebrauch löschen. **Von einem wöchentlichen
+Backup nur die neueste Datei behalten** und die vorige löschen, sobald die neue
+da ist: Eine Sicherung hält fest, was der Dienst danach löscht. Hebt man sie 30
+Tage auf, steht ein Gast darin bis zu 60 Tage nach seinem Termin – die Seite
+sagt aber „spätestens 30“. Dass es solche Kopien gibt und wie lange, gehört auf
+die Datenschutzseite, bevor jemand regelmäßig sichert; dort steht davon noch
+nichts (entscheidet das Haus).
+
+**Cloudflare führt selbst einen Verlauf.** Die Datenbank des Dienstes lässt sich
+laut Anbieter auf jeden Stand der letzten 30 Tage zurücksetzen („point in time
+recovery“); wie man das abstellt, sagt die Dokumentation nicht. Für den Notfall
+ist das ein zweites Netz: Einen Knopf dafür gibt es nicht, der Dienst müsste es
+im Code anstoßen. Für den Datenschutz heißt es, dass auch Gelöschtes dort noch
+bis zu 30 Tage liegt – auch das gehört in dieselbe Entscheidung.
 
 **Version 2 (22.12.2026):** Bis dahin fehlten `terminstopp` und
 `gastprofile` in der Datei. Bei einem Umzug in ein anderes Konto wären die
 Widersprüche gegen Terminhinweise und die Gastprofile verloren gegangen.
-Eine ältere Datei (Version 1) lässt sich weiter einspielen: sie ersetzt ihre
-sieben Tabellen und rührt die beiden anderen nicht an. `npm run ci` vergleicht
+Eine ältere Datei (Version 1) lässt sich weiter einspielen: Sie ersetzt sechs
+Tabellen, ergänzt die siebte (`sperrliste`) und rührt die beiden anderen nicht
+an. `npm run ci` vergleicht
 seither die Tabellen des Dienstes mit denen der Sicherung – eine neue Tabelle
 ohne Sicherung fällt sofort auf. Empfehlung: einmal wöchentlich sichern (ein Cron-Job auf
 irgendeinem Rechner mit dem Hausschlüssel genügt).
@@ -323,25 +394,27 @@ irgendeinem Rechner mit dem Hausschlüssel genügt).
 |---|---|
 | Reservierungen, Bestellungen | bis zum 30. Tag nach dem Termin |
 | Anfragen (Feste, Catering, Agentur) | 90 Tage |
-| Warteliste Mittag | bis der Tag vorbei ist |
-| Warteliste Abend | bis der Abend vorbei ist; kennt der Dienst das Datum nicht, 60 Tage |
+| Warteliste Mittag | bis der Tag vorbei ist; ein Tag weiter voraus, als sich online buchen lässt, fällt beim nächsten Aufräumen heraus |
+| Warteliste Abend | bis der Abend vorbei ist; kennt der Dienst das Datum nicht oder liegt es mehr als zwei Jahre voraus, 60 Tage |
 | Newsletter, Anmeldung nicht bestätigt | 30 Tage |
-| Newsletter, bestätigt | bis zur Abmeldung |
+| Newsletter, bestätigt | bis zur Abmeldung. Je Adresse eine Zeile, darin bis zu zwei Anmeldungen (Mittagskarte, Termine); abmelden löscht die ganze Adresse |
 | Gastprofile | zwei Jahre nach dem letzten Besuch |
 | Papierkorb von „Tag leeren“ | 15 Minuten, dann lässt er sich nicht mehr zurückholen |
 | letzte Meldung an die Geräte des Hauses | 20 Minuten |
 | Brevo-Schlüssel einer Prüfung, auf die niemand umgestellt hat | 2 Stunden |
 | `sperrliste`, `terminstopp`, `zahlen` | bleiben – Fingerabdrücke und Tagessummen, keine Namen |
 
-Gelöscht wird einmal am Tag. Was nur Minuten oder Stunden gilt, benutzt der
-Dienst danach nicht mehr; aus dem Speicher fällt es beim nächsten
+Gelöscht wird einmal in der Nacht. Was nur Minuten oder Stunden gilt, benutzt
+der Dienst danach nicht mehr; aus dem Speicher fällt es beim nächsten
 Aufräumen.
 
-**Das tägliche Aufräumen** gehört zum Dienst und braucht keinen Zeitplan: Er
-stellt sich selbst einen Wecker (Durable Object Alarm), und jeder Lauf stellt
-den nächsten. Jeder Schritt läuft für sich – eine unlesbare Zeile an einer
-Stelle hält die anderen Fristen nicht auf; im Protokoll steht dann
-„Aufraeumen: … ist gescheitert“.
+**Das nächtliche Aufräumen** gehört zum Dienst und braucht keinen Zeitplan: Er
+stellt sich selbst einen Wecker (Durable Object Alarm) auf drei Uhr UTC – im
+Haus vier Uhr, im Sommer fünf –, und jeder Lauf stellt den nächsten. Jeder
+Schritt läuft für sich – eine unlesbare Zeile an einer Stelle hält die anderen
+Fristen nicht auf; im Protokoll steht dann „Aufraeumen: … ist gescheitert“.
+Steht in der Spalte `tag` etwas anderes als ein Tag in der Form 2027-01-31,
+bleibt die Zeile liegen; der Dienst schreibt so etwas nicht mehr.
 
 - **Bis 22.12.2026 lief es im Betrieb fast nie.** Jede Buchung, jeder Laufgast
   und jede Bestellung stellte denselben Wecker wieder auf „in 24 Stunden“.
@@ -383,8 +456,10 @@ auf).
 Testdaten. Die Wirt-Ansicht kann einzelne Einträge der Wartelisten und
 Anfragen entfernen. „Tag leeren“ gilt nur für heute: Es löscht die
 Reservierungen des Tages und hakt die offenen Bestellungen ab, gelöscht werden
-diese erst nach ihrer Frist. Für **eine einzelne Reservierung oder Bestellung**
-gibt es dort noch keinen Knopf. Der Dienst kann es, mit dem Hausschlüssel:
+diese erst nach ihrer Frist. **Eine einzelne Reservierung** löscht „Entfernen“
+in der Liste der Profi-Ansicht (`/tischplan/profi.html`). Für **eine einzelne
+Bestellung** gibt es noch keinen Knopf. Der Dienst kann beides, mit dem
+Hausschlüssel:
 
 ```bash
 # die id steht in GET /api/stand (Reservierung: parties, Bestellung: takeaway)
@@ -393,6 +468,11 @@ curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
 curl -X POST -H "x-haus-token: $T" -H "content-type: application/json" \
      --data '{"art":"entfernen","id":"<id>"}' https://<dienst>/api/takeaway/aktion
 ```
+
+Die Antwort auf den ersten Befehl enthält den ganzen Stand, also auch Namen und
+Kontakte anderer Gäste: nicht weiterleiten. `"grund":"unbekannt"` heißt, der
+Eintrag ist schon weg. **Eine einzelne Newsletter-Anmeldung** kann das Haus
+nicht löschen, das geht nur über den Abmeldelink in jeder Mail.
 
 Vor dem echten Start entweder so entfernen oder eine Sicherung ziehen, die
 `TEST`-Zeilen herausnehmen und sie mit `&ohne-pruefsumme=1` einspielen – die
@@ -428,6 +508,9 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
   Blätterseiten **jedes Mal**, einzelne Abendseiten nur einmal (Merker
   `quellSeiten`). Der Dienst ruft das um 06:00, 12:00 und beim Knopf „Jetzt
   nachsehen“ auf und merkt neue Kennungen in `eigeneKennungen` vor.
+  Was das Haus in der Wirt-Ansicht wieder entfernt, merkt er in
+  `entfernteKennungen` und nimmt es von dort nicht noch einmal auf (seit
+  23.12.2026); über den Link lässt es sich jederzeit wieder aufnehmen.
   **Achtung Domainumzug:** Wird `wirtschaft-dornbirn.at` unsere Seite, gibt
   es `/event/` nicht mehr – dann `QUELLSEITEN` anpassen (eugen.family bleibt,
   oder eine Ticketist-Verwaltungsschnittstelle, falls verfügbar).
@@ -559,7 +642,7 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 | bei Preisänderungen | nichts – Preise in Ticketist ändern, die Seite übernimmt sie (spätestens nach 12 Stunden); die Rückfalldatei frischt `npm run sync:termine` mit auf | Ticketist | – |
 | täglich mittags | Reservierungen und Bestellungen abarbeiten, Wartende verständigen | Wirt-Ansicht → heute | – |
 | bei Bedarf | Tag voll melden, Zeiten sperren, Tag absagen | Wirt-Ansicht → heute / haus | Der Dienst nimmt weiter an |
-| wöchentlich | Sicherung ziehen, Dateien älter als 30 Tage löschen (§6) | `GET /api/sicherung` | Kein Backup – oder Gästedaten, die es nicht mehr geben dürfte |
+| wöchentlich | Sicherung ziehen, danach die vorige Datei löschen (§6) | `GET /api/sicherung` | Kein Backup – oder Gästedaten, die es nicht mehr geben dürfte |
 
 ---
 

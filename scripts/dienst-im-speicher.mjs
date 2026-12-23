@@ -27,6 +27,15 @@ registerHooks({
     return next(url, context);
   }
 });
+// Was Node nicht kennt: das Paar fuer den Live-Draht und eine Antwort mit
+// Status 101. Der Dienst braucht beides nur dort, wo sich ein Geraet anhaengt.
+globalThis.WebSocketPair = class { 0 = {}; 1 = {}; };
+globalThis.Response = class extends Response {
+  constructor(koerper, wie = {}) {
+    super(koerper, wie.status === 101 ? {} : wie);
+    if (wie.status === 101) Object.defineProperties(this, { status: { value: 101 }, webSocket: { value: wie.webSocket } });
+  }
+};
 const { Haus, default: dienst } = await import('../server/src/index.js');
 export { dienst };
 
@@ -68,7 +77,12 @@ export function baueHaus(umgebung = {}, speicher = {}) {
     waitUntil: versprechen => { offen.push(Promise.resolve(versprechen).catch(() => {})); },
     getWebSockets: () => sockets,
     getTags: socket => socket.tags,
-    acceptWebSocket: () => {}
+    // Ein Geraet merkt sich, was es hoert - und wie oft es etwas hoerte, das
+    // noch gar nicht feststand.
+    acceptWebSocket(socket, tags) {
+      Object.assign(socket, { tags, gesendet: [], verfrueht: 0, send(text) { if (inTransaktion) socket.verfrueht += 1; socket.gesendet.push(text); } });
+      sockets.push(socket);
+    }
   };
   // Wie die Testumgebung: der Dienst verschickt nichts.
   const env = { HAUS_TOKEN: 'test', OFFEN: 'nein', MAILVERSAND_EINRICHTEN: 'nein', GAESTE_SEITE: 'https://seite.example.org', ...umgebung };
@@ -85,13 +99,14 @@ export function baueHaus(umgebung = {}, speicher = {}) {
     /** Der Wecker klingelt: waehrend alarm() laeuft, ist keiner gestellt. */
     klingle: async () => { wecker.zeit = null; await haus.alarm(); },
     /**
-     * Ein offenes Geraet anhaengen: die Wirt-Ansicht ('haus'), der Bildschirm
-     * am Eingang ('schirm') oder die Kueche ('kueche'). Es merkt sich, was es
-     * hoert - und wie oft es etwas hoerte, das noch gar nicht feststand.
+     * Ein Geraet haengt sich an, wie es die Seiten tun: die Wirt-Ansicht
+     * ('haus'), der Bildschirm am Eingang ('schirm') oder die Kueche
+     * ('kueche'). `start` ist die Begruessung, `gesendet` alles danach.
      */
     geraet(rolle = 'haus') {
-      const neu = { tags: [rolle], gesendet: [], verfrueht: 0, send(text) { if (inTransaktion) neu.verfrueht += 1; neu.gesendet.push(text); } };
-      sockets.push(neu);
+      haus.fetch(new Request(`https://haus.example.org/api/live?rolle=${rolle}`, { headers: { Upgrade: 'websocket' } }));
+      const neu = sockets.at(-1);
+      neu.start = neu.gesendet.shift();
       return neu;
     }
   };

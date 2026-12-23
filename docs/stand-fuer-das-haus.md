@@ -315,8 +315,11 @@ am 10. November):
   einem großen Newsletter. Dann das kleinste Bezahl-Paket, 7 € im Monat für
   5.000 Mails. Ein zweiter Benutzer im Konto kostet 9 € im Monat – mit dem
   Schlüssel aus Punkt 4 ist er nicht nötig.
-- **Cloudflare:** 5 US-Dollar im Monat erst ab 100.000 Aufrufen am Tag oder
-  einem sechsten Zeitplan. Heute nutzen wir unter 5 % davon.
+- **Cloudflare:** 5 US-Dollar im Monat erst ab 100.000 Aufrufen am Tag, mit
+  einem sechsten Zeitplan oder wenn die Datenbank an einem Tag mehr liest oder
+  schreibt, als die kostenlose Stufe erlaubt. Gerechnet für einen gewöhnlichen
+  Tag brauchen wir davon höchstens ein Zehntel, für einen sehr vollen knapp die
+  Hälfte (gemessen am 23. Dezember).
 
 Die Beträge des Hetzner-Pakets und die Gebühren von Ticketist stehen nicht
 im Projekt; sie ändern sich durch die neue Seite nicht.

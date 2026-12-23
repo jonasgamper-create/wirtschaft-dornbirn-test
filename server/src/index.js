@@ -25,7 +25,7 @@ import { fuerDieGaesteseite, ordneEigeneEvents, pruefeEigenesEvent } from './eig
 import { feiertageImJahr, istFeiertag } from '../../site/feiertage.mjs';
 import { fuerDenWirt, raeumeAufProfile, schluesselFuer, widerrufe } from './gast.mjs';
 import {
-  bestaetige, empfaenger, machEintrag, pruefeAnmeldung, raeumeAufOffene, sperrschluessel
+  alsZeile, anmeldungenAus, bestaetige, empfaenger, listeVon, machEintrag, pruefeAnmeldung, raeumeAufOffene, sperrschluessel
 } from './newsletter.mjs';
 import {
   absage as absageMail, baueTermin, bestaetigung as bestaetigungsMail, brevoPaket,
@@ -101,11 +101,22 @@ function naechsteEvents(abDatum, wieViele = 3) {
  */
 const ONLINE_PRO_STUNDE = 200;
 
-/** Das Aufraeumen (alarm) laeuft einmal am Tag. */
-const AUFRAEUMEN_ALLE_MS = 24 * 60 * 60 * 1000;
 /** So lange laesst sich "Tag leeren" zuruecknehmen. Ein Korb ohne lesbare Zeit gilt als abgelaufen. */
 const PAPIERKORB_MS = 15 * 60 * 1000;
 const korbAbgelaufen = korb => !(Date.now() - Date.parse(korb.zeit) <= PAPIERKORB_MS);
+/** So spaet kommt kein Wecker mehr: ein gescheiterter Lauf wird innerhalb weniger Minuten wiederholt. */
+const WECKER_VERLOREN_MS = 60 * 60 * 1000;
+/** So lange gilt die letzte Meldung an die Geraete des Hauses - laenger haelt auch der Push-Dienst sie nicht vor. */
+const meldungGilt = meldung => Date.now() - Date.parse(meldung?.um) <= HALTBAR_SEKUNDEN * 1000;
+
+/**
+ * Eine Reservierung oder Bestellung lesen. Kennung und Tag stehen zweimal da:
+ * als Spalte und im Inhalt. Es gilt die Spalte - nach ihr wird gesucht,
+ * gespeichert und geloescht. Gaelte der Inhalt, schriebe eine Zeile mit fremder
+ * Kennung beim naechsten Speichern ueber die andere (fuenfte Gegenpruefung,
+ * 23.12.2026). Fuer die Anmeldungen ebenso: anmeldungenAus (newsletter.mjs).
+ */
+const ausZeile = ({ id, tag, daten }) => ({ ...JSON.parse(daten), id, date: tag });
 
 /** Wer am Draht haengt. Alles Unbekannte ist die Wirt-Ansicht - sie braucht den Hausschluessel. */
 const rolleAus = wert => (['schirm', 'kueche'].includes(wert) ? wert : 'haus');
@@ -326,14 +337,30 @@ export class Haus extends DurableObject {
       // Erst nachsehen, dann stellen: der Dienst wacht auch auf, WEIL der
       // Wecker klingelt, und dann laeuft diese Stelle vor alarm(). Wer hier
       // blind neu stellte, schoebe genau den Lauf hinaus, der faellig ist.
+      //
+      // Seit Stunden faellig heisst dagegen: er kommt nicht mehr. Cloudflare
+      // legt die Zeit erst in der Datenbank ab und meldet sie dann dem
+      // Zeitplaner - geht die Meldung verloren (ein Abbruch genau dazwischen),
+      // steht sie fuer immer da, und niemand weckt. Dann gleich noch einmal.
       try {
-        if (await this.ctx.storage.getAlarm() === null) await this.#stelleWecker();
+        const steht = await this.ctx.storage.getAlarm();
+        if (steht === null) await this.#stelleWecker();
+        else if (Date.now() - steht > WECKER_VERLOREN_MS) await this.ctx.storage.setAlarm(Date.now() + 60 * 1000);
       } catch { /* der Betrieb haengt nie am Aufraeumen - beim naechsten Start wieder */ }
     });
   }
 
+  /**
+   * Der naechste Lauf: drei Uhr Weltzeit, im Haus vier oder fuenf Uhr frueh.
+   * Eine feste Stunde statt "in 24 Stunden": so wandert er nicht, und keine
+   * Umstellung der Uhr schiebt ihn ueber Mitternacht und damit einen Tag weiter
+   * (fuenfte Gegenpruefung, 23.12.2026).
+   */
   #stelleWecker() {
-    return this.ctx.storage.setAlarm(Date.now() + AUFRAEUMEN_ALLE_MS);
+    const lauf = new Date();
+    lauf.setUTCHours(3, 0, 0, 0);
+    if (lauf.getTime() <= Date.now()) lauf.setUTCDate(lauf.getUTCDate() + 1);
+    return this.ctx.storage.setAlarm(lauf.getTime());
   }
 
   /**
@@ -632,15 +659,18 @@ export class Haus extends DurableObject {
     if (this.#lies('smsAn', false) !== true) return { ok: true, gesendet: 0, grund: 'aus' };
     const faellig = brauchtErinnerung(this.#alle(), { datum, zeit });
     let gesendet = 0;
-    for (const party of faellig) {
+    for (const { id } of faellig) {
+      // Auch vor jeder SMS frisch gelesen: wer inzwischen abgesagt hat oder
+      // herausgenommen wurde, braucht keine Erinnerung mehr.
+      const party = brauchtErinnerung(this.#alle(), { datum, zeit }).find(eintrag => eintrag.id === id);
+      if (!party) continue;
+      // Vermerkt wird VOR der SMS. Dann schickt ein zweiter Lauf nichts
+      // doppelt, und sagt der Gast ab, waehrend die SMS hinausgeht, bleibt es
+      // bei der Absage. Auch ein Fehlschlag bleibt vermerkt: sonst versuchte es
+      // der naechste Lauf wieder, bei einer kaputten Nummer endlos.
+      this.#sichere({ ...party, erinnertUm: new Date().toISOString() });
       const ergebnis = await this.#schickeSms(party.kontakt.telefon,
         erinnerungText({ zeit: party.time, personen: party.guests }));
-      // Auch ein Fehlschlag wird vermerkt: sonst versucht es der naechste
-      // Lauf wieder, und der uebernaechste, bei einer kaputten Nummer endlos.
-      // Frisch gelesen: sagt der Gast ab, waehrend die SMS hinausgeht, bleibt
-      // es bei der Absage.
-      const frisch = this.#alle().find(eintrag => eintrag.id === party.id);
-      if (frisch) this.#sichere({ ...frisch, erinnertUm: new Date().toISOString() });
       if (ergebnis.ok) gesendet += 1;
     }
     if (faellig.length) this.#meldeAenderung();
@@ -655,7 +685,7 @@ export class Haus extends DurableObject {
    */
   #fertigeFuerSchirm() {
     const heute = jetztImHaus().datum;
-    return this.#takeawayAlle()
+    return this.#abHeute('takeaway')
       .filter(bestellung => bestellung.date === heute && bestellung.status === 'fertig')
       .map(bestellung => ({
         id: bestellung.id,
@@ -673,7 +703,10 @@ export class Haus extends DurableObject {
    * ueber diese eine Bestellung.
    */
   async takeawayStatus(token) {
-    const bestellung = this.#takeawayAlle().find(eintrag => eintrag.token && eintrag.token === token);
+    // Die Statusseite fragt alle zwanzig Sekunden, solange der Gast wartet. Den
+    // ganzen Bestand liest nur ein Link von frueher.
+    const passt = eintrag => eintrag.token && eintrag.token === token;
+    const bestellung = this.#abHeute('takeaway').find(passt) || this.#takeawayAlle().find(passt);
     if (!bestellung) return { ok: false, grund: 'unbekannt' };
     return {
       ok: true,
@@ -744,8 +777,7 @@ export class Haus extends DurableObject {
   // ---- Takeaway-Speicher ---------------------------------------------------
 
   #takeawayAlle() {
-    return this.ctx.storage.sql.exec('SELECT daten FROM takeaway').toArray()
-      .map(row => JSON.parse(row.daten));
+    return this.ctx.storage.sql.exec('SELECT id, tag, daten FROM takeaway').toArray().map(ausZeile);
   }
 
   /**
@@ -811,13 +843,22 @@ export class Haus extends DurableObject {
   }
 
   #alle() {
-    return this.ctx.storage.sql.exec('SELECT daten FROM reservierungen').toArray()
-      .map(row => JSON.parse(row.daten));
+    return this.ctx.storage.sql.exec('SELECT id, tag, daten FROM reservierungen').toArray().map(ausZeile);
   }
 
   #amTag(tag) {
-    return this.ctx.storage.sql.exec('SELECT daten FROM reservierungen WHERE tag = ?', tag).toArray()
-      .map(row => JSON.parse(row.daten));
+    return this.ctx.storage.sql.exec('SELECT id, tag, daten FROM reservierungen WHERE tag = ?', tag).toArray().map(ausZeile);
+  }
+
+  /**
+   * Ab heute, aus `reservierungen` oder `takeaway`: fuer alles, was oft gefragt
+   * wird und Vergangenes nicht braucht. Der Bestand reicht dreissig Tage
+   * zurueck, und jede gelesene Zeile zaehlt im kostenlosen Tarif gegen eine
+   * Tagesgrenze. Nicht nur heute: ein Bildschirm, der ueber Nacht laeuft, hat
+   * den naechsten Tag dann schon.
+   */
+  #abHeute(tabelle) {
+    return this.ctx.storage.sql.exec(`SELECT id, tag, daten FROM ${tabelle} WHERE tag >= ?`, jetztImHaus().datum).toArray().map(ausZeile);
   }
 
   #sichere(party) {
@@ -844,15 +885,6 @@ export class Haus extends DurableObject {
     );
   }
 
-  #ersetzeAlle(liste) {
-    // Alles oder nichts: scheitert eine Zeile, stehen die alten noch da. Ohne
-    // diese Klammer waere alles nach der gescheiterten Zeile verloren.
-    this.ctx.storage.transactionSync(() => {
-      this.ctx.storage.sql.exec('DELETE FROM reservierungen');
-      for (const party of liste) this.#sichere(party);
-    });
-  }
-
   #plan() {
     return this.#lies('floorplan') || standardPlan;
   }
@@ -870,21 +902,32 @@ export class Haus extends DurableObject {
   // ---- Newsletter: eigener Speicher, eigener Loeschweg ---------------------
 
   #newsletterAlle() {
-    return this.ctx.storage.sql.exec('SELECT daten FROM newsletter').toArray()
-      .map(row => JSON.parse(row.daten));
+    return this.ctx.storage.sql.exec('SELECT email, token, daten FROM newsletter').toArray().flatMap(anmeldungenAus);
   }
 
-  #newsletterEiner(spalte, wert) {
-    const row = this.ctx.storage.sql
-      .exec(`SELECT daten FROM newsletter WHERE ${spalte} = ?`, wert).toArray()[0];
-    return row ? JSON.parse(row.daten) : null;
+  /** Die Anmeldungen einer Adresse: hoechstens eine je Liste. */
+  #newsletterVon(email) {
+    return this.ctx.storage.sql
+      .exec('SELECT email, token, daten FROM newsletter WHERE email = ?', email).toArray().flatMap(anmeldungenAus);
   }
 
+  #newsletterMitToken(token) {
+    return this.#newsletterAlle().find(eintrag => eintrag.token && eintrag.token === token) || null;
+  }
+
+  /** Eine Anmeldung ablegen: neben die fuer die andere Liste, nicht darueber. */
   #newsletterSichere(eintrag) {
+    const andere = this.#newsletterVon(eintrag.email).filter(alt => listeVon(alt) !== listeVon(eintrag));
+    this.#newsletterSchreib(eintrag.email, [...andere, eintrag]);
+  }
+
+  #newsletterSchreib(email, eintraege) {
+    if (!eintraege.length) { this.#newsletterLoesche(email); return; }
+    const { token, daten } = alsZeile(eintraege);
     this.ctx.storage.sql.exec(
       'INSERT INTO newsletter (email, token, daten) VALUES (?, ?, ?) '
       + 'ON CONFLICT(email) DO UPDATE SET token = excluded.token, daten = excluded.daten',
-      eintrag.email, eintrag.token, JSON.stringify(eintrag)
+      email, token, daten
     );
   }
 
@@ -928,9 +971,10 @@ export class Haus extends DurableObject {
     ws.send(JSON.stringify({ art: 'stand', stand: this.#stand(this.#rolleVon(ws)) }));
   }
 
-  // Bis 22.12.2026 kannte diese Stelle die Kueche nicht: sie bekam zum Start
-  // ihren schmalen Stand und mit jeder Aenderung den ganzen - samt
-  // Telefonnummern, Anfragen und Wartelisten.
+  // Bis 22.12.2026 kannte diese Stelle die Kueche nicht: ueber den Draht bekam
+  // sie zum Start ihren schmalen Stand und mit jeder Aenderung den ganzen - samt
+  // Telefonnummern, Anfragen und Wartelisten. Den allerersten holt die
+  // Kuechenseite ueber /api/stand; dort zaehlt die Rolle, die sie mitschickt.
   #rolleVon(ws) {
     return rolleAus(this.ctx.getTags(ws)[0]);
   }
@@ -955,7 +999,7 @@ export class Haus extends DurableObject {
     if (rolle === 'kueche') {
       return {
         rolle: 'kueche',
-        takeaway: this.#takeawayAlle().map(({ telefon, email, token, push, ...rest }) => rest),
+        takeaway: this.#abHeute('takeaway').map(({ telefon, email, token, push, ...rest }) => rest),
         takeawayKarte: this.#takeawayGerichte().gerichte,
         smsAn: this.#lies('smsAn', false) === true,
         // Wer fertigmeldet, muss auf beiden Bildschirmen dasselbe sein - sonst
@@ -981,8 +1025,10 @@ export class Haus extends DurableObject {
     const offenerBetrieb = String(this.env?.OFFEN || '').toLowerCase() === 'ja';
     const fuerRolle = party => {
       if (rolle === 'schirm') {
-        const { kontakt, notiz, gastSchluessel, gast, ...rest } = party;
-        return rest;
+        // Aufgezaehlt, was er zeigt - nicht, was er nicht zeigen darf: ein
+        // Feld, an das hier niemand gedacht hat, bleibt dann draussen.
+        const { id, name, date, time, guests, tableIds, status, arrived, left } = party;
+        return { id, name, date, time, guests, tableIds, status, arrived, left };
       }
       const { gastSchluessel, gast, ...rest } = party;
       const profil = gastSchluessel ? fuerDenWirt(this.#gastLies(gastSchluessel)) : null;
@@ -991,8 +1037,9 @@ export class Haus extends DurableObject {
     return {
       floorplan: this.#plan(),
       // Ohne Token: er ist der Schluessel zur Absage und geht nur an den Gast
-      // in seiner eigenen Mail. Im Haus wird er nie gebraucht.
-      parties: this.#alle().map(({ token, ...party }) => fuerRolle(party)),
+      // in seiner eigenen Mail. Im Haus wird er nie gebraucht. Wer letzte
+      // Woche da war, geht den Bildschirm am Eingang nichts an.
+      parties: (rolle === 'schirm' ? this.#abHeute('reservierungen') : this.#alle()).map(({ token, ...party }) => fuerRolle(party)),
       // Takeaway nur fuer die Wirt-Ansichten. Der Bildschirm am Eingang zeigt
       // Tische - wer sein Essen abholt, steht am Tresen, nicht auf dem Schirm.
       // Der Wirt sieht alle Bestellungen. Der Bildschirm im Eingang zeigt nur
@@ -1432,6 +1479,7 @@ export class Haus extends DurableObject {
     const ergebnis = nimmAuf(liste, geprueft.eintrag, new Date().toISOString());
     if (!ergebnis.ok) return ergebnis;
     this.#schreib('warteliste', ergebnis.liste);
+    this.#meldeAenderung();
     return { ok: true, schon: ergebnis.schon === true };
   }
 
@@ -1446,17 +1494,18 @@ export class Haus extends DurableObject {
     const liste = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
     const dran = naechsterWartender(liste, datum, freiePersonen);
     if (!dran) { this.#schreib('warteliste', liste); return; }
-    const absender = this.#absender('service');
-    const seite = String(this.env?.GAESTE_SEITE || '');
-    if (!absender || !seite) return;
+    if (!this.#absender('service') || !this.env?.GAESTE_SEITE) return;
+    // Vermerkt wird VOR der Mail: sagen zwei kurz hintereinander ab, bekommt
+    // nicht derselbe Wartende beide Tische. Geht die Mail nicht hinaus, wartet
+    // er weiter, und der Fehlversuch steht in seiner Zeile. Bis 23.12.2026
+    // stand er dann als "verstaendigt" da, und niemand erfuhr davon.
     this.#schreib('warteliste', markiereInformiert(liste, dran, new Date().toISOString()));
-    const inhalt = wartelisteFreiMail({
-      name: dran.name, tag: datum, personen: dran.personen,
-      buchungsLink: `${seite}/tischreservierung.html?tag=${datum}`
-    });
-    this.ctx.waitUntil(this.#sende(brevoPaket({
-      absender, an: dran.email, betreff: inhalt.betreff, html: inhalt.html, text: inhalt.text
-    })));
+    const ergebnis = await this.#mittagVerstaendigen(dran);
+    const frisch = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
+    if (!frisch.some(e => e.datum === dran.datum && e.email === dran.email && e.eingetragen === dran.eingetragen)) return;
+    const stand = ergebnis.ok ? frisch : setzeMittagStatus(frisch, dran.datum, dran.email, 'wartet');
+    this.#schreib('warteliste', merkeMittagMail(stand, dran.datum, dran.email, ergebnis, new Date().toISOString()));
+    this.#meldeAenderung();
   }
 
   /** Nur fuers Haus: wie viele heute und kommend warten. Ohne Adressen. */
@@ -1493,9 +1542,12 @@ export class Haus extends DurableObject {
 
     if (art === 'mail') {
       const ergebnis = await this.#mittagVerstaendigen(eintrag);
-      // Frisch gelesen - siehe eventWartelisteAktion.
+      // Frisch gelesen - siehe eventWartelisteAktion. Und nur derselbe Eintrag:
+      // wer sich waehrend der Mail aus- und neu eingetragen hat, wartet wieder.
       const frisch = raeumeWartelisteAb(this.#lies('warteliste', []), heute);
-      this.#schreib('warteliste', merkeMittagMail(frisch, datum, email, ergebnis, new Date().toISOString()));
+      if (frisch.some(e => e.datum === datum && e.email === email && e.eingetragen === eintrag.eingetragen)) {
+        this.#schreib('warteliste', merkeMittagMail(frisch, datum, email, ergebnis, new Date().toISOString()));
+      }
       this.#meldeAenderung();
       return { ok: ergebnis.ok === true, grund: ergebnis.ok ? '' : String(ergebnis.grund || 'fehler') };
     }
@@ -1534,7 +1586,18 @@ export class Haus extends DurableObject {
   // faellt bei jedem Lesen weg - mitsamt Adresse.
 
   #eventWarteliste() {
-    return raeumeEventWartelisteAb(this.#lies('eventWarteliste', []), jetztImHaus().datum);
+    return raeumeEventWartelisteAb(this.#eventWartelisteMitDatum(), jetztImHaus().datum);
+  }
+
+  /**
+   * War der Ticketdienst weg, als sich jemand eintrug, fehlt dem Eintrag das
+   * Datum. Kennt der Dienst den Abend inzwischen, gilt dessen Datum - sonst
+   * fiele der Eintrag nach 60 Tagen weg, auch wenn der Abend erst kommt.
+   */
+  #eventWartelisteMitDatum() {
+    const termine = this.#lies('termine', {});
+    return this.#lies('eventWarteliste', [])
+      .map(eintrag => (eintrag.datum ? eintrag : { ...eintrag, datum: termine[eintrag.weg]?.termin?.date || '' }));
   }
 
   #eventWartelisteSchreib(liste) {
@@ -1667,11 +1730,12 @@ export class Haus extends DurableObject {
       const ergebnisse = [];
       for (const { id } of ziele) {
         // Vor und nach jeder Mail frisch gelesen: waehrend die Mails
-        // hinausgehen, traegt sich vielleicht jemand aus oder neu ein. Bis
-        // 22.12.2026 wurde am Ende die Liste vom Anfang zurueckgeschrieben -
-        // der eine stand dann wieder drauf, der andere war weg.
+        // hinausgehen, traegt sich vielleicht jemand aus oder neu ein, oder er
+        // antwortet. Bis 22.12.2026 wurde am Ende die Liste vom Anfang
+        // zurueckgeschrieben - der eine stand dann wieder drauf, der andere
+        // war weg.
         const eintrag = this.#eventWarteliste().find(e => e.id === id);
-        if (!eintrag) continue;
+        if (!eintrag || (art === 'mail_alle' && eintrag.status !== 'wartet')) continue;
         const ergebnis = await this.#eventWartelisteVerstaendigen(eintrag, basis, befehl?.hinweis);
         this.#schreib('eventWarteliste', merkeMail(this.#eventWarteliste(), eintrag.id, ergebnis, new Date().toISOString()));
         ergebnisse.push({ id: eintrag.id, ok: ergebnis.ok === true, grund: ergebnis.grund || '' });
@@ -1984,8 +2048,7 @@ export class Haus extends DurableObject {
 
     // Pro Liste nachsehen, nicht pro Adresse: wer die Mittagskarte hat, darf
     // sich trotzdem fuer die Termine eintragen - das sind zwei Einwilligungen.
-    const vorhanden = this.#newsletterAlle().find(eintrag =>
-      eintrag.email === email && (eintrag.liste || 'mittagskarte') === liste);
+    const vorhanden = this.#newsletterVon(email).find(eintrag => listeVon(eintrag) === liste);
     if (vorhanden?.status === 'bestaetigt') return { ok: true, schon: true };
 
     const eintrag = vorhanden
@@ -2015,13 +2078,13 @@ export class Haus extends DurableObject {
 
   /** Zu welcher Liste ein Token gehoert - fuer den Wortlaut der Bestaetigungsseite. */
   newsletterListe(token) {
-    const eintrag = this.#newsletterEiner('token', String(token || ''));
-    return eintrag ? (eintrag.liste || 'mittagskarte') : 'mittagskarte';
+    const eintrag = this.#newsletterMitToken(String(token || ''));
+    return eintrag ? listeVon(eintrag) : 'mittagskarte';
   }
 
   /** Der Klick in der Bestaetigungsmail. Erst hier entsteht die Einwilligung. */
   async newsletterJa(token) {
-    const eintrag = this.#newsletterEiner('token', String(token || ''));
+    const eintrag = this.#newsletterMitToken(String(token || ''));
     if (!eintrag) return { ok: false, grund: 'unbekannt' };
     const ergebnis = bestaetige(eintrag, new Date().toISOString());
     if (!ergebnis.ok) return ergebnis;
@@ -2029,9 +2092,12 @@ export class Haus extends DurableObject {
     return { ok: true, schon: ergebnis.schon === true };
   }
 
-  /** Der Widerruf. Loescht den Eintrag; zurueck bleibt nur die Sperre. */
+  /**
+   * Der Widerruf. Loescht die Adresse, auch bei der anderen Liste - so steht es
+   * auf der Seite dahinter. Zurueck bleibt nur die Sperre.
+   */
   async newsletterWeg(token) {
-    const eintrag = this.#newsletterEiner('token', String(token || ''));
+    const eintrag = this.#newsletterMitToken(String(token || ''));
     if (!eintrag) return { ok: false, grund: 'unbekannt' };
     const abdruck = await sperrschluessel(eintrag.email);
     this.#newsletterLoesche(eintrag.email);
@@ -2223,11 +2289,12 @@ export class Haus extends DurableObject {
         // fest, und der Aufruf meldete trotzdem einen Fehler (dritte
         // Gegenpruefung). Verschickt wird erst, wenn alles feststeht.
         //
-        // Die zugesperrten Tage liest #geschlossen() und nicht #tagIstZu():
-        // an einem Feiertag saehe #tagIstZu() die Liste gar nicht an.
+        // Gelesen wird, ohne nach einem bestimmten Tag zu fragen: an einem
+        // Feiertag saehe #tagIstZu() die zugesperrten Tage gar nicht an, und
+        // waere heute "voll", kaemen die gesperrten Zeiten nicht mehr dran.
         try {
           this.#geschlossen();
-          this.#onlineGesperrt(jetztImHaus().datum, '12:00');
+          this.#onlineGesperrt('', '12:00');
           pakete = this.#bauePakete();
         } catch (fehler) {
           unlesbar = true;
@@ -2338,7 +2405,7 @@ export class Haus extends DurableObject {
       automatik,
       zeiten: freieZeiten({
         config: this.#plan(),
-        parties: this.#alle(),
+        parties: this.#amTag(datum),
         blocked: this.#lies('blocked', []),
         standardEtage: this.#lies('standardEtage', null),
         deckel: this.#lies('deckel', null),
@@ -2629,7 +2696,11 @@ export class Haus extends DurableObject {
     }
     const alle = empfaenger(this.#newsletterAlle(), 'mittagskarte');
     let versendet = 0;
-    for (const eintrag of alle) {
+    for (const { email } of alle) {
+      // Frisch gelesen: wer sich waehrend des Versands abmeldet, bekommt keine
+      // Mail mehr.
+      const [eintrag] = empfaenger(this.#newsletterVon(email), 'mittagskarte');
+      if (!eintrag) continue;
       const inhalt = wochenkarteMail({
         karteLink: plan && seite ? `${seite}/mittagskarte.html` : `${basis}/mittagskarte.pdf`,
         abmeldeLink: `${basis}/newsletter/weg?t=${eintrag.token}`
@@ -2681,7 +2752,7 @@ export class Haus extends DurableObject {
       karte: this.#lies('menueplan', null) ? { file: 'mittagskarte.html', label: 'Mittagskarte ansehen' } : undefined,
       slots: tag
         ? freieSlots({
-          bestellungen: this.#takeawayAlle(), datum: tag.datum,
+          bestellungen: this.#abHeute('takeaway'), datum: tag.datum,
           vorbestellung: tag.vorbestellung, jetzt
         })
         : null,
@@ -2934,10 +3005,11 @@ export class Haus extends DurableObject {
    * App-Symbol, waehrend die App selbst zu ist.
    */
   async pushHausStand() {
-    const letzte = this.#lies('pushHausLetzte', null);
+    const gemerkt = this.#lies('pushHausLetzte', null);
+    const letzte = meldungGilt(gemerkt) ? gemerkt : null;
     const datum = letzte?.datum || jetztImHaus().datum;
-    const parties = this.#alle().filter(p => p.date === datum && p.status !== 'storniert' && !p.left);
-    const bestellungen = this.#takeawayAlle().filter(b => b.date === datum && b.status === 'offen');
+    const parties = this.#amTag(datum).filter(p => p.status !== 'storniert' && !p.left);
+    const bestellungen = this.#abHeute('takeaway').filter(b => b.date === datum && b.status === 'offen');
     return { ok: true, anzahl: this.#lies('pushHaus', []).length, letzte, offen: parties.length + bestellungen.length };
   }
 
@@ -3068,10 +3140,14 @@ export class Haus extends DurableObject {
     // nicht gibt, waere eine Zeile, die bei jedem Durchgang ins Leere greift.
     const termin = await holeTermin(kennung);
     if (!terminGueltig(termin)) return { ok: false, grund: 'unbekannt' };
-    const eigene = this.#lies('eigeneKennungen', []);
-    this.#schreib('eigeneKennungen', [...(Array.isArray(eigene) ? eigene : []), kennung].slice(-80));
     const verkauft = await holeVerkauft(termin.eventId);
     const preise = await holeKategorien(termin.eventId);
+    // Kennung und Abend zusammen, wenn alles gelesen ist: laege ein Abruf
+    // dazwischen, koennte das Haus den Abend waehrenddessen wieder hergeben -
+    // und er staende trotzdem im Programm.
+    const eigene = this.#lies('eigeneKennungen', []);
+    this.#schreib('eigeneKennungen', [...new Set([...(Array.isArray(eigene) ? eigene : []), kennung])].slice(-80));
+    this.#schreib('entfernteKennungen', this.#lies('entfernteKennungen', []).filter(k => k !== kennung));
     const stand = { ...this.#lies('termine', {}) };
     stand[kennung] = { geholtAm: Date.now(), termin, verkauft, verkauftMax: verkauft, preise: Array.isArray(preise) ? preise : null };
     this.#schreib('termine', stand);
@@ -3083,7 +3159,13 @@ export class Haus extends DurableObject {
     };
   }
 
-  /** Einen selbst aufgenommenen Abend wieder hergeben. */
+  /**
+   * Einen selbst aufgenommenen Abend wieder hergeben. Er bleibt weg, auch wenn
+   * die eigenen Eventseiten ihn noch verlinken: bis 23.12.2026 nahm ihn der
+   * naechste Durchgang (06:00 oder 12:00) von dort wieder auf und meldete ihn
+   * als "neuen Abend" - das Haus hatte da laengst "Entfernt." gelesen (fuenfte
+   * Gegenpruefung). Wieder aufnehmen laesst er sich jederzeit ueber den Link.
+   */
   async kennungEntfernen(wert) {
     const kennung = kennungAusLink(wert);
     const eigene = this.#lies('eigeneKennungen', []);
@@ -3091,6 +3173,7 @@ export class Haus extends DurableObject {
       return { ok: false, grund: KENNUNGEN.includes(kennung) ? 'fest' : 'unbekannt' };
     }
     this.#schreib('eigeneKennungen', eigene.filter(k => k !== kennung));
+    this.#schreib('entfernteKennungen', [...new Set([...this.#lies('entfernteKennungen', []), kennung])].slice(-120));
     const stand = { ...this.#lies('termine', {}) };
     delete stand[kennung];
     this.#schreib('termine', stand);
@@ -3162,13 +3245,16 @@ export class Haus extends DurableObject {
     }
     // Zurueckgeschrieben wird nur, was eben gelesen wurde, und in den Stand
     // von JETZT: die Abrufe dauern Sekunden, inzwischen kann ein zweiter
-    // Durchgang fertig sein oder der Wirt einen Abend aufgenommen haben. Und
-    // ein Abend, den er hergegeben hat, kommt nicht wieder auf die Seite -
-    // auch dann nicht, wenn noch jemand auf ihn wartet.
+    // Durchgang fertig sein oder der Wirt einen Abend aufgenommen haben. Was
+    // ein spaeter begonnener Durchgang gelesen hat, bleibt. Und ein Abend, den
+    // er hergegeben hat, kommt nicht wieder auf die Seite - auch dann nicht,
+    // wenn noch jemand auf ihn wartet.
     const alt = this.#lies('termine', {});
     const bekannt = new Set(this.#alleKennungen());
     const neu = { ...alt };
-    for (const kennung of kennungen) if (bekannt.has(kennung)) neu[kennung] = frisch[kennung];
+    for (const kennung of kennungen) {
+      if (bekannt.has(kennung) && !(alt[kennung]?.geholtAm > jetzt)) neu[kennung] = frisch[kennung];
+    }
     this.#schreib('termine', neu);
     // Ist ein Abend mit Wartenden wieder buchbar geworden, klingelt es
     // beim Haus: das ist der Moment, in dem der Wirt verstaendigen kann.
@@ -3216,8 +3302,12 @@ export class Haus extends DurableObject {
    * Ticketdienst wirklich gibt. Das Haus bekommt eine Meldung aufs Telefon.
    */
   async entdeckeAbende() {
-    const { kennungen, gesehen, neuGelesen, abrufe } = await entdecke(this.#lies('quellSeiten', {}), { hoechstens: 2 });
+    const { kennungen: verlinkt, gesehen, neuGelesen, abrufe } = await entdecke(this.#lies('quellSeiten', {}), { hoechstens: 2 });
     this.#schreib('quellSeiten', gesehen);
+    // Was das Haus hergegeben hat, gilt hier als nicht verlinkt - sonst naehme
+    // es dieser Durchgang wieder auf, oder der Abgleich meldete es als fehlend.
+    const entfernt = new Set(this.#lies('entfernteKennungen', []));
+    const kennungen = verlinkt.filter(k => !entfernt.has(k));
     const bekannt = new Set(this.#alleKennungen());
     const neu = kennungen.filter(k => !bekannt.has(k)).slice(0, 60);
     // Sofort vormerken statt jeden einzeln beim Ticketdienst zu pruefen
@@ -3634,7 +3724,7 @@ export class Haus extends DurableObject {
       automatik,
       ...ampelFuer({
         config: this.#plan(),
-        parties: this.#alle(),
+        parties: this.#amTag(datum),
         blocked: this.#lies('blocked', []),
         standardEtage: this.#lies('standardEtage', null),
         deckel: this.#lies('deckel', null),
@@ -3728,7 +3818,15 @@ export class Haus extends DurableObject {
       : null;
     const ergebnis = wendeAktionAn(this.#alle(), befehl);
     if (!ergebnis.ok) return { ok: false, grund: ergebnis.grund };
-    this.#ersetzeAlle(ergebnis.parties);
+    // Geschrieben wird nur die eine Zeile, um die es geht. Bis 23.12.2026 lief
+    // bei jedem "Da" und "Fertig" die ganze Tabelle neu - vier geschriebene
+    // Zeilen je gespeicherter Reservierung. Bei dreissig Gaesten am Tag waeren
+    // damit mitten im Mittag die hunderttausend Zeilen verbraucht gewesen, die
+    // Cloudflare im kostenlosen Tarif am Tag erlaubt, und danach haette bis zum
+    // naechsten Tag keine Buchung mehr geschrieben werden koennen (fuenfte
+    // Gegenpruefung). Und eine einzige kaputte Zeile hielt jeden Tipp auf.
+    if (befehl.art === 'entfernen') this.ctx.storage.sql.exec('DELETE FROM reservierungen WHERE id = ?', befehl.id);
+    else this.#sichere(ergebnis.parties.find(party => party.id === befehl.id));
     this.#meldeAenderung();
     if (vorher && vorher.status !== 'storniert') {
       this.ctx.waitUntil(this.#wartelisteAnstossen(vorher.date, vorher.guests));
@@ -3770,9 +3868,12 @@ export class Haus extends DurableObject {
 
     // Reservierungen und Bestellungen: am dreissigsten Tag nach dem Termin
     // weg. Geloescht wird ueber die Spalte `tag`, ohne eine Zeile zu lesen.
+    // Verglichen wird Text, deshalb nur Tage in der Form 2027-01-31: ein
+    // "01.02.2027" laege sonst vor jeder Grenze und waere sofort weg.
     const grenze = loeschgrenze(heute);
-    raeume('Reservierungen', () => sql.exec('DELETE FROM reservierungen WHERE tag <= ?', grenze));
-    raeume('Bestellungen', () => sql.exec('DELETE FROM takeaway WHERE tag <= ?', grenze));
+    const faellig = "tag <= ? AND tag GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
+    raeume('Reservierungen', () => sql.exec(`DELETE FROM reservierungen WHERE ${faellig}`, grenze));
+    raeume('Bestellungen', () => sql.exec(`DELETE FROM takeaway WHERE ${faellig}`, grenze));
     // Traegt eine Zeile von frueher noch eine Kopie des Gastprofils, faellt
     // sie hier heraus (#sichere).
     raeume('Profilkopien', () => {
@@ -3792,8 +3893,10 @@ export class Haus extends DurableObject {
     // nach der Frist weg, ohne dass jemand daran denken muss.
     raeume('Anmeldungen', () => {
       const eintraege = this.#newsletterAlle();
-      const bleiben = new Set(raeumeAufOffene(eintraege, jetzt).map(e => e.email));
-      for (const eintrag of eintraege) if (!bleiben.has(eintrag.email)) this.#newsletterLoesche(eintrag.email);
+      const bleiben = raeumeAufOffene(eintraege, jetzt);
+      for (const { email } of eintraege.filter(e => !bleiben.includes(e))) {
+        this.#newsletterSchreib(email, bleiben.filter(e => e.email === email));
+      }
     });
 
     // Anfragen und die beiden Wartelisten liegen je unter einem Schluessel,
@@ -3804,7 +3907,7 @@ export class Haus extends DurableObject {
     for (const [schluessel, liste, ohneAltes] of [
       ['anfragen', () => this.#lies('anfragen', []), raeumeAnfragenAuf],
       ['warteliste', () => this.#lies('warteliste', []), raeumeWartelisteAb],
-      ['eventWarteliste', () => this.#lies('eventWarteliste', []), raeumeEventWartelisteAb]
+      ['eventWarteliste', () => this.#eventWartelisteMitDatum(), raeumeEventWartelisteAb]
     ]) {
       raeume(schluessel, () => {
         const alle = liste();
@@ -3823,7 +3926,7 @@ export class Haus extends DurableObject {
     });
     raeume('letzte Meldung', () => {
       const letzte = this.#lies('pushHausLetzte', null);
-      if (letzte && !(Date.now() - Date.parse(letzte.um) <= HALTBAR_SEKUNDEN * 1000)) this.#schreib('pushHausLetzte', null);
+      if (letzte && !meldungGilt(letzte)) this.#schreib('pushHausLetzte', null);
     });
     raeume('Mailpruefung', () => {
       const probe = this.#geheim('mailversandProbe');
@@ -4069,7 +4172,7 @@ export default {
           : url.searchParams.get('t') || '';
         if (request.method === 'GET') {
           return seite('Abmelden',
-            'Möchtest du die Mittagskarte nicht mehr bekommen? Wir löschen deine Adresse dann vollständig.',
+            'Möchtest du keine Mittagskarte und keine Termine mehr per E-Mail bekommen? Wir löschen deine Adresse dann vollständig.',
             { ziel: '/newsletter/weg', token, text: 'Ja, abmelden' });
         }
         if (request.method !== 'POST') return json({ ok: false }, 405, kopf);
@@ -4382,23 +4485,32 @@ export default {
         return json(await haus.eventWartelisteAktion(body, url.origin), 200, kopf);
       }
       // Der Gast antwortet aus seiner Mail: gebucht, kein Bedarf, austragen.
-      // Ein Klick, eine Seite - das Geheimnis aus der Mail ist der Ausweis.
+      // Das Geheimnis aus der Mail ist der Ausweis.
       if (url.pathname === '/warteliste/antwort') {
         const art = url.searchParams.get('a') || '';
         const token = request.method === 'POST'
           ? await tokenAusKoerper(request)
           : url.searchParams.get('t') || '';
-        // Austragen loescht den Eintrag: erst fragen, dann handeln, wie bei der
-        // Absage. Bis 22.12.2026 genuegte der Aufruf - und den macht ein
-        // Mailprogramm, das Links vorab prueft, schon beim Zustellen. Die
-        // beiden anderen Antworten vermerken nur etwas und bleiben ein Klick.
-        if (request.method === 'GET' && art === 'austragen') {
-          return seite('Von der Warteliste austragen',
-            'Möchtest du wirklich nicht mehr auf der Warteliste stehen? Dein Eintrag wird dann samt Adresse und Telefonnummer gelöscht.',
-            { ziel: '/warteliste/antwort?a=austragen', token, text: 'Ja, austragen' });
+        // Erst fragen, dann handeln, wie bei der Absage. Ein Mailprogramm, das
+        // Links vorab prueft, ruft beim Zustellen alle drei auf: bis 22.12.2026
+        // war der Gast damit ausgetragen, und auch "kein Bedarf" genuegt, damit
+        // ihn niemand mehr verstaendigt.
+        const fragen = {
+          gebucht: ['Hast du gebucht?', 'Dann vermerken wir das, und du bekommst dafür keine Mail mehr von uns.', 'Ja, ich habe gebucht'],
+          kein_bedarf: ['Brauchst du keine Karten mehr?', 'Dann vermerken wir das, und du bekommst dafür keine Mail mehr von uns.', 'Ja, brauche keine mehr'],
+          austragen: ['Von der Warteliste austragen', 'Möchtest du wirklich nicht mehr auf der Warteliste stehen? Dein Eintrag wird dann samt Adresse und Telefonnummer gelöscht.', 'Ja, austragen']
+        };
+        if (request.method === 'GET' && Object.hasOwn(fragen, art)) {
+          const [titel, text, knopf] = fragen[art];
+          return seite(titel, text, { ziel: `/warteliste/antwort?a=${art}`, token, text: knopf });
         }
         if (request.method !== 'GET' && request.method !== 'POST') return json({ ok: false }, 405, kopf);
         const ergebnis = await haus.eventWartelisteAntwort(token, art);
+        if (!ergebnis.ok && art === 'austragen') {
+          // Meist zweimal gedrueckt: das erste Mal hat gewirkt.
+          return seite('Du stehst nicht auf der Liste',
+            'Zu diesem Link gibt es keinen Eintrag mehr auf der Warteliste. Wenn du wieder darauf stehen willst, trag dich einfach neu ein.', null, 404);
+        }
         if (!ergebnis.ok) {
           return seite('Das ging nicht',
             'Dieser Link ist abgelaufen oder der Eintrag ist schon weg. Wenn du weiter auf der Liste stehen willst, trag dich einfach neu ein.', null, 404);

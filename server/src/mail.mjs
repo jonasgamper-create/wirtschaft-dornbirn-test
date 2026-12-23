@@ -526,9 +526,9 @@ export function eventWartelisteAufnahmeMail({ name, wege, austragLinks, telefon 
 /**
  * Es gibt wieder Karten. Die Mail oeffnet die Tuer zum Ticketdienst - und
  * traegt zwei Antworten, damit der Wirt weiss, was daraus wurde: "habe
- * gebucht" und "brauche keine mehr". Beide sind ein Klick, kein Formular.
- * Beide lassen den Eintrag stehen; loeschen kann ihn der dritte Link - die
- * Eventseite sagt zu, dass er in jeder Mail steht.
+ * gebucht" und "brauche keine mehr". Beide lassen den Eintrag stehen;
+ * loeschen kann ihn der dritte Link - die Eventseite sagt zu, dass er in
+ * jeder Mail steht. Alle drei fragen auf der Seite einmal nach.
  */
 export function eventWartelisteFreiMail({ name, titel, datum, zeit, personen, ticketUrl, gebuchtLink, keinBedarfLink, austragLink = '', hinweis = '' }) {
   const wann = langesDatumMitZeit(datum, zeit);
