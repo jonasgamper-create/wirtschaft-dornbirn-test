@@ -42,6 +42,12 @@ der Dienst jeden Abend, den ihr auf euren Eventseiten (wirtschaft-dornbirn.at/ev
 eugen.family/event) auf Ticketist verlinkt, um 06:00 und 12:00 von selbst auf
 die Webseite. Wer nicht warten will: warteliste → „Jetzt nachsehen“.
 
+**Das ändert sich mit dem Umzug der Domain.** Dann gibt es die alten
+Eventseiten unter wirtschaft-dornbirn.at nicht mehr. Ab diesem Tag tragt ihr
+einen neuen Abend selbst ein, das dauert zehn Sekunden: warteliste → „Neuen
+Abend aufnehmen“ → den Link von Ticketist einfügen. Abende auf
+eugen.family/event kommen weiter von selbst.
+
 Genauso die **Ticketkategorien und Preise** der Abende: Seit 11.11.2026 liest
 die Seite sie selbst bei Ticketist, eine Änderung steht spätestens nach zwölf
 Stunden auf der Webseite. Ihr ändert sie nur in Ticketist – schicken müsst
@@ -160,5 +166,6 @@ Wirt-Ansicht als App auf dem Home-Bildschirm liegt.
 **Jemand hat den Link mit Schlüssel weitergegeben.** Programmierer anrufen:
 er erzeugt einen neuen Schlüssel, alle Geräte bekommen einen neuen Link.
 
-**Testeinträge mit „TEST“ im Namen?** Das sind Probeeinträge vom Testen. Vor
-dem echten Start entfernt sie der Programmierer.
+**Testeinträge mit „TEST“ im Namen?** Das sind Probeeinträge vom Testen. Der
+Dienst löscht sie wie jeden anderen Eintrag, sobald ihre Frist abgelaufen ist.
+Was vor dem echten Start noch dasteht, entfernt der Programmierer.

@@ -230,8 +230,8 @@ unsere Empfehlung.
 
 **So prüft ihr, dass es geklappt hat** (nach dem Umstellen): Testreservierung
 mit einer Gmail-Adresse → die Bestätigung liegt im Posteingang (nicht Spam)
-und zeigt „Wirtschaft Dornbirn ‹willkommen@…›“ als Absender. Auf die Mail
-antworten → die Antwort kommt in `willkommen@` an. Eine Anfrage über
+und zeigt „Wirtschaft Dornbirn ‹service@…›“ als Absender. Auf die Mail
+antworten → die Antwort kommt in `service@` an. Eine Anfrage über
 „Locations“ schicken → sie kommt bei `uri@eugen.family` an, und beim
 „Antworten“ auf diese Mail steht der Gast als Empfänger drin.
 

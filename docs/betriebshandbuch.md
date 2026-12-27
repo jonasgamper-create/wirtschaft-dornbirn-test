@@ -109,13 +109,23 @@ output/tischplan/ die gebauten Einzeldateien der Wirt-Ansicht – erzeugt
 | Ziel | Wie | Wann |
 |---|---|---|
 | GitHub Pages | automatisch durch `pages.yml` | bei jedem Merge auf `main` |
-| Cloudflare Pages | `npm run deploy:seite` (baut und lädt `dist/` hoch) | von Hand nach jedem Merge – oder das Projekt im Cloudflare-Dashboard mit dem Repository verbinden, dann automatisch (dabei die Umgebungsvariable `PUBLIC_ENV` auf `production` setzen) |
+| Cloudflare Pages | `npm run deploy:seite` (baut und lädt `dist/` hoch) | von Hand nach jedem Merge. Automatisch geht es nur mit einem neuen Projekt, das von Anfang an mit dem Repository verbunden ist (Umgebungsvariable `PUBLIC_ENV` auf `production`): Ein von Hand befülltes Projekt lässt sich laut Cloudflare nachträglich nicht verbinden |
 
 Beide zeigen dieselbe Seite. Ein Unterschied ist nicht zu sehen: Nur `npm run
 deploy:seite` baut sie so, dass Google sie unter der Domain zeigen darf
 (`PUBLIC_ENV=production`). Die GitHub-Kopie, die Testseite,
 `wirtschaft-dornbirn.pages.dev` und `neu.` bleiben für Google gesperrt.
-Nach dem Umzug auf die Domain bleibt nur einer (siehe `umzug-domain-plan.md`).
+**Zwei Konten, zwei Projekte.** Cloudflare verlangt, dass die Domain und das
+Projekt der Webseite im selben Konto liegen. Für den Umzug kommt deshalb im
+Konto des Hauses ein zweites Projekt dazu, `wirtschaft-dornbirn-haus`. Das
+bisherige bleibt als Rückweg und für die alten QR-Codes, bis Etappe 7 der
+Übergabe erledigt ist; so lange wird in beide ausgerollt. Das Konto steht
+immer ausdrücklich vor dem Befehl:
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=<Konto Jonas> npm run deploy:seite
+CLOUDFLARE_ACCOUNT_ID=<Konto Haus> SEITENPROJEKT=wirtschaft-dornbirn-haus npm run deploy:seite
+```
 
 ### Dienst
 
@@ -135,6 +145,13 @@ Zeilen `schedule:` erscheinen.** Die Gratisstufe erlaubt fünf Zeitpläne je
 *Konto*; die Probe hat deshalb ausdrücklich `"crons": []`. Am 17.09. hat ein
 Deploy der Probe die Zeitpläne des Echtbetriebs stillschweigend gelöscht –
 drei Tage lang gingen keine Mails hinaus. Seither: zählen.
+
+**Danach die Geheimnisse ansehen** (nur die Namen, nie die Werte):
+`npx --yes wrangler@4 secret list`. Dastehen müssen `HAUS_TOKEN`, `BREVO_KEY`,
+`BREVO_ABSENDER` und `VAPID_PRIVAT`. Sie überstehen einen Deploy – am
+Testdienst im Dezember 2026 nach mehreren Deploys nachgesehen. Im September war
+das einmal anders beobachtet worden, daher die Vorsicht und die Bemerkungen in
+`deploy.sh`.
 
 **Zurück auf den vorigen Stand** geht mit `npx --yes wrangler@4 rollback` oder
 im Cloudflare-Dashboard beim Dienst unter „Deployments“. Laut Cloudflare ändert
@@ -167,7 +184,7 @@ jemand für die andere Liste an, ersetzt das seine erste Anmeldung.
 
 | Variable | Bedeutung |
 |---|---|
-| `ALLOWED_ORIGINS` | Herkünfte, die den Dienst aus dem Browser ansprechen dürfen. Nach dem Domainumzug in der Produktion nur noch `https://wirtschaft-dornbirn.at,https://www.wirtschaft-dornbirn.at`; in der Probe bleibt `https://probe-wirtschaft-dornbirn.pages.dev` erlaubt (die Testseite). |
+| `ALLOWED_ORIGINS` | Herkünfte, die den Dienst aus dem Browser ansprechen dürfen. Die Domain steht schon darin. Am Umzugstag kommt nichts weg, sonst ginge der Rückweg nicht mehr; aufgeräumt wird erst in Etappe 7 der Übergabe. In der Probe bleibt `https://probe-wirtschaft-dornbirn.pages.dev` erlaubt (die Testseite). |
 | `GAESTE_SEITE` | Adresse der Gästeseite – daraus entstehen Links in Mails, Kalendereinträgen, Push. |
 | `DIENST_BASIS` | Eigene Adresse des Dienstes, für Links in Mails, die ohne Anfrage entstehen (Wochenkarte). |
 | `WIRT_MAIL` | Wohin Tageszettel und Wochenbericht gehen. Seit 27.10.2026 `veranstaltungen@wirtschaft-dornbirn.at` (Hausentscheid, `docs/mailadressen-entscheidung.md`). |

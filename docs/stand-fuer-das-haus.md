@@ -1,5 +1,13 @@
 # Stand der neuen Webseite · 11. November 2026
 
+> **Überholt seit 27. Dezember 2026.** Was heute gilt und wer was tut, steht im
+> Blatt „Was noch zu tun ist“ (`was-noch-zu-tun-ist.md`). Dieses Blatt bleibt
+> als Nachweis stehen, was bis November gemacht wurde. Drei Punkte darin
+> stimmen nicht mehr: Bei `eugen.family` fehlen zwei Einträge auf der Seite von
+> Brevo, deshalb braucht es zusätzlich eine Antwort des Brevo-Supports. Die
+> beiden Fragen an Hannah sind beantwortet. Und für den Umzug stehen noch
+> Entscheidungen von Wolfgang aus.
+
 Für Sarah, Hannah und Wolfgang. Dieses Blatt erklärt sich selbst – es braucht
 keine Erklärung dazu. Es sagt, **was seit eurer Nachricht vom 3. November
 gemacht ist**, **wo ihr es ansehen könnt** und **was noch offen ist und wer

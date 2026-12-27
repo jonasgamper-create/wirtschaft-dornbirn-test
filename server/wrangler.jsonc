@@ -62,9 +62,10 @@
     // Nur diese Herkuenfte duerfen den Dienst im Browser ansprechen.
     // Seit 17.09. steht die Seite unter einer eigenen Adresse
     // (wirtschaft-dornbirn.pages.dev, Cloudflare Pages, Gratisstufe). Die
-    // alte Testadresse bleibt in der Liste, solange beide laufen; beim
-    // Umzug auf wirtschaft-dornbirn.at kommt sie hierher und die anderen
-    // koennen weg.
+    // alte Testadresse bleibt in der Liste, solange beide laufen.
+    // wirtschaft-dornbirn.at steht schon hier. Am Umzugstag kommt nichts
+    // weg, sonst ginge der Rueckweg nicht mehr; aufgeraeumt wird erst danach
+    // (docs/uebergabe-wirtschaft.md, Etappe 7).
     //
     // neu.wirtschaft-dornbirn.at gehoert hierher, nicht zur Probe: das ist
     // die ECHTE neue Seite unter dem eigenen Namen des Hauses, nur noch
