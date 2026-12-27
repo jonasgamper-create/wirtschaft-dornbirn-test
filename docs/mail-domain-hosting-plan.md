@@ -1,6 +1,6 @@
 # Mailadressen, Domain und Hosting · Checkliste und Plan
 
-Stand 11. November 2026. Für Hannah, Sarah, Wolfgang und den Programmierer.
+Stand 11. November 2026, ergänzt am 27. Dezember 2026. Für Hannah, Sarah, Wolfgang und den Programmierer.
 Alles hier wurde am 11.10. direkt im Code, in der Konfiguration des Dienstes
 und im laufenden Betrieb nachgeprüft, die Punkte zu Mails, Brevo und Domain
 erneut am 10.11.2026 – nicht aus dem Gedächtnis geschrieben.

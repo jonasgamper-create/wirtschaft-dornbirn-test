@@ -1,6 +1,6 @@
 # Betriebshandbuch · Website und Dienst der „wirtschaft“ Dornbirn
 
-Stand 11. November 2026. Geschrieben für den Programmierer, der die Seite
+Stand 11. November 2026, ergänzt am 27. Dezember 2026. Geschrieben für den Programmierer, der die Seite
 übernimmt. Es beschreibt, was heute läuft, wo es läuft, wie man es
 ausrollt und was regelmäßig zu tun ist. Die älteren Einstiegsdokumente
 (`README.md`, `onboarding-kollege.md`, `final-cloud-handoff.md`, alle vom

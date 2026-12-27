@@ -4,7 +4,7 @@
 > Umzugsablauf: **`uebergabe-wirtschaft.md`**. Dieses Protokoll ist die
 > technische Abnahme dazu.
 
-Stand 11. November 2026. Dieses Dokument regelt, wie die Website, der
+Stand 11. November 2026, ergänzt am 27. Dezember 2026. Dieses Dokument regelt, wie die Website, der
 Dienst und alles, was daran hängt, von Jonas Gamper an den Kunden und dessen
 Programmierer übergehen – so, dass danach **nichts mehr bei Jonas liegt**:
 kein Konto, kein Schlüssel, keine Pflicht.

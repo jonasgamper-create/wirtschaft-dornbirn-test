@@ -1,7 +1,7 @@
 # Die neue Webseite in Betrieb nehmen
 
 Eine Anleitung für Hannah, Wolfgang und den Programmierer.
-Stand 11. November 2026.
+Stand 11. November 2026, ergänzt am 27. Dezember 2026.
 
 ---
 
