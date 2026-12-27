@@ -38,7 +38,8 @@ geöffnet.
 | `npm run check:zone` | die heutigen Einträge bei Hetzner | 27.12. | schlägt an, so soll es sein: Platzhalter und Merkdauer sind noch die alten |
 | Übernahme in den Hauptzweig, nachgestellt mit `git merge-tree` | #297 | 27.12. | als Merge-Commit ohne Konflikt. Die letzten Commits von #290, #291, #292, #293, #295 und #296 sind darin enthalten |
 | Der Umzugstag im Browser, am eigenen Rechner nachgestellt: Bau für die Domain, echte Einstellungen des Dienstes, Uhr auf Donnerstag, 14.1.2027, 8:40, Mails abgefangen | Domain mit und ohne `www`, `neu.`, bisherige Adresse, Testseite | 27.12. | 83 von 83, je Adresse: Startseite, richtiger Dienst, Tisch, Bestellung, Anfrage, alter Eventlink, Wirt-Ansicht, „Kein Mittag“, Mails, Absage über den Link in der Mail |
-| Wirt-Ansicht im Browser, 35 Abläufe gegen den echten Dienst im Arbeitsspeicher: Urlaub, Absagen, Tageswechsel, zwei Geräte, abgerissene Verbindung, fünf Breiten | `3d11c7e` | 27.12. | 226 von 226 |
+| Wirt-Ansicht im Browser, 35 Abläufe gegen den neuen Dienst im Arbeitsspeicher: Urlaub, Absagen, Tageswechsel, zwei Geräte, abgerissene Verbindung, fünf Breiten | `3d11c7e` | 27.12. | 226 von 226 |
+| „Kein Mittag“ im Browser mit echter Verbindung: Telefon und Tablet im Haus, dazu ein Gast. Zusperren, Absagen, Anrufliste, Öffnen, ein einzelner Tag im Plan | Testseite und Testdienst | 27.12. | 33 von 33. Das zweite Gerät zeigt jede Änderung ohne Neuladen |
 | Reservierung, Bestellung und Karte im Browser, 23 Abläufe: schnelles Umwählen, Aussetzer im Netz, Seiten vom Vortag | `3d11c7e` | 27.12. | 80 von 80 |
 | dasselbe, 22 weitere Abläufe ohne feste Erwartung, Zeile für Zeile mit dem Lauf davor verglichen | `3d11c7e` | 27.12. | nur gewollte Unterschiede |
 | Bisherige Seite mit dem neuen Dienst, 14 Abläufe | Dienst `5714c6b` | 27.12. | Reservieren, Absagen und Bestellen gehen. Danach änderte sich am Dienst nur der Entwurf des Menüplans |
