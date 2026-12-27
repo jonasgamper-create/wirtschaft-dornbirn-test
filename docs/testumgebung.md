@@ -57,7 +57,7 @@ einen Fingerabdruck gebunden – das Band setzt seine Eigenschaften einzeln übe
 | Datenbank | die echte | eine eigene, leere |
 | Mailversand | Brevo | **keiner** (kein Schlüssel hinterlegt) |
 | Zeitpläne | fünf (Wochenkarte, Erinnerungen, Berichte) | **keine** |
-| Brücke ins Altsystem | Takeaway-Weiterleitung | keine |
+| Altes System | liest die Karte des alten Lieferservices, falls kein Menüplan eingetragen ist | keins |
 
 Die Seite selbst ist dieselbe Datei – es gibt keine zweite Fassung, die
 auseinanderlaufen könnte. Unterschiedlich ist nur, welche Adresse aus
@@ -88,11 +88,11 @@ sieht die Bestätigung auf der Seite – aber niemand bekommt E-Mail.
 cd server && npx wrangler@4 deploy --env probe
 ```
 
-Der Hausschlüssel ist derselbe wie im Echtbetrieb, damit die bestehenden Links
-zur Wirt-Ansicht auch in der Probe funktionieren:
+Der Testdienst hat seit November einen eigenen Hausschlüssel, nicht den des
+echten Dienstes. So setzt man ihn (die Datei liegt nur auf dem eigenen Rechner):
 
 ```bash
-cd server && printf '%s' "$(cat .haus-token)" | npx wrangler@4 secret put HAUS_TOKEN --env probe
+cd server && printf '%s' "$(cat <Datei mit dem Schlüssel des Testdienstes>)" | npx wrangler@4 secret put HAUS_TOKEN --env probe
 ```
 
 ## Den Stand der Probe auffüllen

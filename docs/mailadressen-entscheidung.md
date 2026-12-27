@@ -167,10 +167,9 @@ beantwortet. Stand danach:
    aus **beiden** Formularen (Locations und Agentur) an `uri@eugen.family`
    statt an `willkommen@`. Umgesetzt als `ANFRAGE_MAIL` in beiden
    Umgebungen, live seit 10.11.2026, der Notweg der Formulare seit 11.11.; `replyTo`
-   bleibt der Gast. Offen beim Haus: die Zeile „Lieber direkt?“ über den
-   Formularen (nennt weiter `willkommen@`) und der Auftritt der
-   Bestätigungsmail und der Datenschutzseite („wirtschaft“). Rückweg: eine
-   Zeile.
+   bleibt der Gast. Die Zeile „Lieber direkt?“ über den Formularen nennt
+   seit 17.11. ebenfalls `uri@eugen.family`; die Datenschutzseite sagt, dass
+   Emma & Eugen zur Wolfgang Preuß e.U. gehört. Rückweg: eine Zeile.
 2. **Tageszettel**: Kopie an Jonas, solange er den technischen Support
    macht. Vorbereitet als `cc` an das Geheimnis `WIRT_MAIL_KOPIE`
    (Tageszettel und Wochenbericht) – **noch nicht gesetzt**, also noch

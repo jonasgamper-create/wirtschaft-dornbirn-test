@@ -21,7 +21,7 @@
 const AUSWEIS_STUNDEN = 6;
 
 /** Wie lange der Push-Dienst die Meldung aufhebt, wenn das Geraet aus ist. */
-const HALTBAR_SEKUNDEN = 20 * 60;
+export const HALTBAR_SEKUNDEN = 20 * 60;
 
 const alsBase64Url = puffer => btoa(String.fromCharCode(...new Uint8Array(puffer)))
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

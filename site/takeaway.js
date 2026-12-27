@@ -6,7 +6,7 @@ import {
   apiAdresse, bestelleTakeaway, holeBestellStatus, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte,
-} from './haus-api.js?v=ba79ed23';
+} from './haus-api.js?v=61f1dccc';
 
 const byId = id => document.getElementById(id);
 
@@ -1015,7 +1015,7 @@ function sag(text, art = 'info') {
  * nicht doppelt. Sobald der Gast etwas aendert (Gericht, Zeit, Tag, Feld),
  * wird er wieder zum Bestellknopf.
  */
-const KNOPF_TEXT = byId('taBestellen')?.textContent || 'Bestellung aufgeben';
+const KNOPF_TEXT = byId('taBestellen')?.textContent || 'Zahlungspflichtig bestellen';
 let bestellt = false;
 function dankeAmKnopf() {
   const knopf = byId('taBestellen');

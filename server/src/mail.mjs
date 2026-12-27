@@ -526,9 +526,11 @@ export function eventWartelisteAufnahmeMail({ name, wege, austragLinks, telefon 
 /**
  * Es gibt wieder Karten. Die Mail oeffnet die Tuer zum Ticketdienst - und
  * traegt zwei Antworten, damit der Wirt weiss, was daraus wurde: "habe
- * gebucht" und "brauche keine mehr". Beide sind ein Klick, kein Formular.
+ * gebucht" und "brauche keine mehr". Beide lassen den Eintrag stehen;
+ * loeschen kann ihn der dritte Link - die Eventseite sagt zu, dass er in
+ * jeder Mail steht. Alle drei fragen auf der Seite einmal nach.
  */
-export function eventWartelisteFreiMail({ name, titel, datum, zeit, personen, ticketUrl, gebuchtLink, keinBedarfLink, hinweis = '' }) {
+export function eventWartelisteFreiMail({ name, titel, datum, zeit, personen, ticketUrl, gebuchtLink, keinBedarfLink, austragLink = '', hinweis = '' }) {
   const wann = langesDatumMitZeit(datum, zeit);
   const html = rahmen('Es gibt wieder Karten', [
     kopf('Warteliste', 'Es gibt wieder Karten!'),
@@ -536,7 +538,7 @@ export function eventWartelisteFreiMail({ name, titel, datum, zeit, personen, ti
     ticketUrl ? knopf(ticketUrl, 'Jetzt Karten kaufen') : '',
     `<tr><td style="padding:16px 28px 4px;"><p style="margin:0;font:400 13px/1.6 Helvetica,Arial,sans-serif;color:#4a453d;">Sag uns kurz Bescheid, damit wir die Liste sauber halten:</p></td></tr>`,
     `<tr><td style="padding:8px 28px 4px;"><a href="${escapeHtml(gebuchtLink)}" style="display:inline-block;margin:0 8px 8px 0;padding:11px 18px;border:1px solid #244635;color:#244635;font:800 11px/1 Helvetica,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-radius:999px;">Ich habe gebucht</a><a href="${escapeHtml(keinBedarfLink)}" style="display:inline-block;margin:0 0 8px;padding:11px 18px;border:1px solid #8f887b;color:#6a655c;font:800 11px/1 Helvetica,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-radius:999px;">Brauche keine mehr</a></td></tr>`,
-    `<tr><td style="padding:12px 28px 18px;"><p style="margin:0;font:400 13px/1.6 Helvetica,Arial,sans-serif;color:#8f887b;">Die Karten sind nicht reserviert – wer zuerst kauft, hat sie. Klappt es nicht mehr, bleibt dein Eintrag auf der Liste.</p></td></tr>`
+    `<tr><td style="padding:12px 28px 18px;"><p style="margin:0;font:400 13px/1.6 Helvetica,Arial,sans-serif;color:#8f887b;">Die Karten sind nicht reserviert – wer zuerst kauft, hat sie. Klappt es nicht mehr, bleibt dein Eintrag auf der Liste.${austragLink ? ` <a href="${escapeHtml(austragLink)}" style="color:#8f887b;">von der warteliste austragen</a>` : ''}</p></td></tr>`
   ].join(''));
   return {
     betreff: `Wieder Karten: ${titel} · ${datum ? langesDatum(datum) : ''}`.trim(),
@@ -546,6 +548,7 @@ export function eventWartelisteFreiMail({ name, titel, datum, zeit, personen, ti
       + (hinweis ? `${hinweis}\n\n` : '')
       + `Ich habe gebucht: ${gebuchtLink}\nBrauche keine mehr: ${keinBedarfLink}\n\n`
       + 'Die Karten sind nicht reserviert - wer zuerst kauft, hat sie.\n'
+      + (austragLink ? `Von der Warteliste austragen: ${austragLink}\n` : '')
   };
 }
 

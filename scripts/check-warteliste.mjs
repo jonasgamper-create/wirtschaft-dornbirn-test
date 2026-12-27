@@ -42,8 +42,27 @@ check('Obergrenze haelt', (() => {
   for (let i = 0; i < HOECHSTENS_JE_TAG; i += 1) {
     volle = nimmAuf(volle, { name: 'X', email: `x${i}@b.at`, datum: '2026-09-01', personen: 2 }, 't').liste;
   }
-  return nimmAuf(volle, { name: 'Y', email: 'y@b.at', datum: '2026-09-01', personen: 2 }, 't').grund === 'voll';
+  // Wer schon draufsteht, braucht keinen neuen Platz: verstaendigt und neu
+  // eingetragen geht auch auf einer vollen Liste.
+  const wieder = nimmAuf(markiereInformiert(volle, volle[0], 't'), { ...t1, name: 'X', email: 'x0@b.at' }, 't2');
+  return nimmAuf(volle, { name: 'Y', email: 'y@b.at', datum: '2026-09-01', personen: 2 }, 't').grund === 'voll'
+    && wieder.ok && wieder.liste.length === HOECHSTENS_JE_TAG;
 })());
+
+// Verstaendigt, aber zu spaet dran, und noch einmal eingetragen: er wartet
+// wieder - hinten, mit seinen neuen Angaben, und steht nicht zweimal da.
+{
+  const verstaendigt = markiereInformiert(liste, t1, '2026-08-25T09:00:00Z')
+    .map(eintrag => (eintrag.email === 'a@b.at' ? { ...eintrag, mails: [{ um: '2026-08-25T09:00:00Z', ok: true }] } : eintrag));
+  const wieder = nimmAuf(verstaendigt, { ...t1, personen: 3 }, '2026-08-25T10:00:00Z');
+  const letzter = wieder.liste?.at(-1);
+  check('Verstaendigt und neu eingetragen: wartet wieder, hinten, einmal, mit den neuen Angaben',
+    wieder.ok && !wieder.schon && wieder.liste.length === 3 && letzter.email === 'a@b.at' && letzter.status === 'wartet'
+    && letzter.personen === 3 && letzter.eingetragen === '2026-08-25T10:00:00Z', JSON.stringify(wieder));
+  check('Verstaendigt und neu eingetragen: die frueheren Mails bleiben sichtbar', letzter.mails.length === 1);
+  check('Verstaendigt und neu eingetragen: vor ihm kommt, wer inzwischen gewartet hat',
+    naechsterWartender(wieder.liste, '2026-09-01', 4)?.email === 'c@b.at');
+}
 
 // ---- Wer kommt dran ---------------------------------------------------------
 
@@ -64,6 +83,12 @@ check('Niemand passt: null', naechsterWartender(liste, '2026-09-01', 1) === null
 check('Vergangenes verschwindet samt Adresse',
   raeumeWartelisteAb(liste, '2026-09-02').length === 0);
 check('Der Tag selbst bleibt', raeumeWartelisteAb(liste, '2026-09-01').length === 3);
+// Weiter voraus, als sich online buchen laesst, wartet niemand: das Jahr 2999
+// verginge sonst nie, und die Adresse bliebe fuer immer.
+check('Der letzte buchbare Tag bleibt, der danach nicht',
+  raeumeWartelisteAb([{ ...t1, datum: '2026-11-22' }], '2026-08-24').length === 1
+  && raeumeWartelisteAb([{ ...t1, datum: '2026-11-23' }], '2026-08-24').length === 0
+  && raeumeWartelisteAb([{ ...t1, datum: '2999-01-04' }], '2026-08-24').length === 0);
 check('markiereInformiert laesst die Eingabe unberuehrt',
   liste.every(eintrag => eintrag.status === 'wartet'));
 

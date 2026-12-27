@@ -155,10 +155,9 @@ Keines davon berührt die laufende Seite.
 **1. Auf der Testseite klicken.** Der Link steht oben. Kostet nichts, ändert
 nichts, braucht niemanden.
 
-**2. Das Hetzner-Passwort ändern.** Es stand im ausgefüllten Entscheidungsblatt
-und hat damit den Weg über Download-Ordner und Chat genommen. Der Zugang selbst
-ist vorhanden – das war die eigentliche Frage, und sie ist beantwortet. Aber
-das Passwort gehört gewechselt.
+**2. Das Hetzner-Passwort ändern.** Der Zugang selbst ist vorhanden – das war
+die eigentliche Frage, und sie ist beantwortet. Das Passwort gehört aber
+gewechselt, danach bitte kurz bestätigen.
 
 **3. Die drei Konten anlegen.** GitHub, Cloudflare und Brevo, alle drei auf
 `veranstaltungen@wirtschaft-dornbirn.at`, alle drei kostenlos. Brevo und
@@ -178,10 +177,12 @@ Klick auf *Authenticate* erledigt seit 15. November der Dienst; offen ist nur
 der Schlüssel für den Dienst (Schritt 4). Bis dahin ändert sich am Versand
 nichts.
 
-**5. `eugen.family` – erledigt, ohne Uri.** Zwei der Mailadressen aus eurem
-Entscheidungsblatt gehören zu `eugen.family`, nicht zu eurer Domain. Die
-Einträge dafür sind ebenfalls gesetzt; `eugen.family` ist genauso weit wie
-`wirtschaft-dornbirn.at`. Mit Uri ist nichts mehr zu klären.
+**5. `eugen.family` – auf eurer Seite erledigt, ohne Uri.** Zwei der
+Mailadressen aus eurem Entscheidungsblatt gehören zu `eugen.family`, nicht zu
+eurer Domain. Die Einträge dafür sind ebenfalls gesetzt. Seit 18. November
+fehlen aber zwei Gegenstücke auf der Seite von Brevo. Das kann nur der
+Brevo-Support beheben; der fertige Text steht in `was-noch-zu-tun-ist.md`. Mit
+Uri ist nichts mehr zu klären.
 
 ---
 
@@ -332,8 +333,9 @@ Dieser Schritt ändert für Gäste nichts, lässt sich jederzeit zurücknehmen u
 gehört an einen eigenen Tag, lange vor dem Umzug. Danach prüft der
 Programmierer mit einem Befehl, ob es gewirkt hat.
 
-Der Platzhalter selbst bleibt vorerst stehen. Beim Umzug wird er mit
-entschieden.
+Den Platzhalter `*` selbst stellt man beim Umzug ebenfalls auf
+`A 78.47.8.180` (`uebergabe-wirtschaft.md`, Etappe 6). Er fängt jeden Namen
+auf, an den gerade niemand denkt.
 
 **Eine Frage dazu an euch:** Werden diese drei Adressen überhaupt noch
 gebraucht? Der Lieferdienst wird von der neuen Seite verlinkt, also vermutlich
@@ -605,11 +607,10 @@ geblieben waren, hat Hannah am 3. November beantwortet:
   20 ab Januar 2027. Niemand muss etwas schicken.
 - **`kueche@`:** bleibt.
 
-Neu offen ist eine Kleinigkeit: Die Zeile „Lieber direkt?" über den beiden
-Anfrageformularen nennt weiter Telefonnummer und `willkommen@`, und die
-Bestätigungsmail an den Gast und die Datenschutzseite sprechen weiter von der
-„wirtschaft". Soll das so bleiben, obwohl die Anfragen jetzt an
-`uri@eugen.family` gehen?
+Auch die Zeile „Lieber direkt?" über den beiden Anfrageformularen ist geklärt:
+Dort steht seit 17. November `uri@eugen.family`. Emma & Eugen ist keine eigene
+Firma, sondern gehört zur Wolfgang Preuß e.U.; so steht es auf der
+Datenschutzseite.
 
 ---
 
@@ -661,7 +662,8 @@ zu dieser einen Veröffentlichung und wird nicht weitergegeben – der Dienst
 nimmt sie als Herkunft nicht an.
 
 Die echte Seite veröffentlicht `npm run deploy:seite`. Die beiden Befehle
-unterscheiden sich nur im Ziel.
+unterscheiden sich im Ziel und in einem Punkt, den man nicht sieht: Nur die
+echte Seite wird so gebaut, dass Google sie unter der Domain zeigen darf.
 
 ### Prüfen, ob die Testseite wirklich die Testseite ist
 
@@ -777,15 +779,19 @@ annimmt. Die zweite sagt, was noch an Jonas hängt.
 - Einen zweiten SPF-Eintrag anlegen statt den bestehenden zu ändern. Zwei sind
   ungültig.
 - Die alte Seite am Umhängetag abschalten. Damit ist der Rückweg weg.
-- Takeaway im Echtbetrieb testen. `ALT_TAKEAWAY` leitet an den echten
-  Lieferdienst weiter, daraus entsteht eine echte Bestellung.
-- Am Umzugstag die Indexsperre vergessen. Ohne `PUBLIC_ENV=production` baut
-  `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die alles
-  sperrt. Richtig:
+- Takeaway im Echtbetrieb testen, ohne dem Haus Bescheid zu sagen: Daraus
+  entsteht eine echte Bestellung in der Wirt-Ansicht und eine Mail an den
+  Service.
+- Den Testbau unter der Domain veröffentlichen. Ohne `PUBLIC_ENV=production`
+  baut `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die
+  alles sperrt. Seit 23.12.2026 setzt `npm run deploy:seite` den Schalter
+  selbst – am Umzugstag und bei jeder Änderung danach. Richtig:
 
   ```bash
-  PUBLIC_ENV=production npm run deploy:seite
+  npm run deploy:seite
   SEITE=https://wirtschaft-dornbirn.at npm run check:umzug
   ```
 
-  Die Prüfung sagt es, wenn es vergessen wurde.
+  Die Prüfung sagt es, wenn doch der Testbau liegt. Unter
+  `wirtschaft-dornbirn.pages.dev` und `neu.` hält eine Kopfzeile
+  (`site/_headers`) die Seite aus Google heraus.

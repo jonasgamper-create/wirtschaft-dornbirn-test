@@ -7,8 +7,7 @@ Anleitung kommen sie von euren eigenen Adressen, zum Beispiel
 `service@wirtschaft-dornbirn.at`.
 
 - **Wer:** eine von euch beiden – wer sich bei Brevo anmelden kann. Jonas
-  braucht ihr dafür nur, wenn euer Gerät in der Wirt-Ansicht noch nicht
-  angemeldet ist – dann schickt er den Link dafür.
+  braucht ihr dafür nicht.
 - **Dauer:** etwa 20 Minuten.
 - **Kosten:** keine.
 - **Risiko:** keines. Umgestellt wird erst ganz am Ende, nach einer Probe.
@@ -36,9 +35,10 @@ anklicken.
   Anmelden jedes Mal einen Code aufs Handy, kommt er auf demselben Weg.
 - [ ] Auf deinem Gerät (Handy, Tablet oder Laptop) ist die **Wirt-Ansicht**
   angemeldet: Unten stehen die Reiter heute · karte · warteliste · haus.
-  Steht dort stattdessen „Dieses Gerät anmelden“, brauchst du den Link mit
-  dem **Hausschlüssel** – den schickt dir Jonas. Einmal öffnen, dann bleibt
-  das Gerät angemeldet. In dieses Feld gehört nicht der Brevo-Schlüssel.
+  Steht dort stattdessen „Dieses Gerät anmelden“: bei **Schlüssel** das
+  **Passwort des Hauses** für die Wirt-Ansicht eingeben (auf Groß- und
+  Kleinschreibung achten) und auf **Anmelden** drücken. Danach bleibt das
+  Gerät angemeldet. In dieses Feld gehört nicht der Brevo-Schlüssel.
 - [ ] Du kannst in ein **Postfach** schauen, zum Beispiel
   `veranstaltungen@wirtschaft-dornbirn.at`. Dorthin gehen gleich fünf
   Testmails.
@@ -57,6 +57,11 @@ jeweils beides.
 **Zeigt Brevo bei euren Domains „Nicht authentifiziert“?** Das ist richtig
 so. Dort nichts anklicken, auch nicht „Authentifizieren“ – das erledigt die
 Webseite in Schritt 2.
+
+**„Nicht gebrandet“ bleibt so, auch später.** Dort nie etwas einrichten, vor
+allem nichts mit „mail“: Unter diesem Namen läuft euer Mailserver bei
+Hetzner. Würde er auf Brevo umgeleitet, käme bei euch keine Post mehr an.
+Für den Versand braucht es kein Branding.
 
 1. [ ] Im Browser diese Adresse öffnen:
    [app.brevo.com/settings/keys/api](https://app.brevo.com/settings/keys/api).
@@ -191,6 +196,9 @@ deaktivieren** (Deactivate the automatic IP blocking) wählen. Das ist normal.
 
 - [ ] In der Wirt-Ansicht ist der Kasten **Mailversand** grün und sagt
   „Umgestellt“.
+- [ ] In Brevo unter **Absender, Domains & dedizierte IPs** → **Domains**
+  steht bei beiden Domains **Authentifiziert**. „Nicht gebrandet“ bleibt –
+  das ist richtig so (siehe Schritt 1).
 - [ ] In Brevo steht bei der IP-Sperre in der Zeile **API keys**
   (API-Schlüssel) **Deactivated** (deaktiviert).
 - [ ] Auf einem Gerät, das auch andere benutzen: in Brevo abmelden.
@@ -228,7 +236,7 @@ wissen“).
 | Versand im Konto noch nicht freigeschaltet | Brevo muss euer Konto erst freischalten. Die Vorlage unten an den Brevo-Support schicken. Die Antwort kommt meist in ein bis zwei Werktagen. Danach mit Schritt 1 neu anfangen. |
 | … Der Schlüssel darf die Domain nicht beglaubigen | In Brevo beim Schlüssel auf die drei Punkte → **Edit API key**, Code eingeben, bei **Account** **Read/write** wählen und auf **Save changes** (speichern) klicken. Dann den Schlüssel noch einmal einfügen. Hast du ihn nicht mehr: Schritt 1 noch einmal. |
 | Dem Schlüssel fehlen Rechte | Wie in der Zeile darüber, aber bei **Transactional email** **All** und bei **Account** **Read/write** wählen. |
-| … Brevo findet noch nicht alle Einträge (fehlt: …) | In ein paar Stunden noch einmal prüfen. Bleibt es so: Markus fragen. Er vergleicht die genannten Einträge bei Hetzner mit denen in Brevo (Brevo → Domains → die Domain). |
+| … Brevo findet noch nicht alle Einträge (fehlt: …) | In ein paar Stunden noch einmal prüfen. Bleibt es bei `eugen.family` so: den Brevo-Support fragen, denn dort fehlt etwas auf der Seite von Brevo (Stand 27.12.2026; der fertige Text steht im Blatt „Was noch zu tun ist“). Sonst Markus fragen. Er vergleicht die genannten Einträge bei Hetzner mit denen in Brevo (Brevo → Domains → die Domain). |
 | … ist noch nicht beglaubigt | In einer Stunde noch einmal prüfen. |
 | … steht nicht in eurem Brevo-Konto | In Brevo unter **Einstellungen** → **Absender, Domains & dedizierte IPs** (Senders, Domains, IPs) → **Domains** auf **Eine neue Domäne hinzufügen** (Add a domain) klicken und die Domain eintragen. Die Einträge bei Hetzner stehen schon. |
 | Brevo kennt den Schlüssel nicht | Den Schlüssel noch einmal ganz kopieren und einfügen – oder Schritt 1 noch einmal. |

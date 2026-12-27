@@ -18,7 +18,7 @@ import {
   frischeWarteliste, gibAbendHer, nimmAbendAuf, sendeMittagWartelisteAktion,
   holeHinweis, setzeHinweis, sendeAnfrageAktion,
   brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, stelleMailversandUm
-} from './haus-api.js?v=ba79ed23';
+} from './haus-api.js?v=61f1dccc';
 import { liesMenueplan, zeichneMenueplan } from './wirt-menueplan.mjs?v=de7cbcf5';
 import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=fb2735d0';
 import { istOffenerTag, naechsterOffenerTag } from './feiertage.mjs?v=def9b961';
@@ -100,6 +100,13 @@ async function start() {
   // Erst der letzte bekannte Stand, dann der offene Draht. So steht sofort
   // etwas da, auch wenn der Draht eine Sekunde braucht.
   const erster = await holeStand(hausToken());
+  // Der gespeicherte Schluessel gilt nicht mehr - der Hausschluessel wurde
+  // geaendert (17.11.2026). Ohne das hier haengt die App endlos bei
+  // "verbinde neu", und eine Homescreen-App hat keine Adresszeile fuer den
+  // neuen Link. Also wieder anmelden lassen. Der alte Wert bleibt liegen, bis
+  // ein neuer angenommen ist: ein kurzer Aussetzer beim Ausrollen sperrt so
+  // niemanden dauerhaft aus.
+  if (erster?.grund === 'token') { zeigeAnmelden(); return; }
   if (erster?.stand) { stand = erster.stand; male(); }
 
   bleibVerbunden(hausToken() || 'offen', neuerStand => {
@@ -1509,8 +1516,8 @@ function mittagZeile(eintrag) {
   wer.append(name, wann, kontakt);
 
   // Derselbe Verlauf wie bei den Abenden: jede Mail mit Zeit und ob sie
-  // hinausging. Die Automatik schreibt hier nur informiertUm - darum zaehlt
-  // beides.
+  // hinausging. Bis 23.12.2026 schrieb die Automatik hier nur informiertUm -
+  // Eintraege von damals haben keine Mails, darum zaehlt beides.
   const teile = (eintrag.mails || []).map(m => m.ok
     ? `Mail ${stempel(m.um)}`
     : `Mail ${stempel(m.um)} nicht zugestellt (${m.grund === 'nicht_eingerichtet' ? 'kein Versand eingerichtet' : m.grund || 'Fehler'})`);

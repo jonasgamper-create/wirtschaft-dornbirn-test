@@ -17,7 +17,7 @@ export async function apiAdresse() {
   // In der Einzeldatei steht die Adresse im Dokument: sie liegt allein unter
   // /tischplan/ und kann data/haus.json nicht nachladen.
   const haus = window.WIRTSCHAFT_HAUS;
-  const eingebettet = String((window.WIRTSCHAFT_PROBE && haus?.probe) || haus?.api || '').trim().replace(/\/+$/, '');
+  const eingebettet = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
   if (eingebettet) {
     gemerkt = /^https?:\/\//.test(eingebettet) ? eingebettet : '';
     return gemerkt;
@@ -26,7 +26,7 @@ export async function apiAdresse() {
     const antwort = await fetch(`${KONFIG}?t=${Date.now()}`, { cache: 'no-store' });
     const daten = await antwort.json();
     // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-    const adresse = String((window.WIRTSCHAFT_PROBE && daten?.probe) || daten?.api || '').trim().replace(/\/+$/, '');
+    const adresse = String((window.WIRTSCHAFT_PROBE ? daten?.probe : daten?.api) || '').trim().replace(/\/+$/, '');
     gemerkt = /^https?:\/\//.test(adresse) ? adresse : '';
   } catch {
     gemerkt = '';
@@ -294,7 +294,12 @@ export const leereTag = token => ruf('/api/tag/leeren', { methode: 'POST', koerp
 export const stelleTagWiederHer = token =>
   ruf('/api/tag/wiederherstellen', { methode: 'POST', koerper: {}, token });
 
-export const holeStand = token => ruf('/api/stand', { token });
+/**
+ * Der Stand beim Laden der Seite. Die Rolle entscheidet wie beim Live-Draht,
+ * was mitkommt - sonst laedt die Kueche beim Oeffnen einmal alles.
+ */
+export const holeStand = (token, rolle = 'haus') =>
+  ruf(`/api/stand?rolle=${encodeURIComponent(rolle)}`, { token });
 
 /** Der Monat in Zahlen - anonym gezaehlt, nur mit Hausschluessel lesbar. */
 export const holeZahlen = (monat, token) =>

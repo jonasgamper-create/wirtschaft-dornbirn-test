@@ -1,13 +1,13 @@
 {
   "_hinweis": "Preise und freie Karten je Ticketkategorie, gelesen aus der oeffentlichen Schnittstelle des Ticketdienstes (/api/ticket-categories?eventId=<nummer>) von scripts/sync-termine.mjs - nicht von Hand aendern. Rueckfall fuer Eventseite, Startseite und Dienst, wenn der Ticketdienst nicht antwortet; im Betrieb liest der Dienst die Kategorien selbst. 'frei' ist der Stand vom Datum unten - eine Kategorie mit 0 ist ausverkauft.",
-  "stand": "2026-11-10",
+  "stand": "2026-12-22",
   "quelle": "https://www.ticketist.io/api/ticket-categories?eventId=<nummer>",
   "preise": {
     "arnarn-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 75,
-        "frei": 168
+        "frei": 145
       }
     ],
     "arnarn-only-2027": [
@@ -21,70 +21,70 @@
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 110
+        "frei": 0
       }
     ],
     "comedy-01-only-2027": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 18
+        "frei": 10
       }
     ],
     "comedy-02-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 168
+        "frei": 59
       }
     ],
     "comedy-02-only-2027": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 18
       }
     ],
     "comedy-03-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 180
+        "frei": 143
       }
     ],
     "comedy-03-only-2027": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 14
       }
     ],
     "comedynacht-01-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 88,
-        "frei": 180
+        "frei": 51
       }
     ],
     "comedynacht-02-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 88,
-        "frei": 149
+        "frei": 30
       }
     ],
     "comedynacht-03-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 88,
-        "frei": 184
+        "frei": 177
       }
     ],
     "comedynacht-04-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 88,
-        "frei": 186
+        "frei": 177
       }
     ],
     "comedynacht-05-2026-1": [
@@ -105,21 +105,21 @@
       {
         "name": "Stehplatz (Parterre)",
         "preis": 27,
-        "frei": 472
+        "frei": 0
       }
     ],
     "dabado-charity-dinner": [
       {
         "name": "Sitzplatz mit 3-Gänge-Menü (Galerie)",
         "preis": 68,
-        "frei": 28
+        "frei": 0
       }
     ],
     "dinner-comedy-04-2026": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 8
+        "frei": 0
       }
     ],
     "dinner-comedy-04-only-2026": [
@@ -140,7 +140,7 @@
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 16
+        "frei": 0
       }
     ],
     "dinner-comedy-06-2026": [
@@ -154,7 +154,7 @@
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 14
+        "frei": 12
       }
     ],
     "dinner-comedy-07-2026": [
@@ -175,49 +175,61 @@
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 96
+        "frei": 0
       }
     ],
     "dinner-comedy-08-only-2026": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 0
       }
     ],
     "einarsson-sitzplatz-2027": [
       {
         "name": "Sitzplatz",
         "preis": 38,
-        "frei": 109
+        "frei": 73
       }
     ],
     "einarsson-stehplatz-2027": [
       {
         "name": "Stehplatz (Parterre)",
         "preis": 28,
-        "frei": 488
+        "frei": 396
+      }
+    ],
+    "fabio-landert-2027": [
+      {
+        "name": "Kategorie 1",
+        "preis": 44,
+        "frei": 5
+      },
+      {
+        "name": "Kategorie 2",
+        "preis": 40,
+        "frei": 19
       }
     ],
     "faschingsball": [
       {
         "name": "Sitzplatz inkl. 3-Gänge Menü",
         "preis": 78,
-        "frei": 134
+        "frei": 54
       }
     ],
     "faschingsball-only": [
       {
         "name": "Stehplatz",
         "preis": 28,
-        "frei": 290
+        "frei": 283
       }
     ],
     "gabrielcastaneda-2027": [
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 186
+        "frei": 172
       }
     ],
     "gabrielcastaneda-only-2027": [
@@ -231,53 +243,53 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 163
+        "frei": 149
       }
     ],
     "ganschbreinschmid-only-2027": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 16
+        "frei": 12
       }
     ],
     "genussroute": [
       {
         "name": "Start-Location: \"wirtschaft\"",
         "preis": 88,
-        "frei": 36
+        "frei": 33
       },
       {
         "name": "Start-Location: Gasthaus Schiffle",
         "preis": 88,
-        "frei": 51
+        "frei": 45
       },
       {
         "name": "Start-Location: Gasthaus Gemsle",
         "preis": 88,
-        "frei": 66
+        "frei": 63
       },
       {
         "name": "Start-Location: Panoramarestaurant Karren",
         "preis": 88,
-        "frei": 111
+        "frei": 99
       },
       {
         "name": "Start-Location: Emma&Eugen im Kulturhaus",
         "preis": 88,
-        "frei": 65
+        "frei": 63
       }
     ],
     "geschwister-pfister-1": [
       {
         "name": "Kategorie 1",
         "preis": 42,
-        "frei": 172
+        "frei": 131
       },
       {
         "name": "Kategorie 2",
         "preis": 39,
-        "frei": 257
+        "frei": 243
       }
     ],
     "hader-02-2026": [
@@ -296,35 +308,35 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 71
+        "frei": 0
       }
     ],
     "hanskaspasenkel-2026-only": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 19
+        "frei": 0
       }
     ],
     "heidelbeerhugo": [
       {
         "name": "Sitzplatz",
         "preis": 28,
-        "frei": 347
+        "frei": 328
       }
     ],
     "italiantribute-2027": [
       {
         "name": "Dinner & Konzert (3-Gänge Menü)",
         "preis": 78,
-        "frei": 165
+        "frei": 114
       }
     ],
     "italiantribute-only-2027": [
       {
         "name": "Konzert Only (Stehplatz)",
         "preis": 38,
-        "frei": 200
+        "frei": 188
       }
     ],
     "kellner-2026": [
@@ -345,28 +357,28 @@
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 78,
-        "frei": 131
+        "frei": 33
       }
     ],
     "kernoelamazonen-only-2027": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 38,
-        "frei": 20
+        "frei": 18
       }
     ],
     "krauthobel-2026": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 78,
-        "frei": 87
+        "frei": 0
       }
     ],
     "krauthobel-2026-only": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 38,
-        "frei": 16
+        "frei": 0
       }
     ],
     "kulis-02-2026": [
@@ -416,14 +428,14 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 190
+        "frei": 186
       }
     ],
     "loveandtheft-only-2027": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 18
       }
     ],
     "luis-02-2026": [
@@ -452,7 +464,7 @@
       {
         "name": "Kategorie 2",
         "preis": 36,
-        "frei": 1
+        "frei": 0
       },
       {
         "name": "Kategorie 3",
@@ -477,25 +489,18 @@
         "frei": 0
       }
     ],
-    "martinimarkt-afterparty-2": [
-      {
-        "name": "Stehplatz",
-        "preis": 10,
-        "frei": 0
-      }
-    ],
     "maxjoseph-2027": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 183
+        "frei": 169
       }
     ],
     "maxjoseph-only-2027": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 18
+        "frei": 16
       }
     ],
     "meyle-2026": [
@@ -519,7 +524,7 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 78,
-        "frei": 96
+        "frei": 0
       }
     ],
     "naturally7-only-2027": [
@@ -540,77 +545,77 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 115
+        "frei": 0
       }
     ],
     "notenlos-2026-only": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 14
+        "frei": 0
       }
     ],
     "notenlos-2027": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 172
+        "frei": 121
       }
     ],
     "notenlos-only-2027": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 17
       }
     ],
     "philippsmusikzimmer-01-2027": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 190
+        "frei": 131
       }
     ],
     "philippsmusikzimmer-01-only-2027": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 18
       }
     ],
     "philippsmusikzimmer-02-2026": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 81
+        "frei": 0
       }
     ],
     "philippsmusikzimmer-02-only-2026": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 4
+        "frei": 0
       }
     ],
     "rebeltell-2026": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 58
+        "frei": 0
       }
     ],
     "rebeltell-2026-only": [
       {
         "name": "konzert only (stehplatz)",
         "preis": 28,
-        "frei": 15
+        "frei": 0
       }
     ],
     "rock4-2026": [
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 7
+        "frei": 0
       }
     ],
     "rock4-2026-only": [
@@ -624,7 +629,7 @@
       {
         "name": "dinner & konzert (sitzplatz)",
         "preis": 68,
-        "frei": 169
+        "frei": 157
       }
     ],
     "schicksisters-only-2027": [
@@ -641,6 +646,13 @@
         "frei": 0
       }
     ],
+    "singsalong-2027": [
+      {
+        "name": "Sitzplatz (freie Platzwahl)",
+        "preis": 22,
+        "frei": 185
+      }
+    ],
     "spoerk-2026": [
       {
         "name": "dinner & comedy (sitzplatz)",
@@ -653,6 +665,20 @@
         "name": "comedy only (stehplatz)",
         "preis": 28,
         "frei": 0
+      }
+    ],
+    "stefan-voegel": [
+      {
+        "name": "dinner & comedy (sitzplatz)",
+        "preis": 78,
+        "frei": 99
+      }
+    ],
+    "stefanvoegel-only-2027": [
+      {
+        "name": "comedy only (stehplatz)",
+        "preis": 38,
+        "frei": 20
       }
     ],
     "themonroes-2026": [
@@ -673,14 +699,14 @@
       {
         "name": "dinner & comedy (sitzplatz)",
         "preis": 68,
-        "frei": 167
+        "frei": 149
       }
     ],
     "tobiasgnacke-only-2027": [
       {
         "name": "comedy only (stehplatz)",
         "preis": 28,
-        "frei": 20
+        "frei": 18
       }
     ],
     "ullitroy-brunch-2026": [

@@ -3,6 +3,14 @@
 > **Seit 01.10. gilt `uebergabe-wirtschaft.md` als Ablauf** (mit Generalprobe,
 > Absicherung der Unterdomains und Rückweg). Dieses Dokument bleibt als
 > technische Ergänzung.
+>
+> **Drei Stellen hier sind überholt** (Stand 27.12.2026, es gelten die Etappen 5
+> und 6 der Übergabe): Abschnitt 2a – die Domain kommt nicht an das bisherige
+> Projekt, sondern an ein neues im Konto des Hauses, weil Cloudflare Domain und
+> Projekt im selben Konto verlangt. Abschnitt 3, Schritt 4 – die alten Adressen
+> bleiben am Umzugstag in `ALLOWED_ORIGINS`, sonst ginge der Rückweg nicht mehr.
+> Abschnitt 3, Schritt 6 – die QR-Codes zeigen heute auf die bisherige Adresse
+> und werden am Umzugstag mit `npm run umstellen` neu erzeugt.
 
 Stand 11. November 2026. Die Seite ist fertig getestet (siehe Abschnitt 5)
 und läuft unter `wirtschaft-dornbirn.pages.dev`. Dieses Dokument ist die

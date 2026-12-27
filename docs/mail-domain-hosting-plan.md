@@ -173,7 +173,7 @@ und läuft weiter wie bisher. Was fehlt, sind Einträge *in* der Domain.
 | Etappe 4 – **erledigt** | **vier Einträge von Brevo** (Bestätigungscode, zwei DKIM, DMARC) aus dem Brevo-Konto des Hauses – gesetzt für `wirtschaft-dornbirn.at` und `eugen.family` (Sarah mit Markus, Anfang November; von außen geprüft am 10.11.2026) | Danach darf Brevo als `willkommen@wirtschaft-dornbirn.at` senden; Gmail und Outlook nehmen die Mails an – sobald die Schritte unter dieser Tabelle erledigt sind |
 | Etappe 4 – **erledigt** | SPF ergänzt: aus `v=spf1 a mx ~all` wurde `v=spf1 a mx include:spf.brevo.com ~all` (beide Domains, geprüft am 10.11.2026) | Gleiches Ziel |
 | Etappe 5 | `neu` · CNAME · `<projekt>.pages.dev` | die **echte** neue Seite unter `neu.wirtschaft-dornbirn.at` (keine Probe: wer dort bucht, hat gebucht), bevor die Hauptadresse umzieht; noch nicht eingerichtet |
-| Etappe 6 | Alle Unteradressen, die heute am Platzhalter `*` hängen (gutscheine, lieferservice, webmail, autodiscover, ftp, shop, test), **einzeln** als A-Eintrag auf `78.47.8.180` anlegen | Sie funktionieren nach dem Umzug weiter |
+| Etappe 6 | Alle Unteradressen, die heute am Platzhalter `*` hängen (gutscheine, lieferservice, tischreservierung, webmail, autodiscover, ftp, shop, test), **einzeln** als A-Eintrag auf `78.47.8.180` anlegen | Sie funktionieren nach dem Umzug weiter |
 | Etappe 6 | Zone zu Cloudflare: alle Einträge aus dem Anhang der Übergabe übernehmen, dann beim Registrar die **Nameserver** auf die zwei von Cloudflare stellen. **Die Domain bleibt bei Hetzner registriert** – nur die Verwaltung der Einträge zieht um | Apex `wirtschaft-dornbirn.at` auf die neue Seite |
 | 2027 | DMARC von `p=none` auf `p=quarantine` | Schutz vor Fälschungen im Namen des Hauses, sobald drei Monate lang nur Brevo und Hetzner senden |
 
@@ -218,7 +218,7 @@ muss** betreibt, gewinnt.
 
 | Rang | Lösung | Kosten | Warum | Nachteil |
 |---|---|---|---|---|
-| **1 · Empfehlung** | **Cloudflare Pages + Workers**, DNS bei Cloudflare (so ist es heute gebaut) | **0 €/Monat**. Gratisstufe: 100 000 Aufrufe des Dienstes pro Tag, 500 Veröffentlichungen im Monat, Datenbank des Dienstes inklusive – das Haus braucht davon unter 5 % | Seite, Dienst, Zertifikat, DNS und Schutz vor Angriffen in **einem** Konto; Veröffentlichung in zwei Minuten; läuft seit Monaten so; alle Anleitungen und Prüfskripte passen | Die Zone muss zu Cloudflare (Etappe 6). Der Dienst ist Cloudflare-spezifisch – ein Wechsel kostete einen Programmierer etwa zwei Tage |
+| **1 · Empfehlung** | **Cloudflare Pages + Workers**, DNS bei Cloudflare (so ist es heute gebaut) | **0 €/Monat**. Gratisstufe: 100 000 Aufrufe des Dienstes pro Tag, 500 Veröffentlichungen im Monat, Datenbank des Dienstes inklusive – ein gewöhnlicher Tag braucht davon höchstens ein Zehntel, ein sehr voller knapp die Hälfte (gemessen am 23.12.2026, Betriebshandbuch §1; gilt ab dem Ausrollen dieses Standes, der bisherige kommt schon an einem gewöhnlichen Tag über die Grenze) | Seite, Dienst, Zertifikat, DNS und Schutz vor Angriffen in **einem** Konto; Veröffentlichung in zwei Minuten; läuft seit Monaten so; alle Anleitungen und Prüfskripte passen | Die Zone muss zu Cloudflare (Etappe 6). Der Dienst ist Cloudflare-spezifisch – ein Wechsel kostete einen Programmierer etwa zwei Tage |
 | 2 | **GitHub Pages** für die Seite + **Cloudflare Workers** für den Dienst, **DNS bleibt bei Hetzner** | 0 €/Monat | Läuft heute schon parallel als Ausweichweg; die Hauptadresse geht über vier A-Einträge bei Hetzner, **ohne** Nameserver-Wechsel | Zwei Anbieter, zwei Stellen für Zertifikat und Ausfallsuche; `github.io`-Adressen ändern sich bei der Übergabe des Repositories; keine Weiterleitungen (`_redirects`) für die 45 alten WordPress-Adressen – die müssten anders gelöst werden |
 | 3 | **Hetzner Webspace** (dort liegt heute WordPress) für die Seite + Cloudflare Workers für den Dienst | 0 € zusätzlich (Paket besteht) | Ein Anbieter für Domain, Mail und Seite; vertraut | Veröffentlichen per SFTP von Hand oder mit zusätzlicher Automatik; keine Vorschau je Pull Request; Dienst trotzdem bei Cloudflare, also **kein** echter Ein-Anbieter-Vorteil. Nur sinnvoll, wenn Cloudflare irgendwann wegfällt |
 
@@ -248,7 +248,7 @@ bringt nichts, was das Haus braucht.
 | Cloudflare (Seite, Dienst, Testumgebung), GitHub, Brevo (Mailversand) | 0 €, heute und nach dem Umzug |
 | Hetzner-Paket (Domain, bezahlt bis August 2027; Postfächer; alte Seite) | wie bisher. Nach dem Umzug fällt es **nicht ganz weg**: die Postfächer bleiben, `gutscheine.` und `lieferservice.` laufen dort weiter. Nach Etappe 7 kann Hannah prüfen, ob eine kleinere Stufe reicht – **Postfächer und Domain dürfen dabei nicht wegfallen** |
 | Ticketist | Gebühren wie bisher |
-| Später, nur bei Bedarf | Brevo Starter 7 €/Monat (erst über 300 Mails am Tag); Cloudflare Workers Paid 5 USD/Monat (erst ab 100 000 Aufrufen am Tag oder einem sechsten Zeitplan – heute unter 5 % genutzt) |
+| Später, nur bei Bedarf | Brevo Starter 7 €/Monat (erst über 300 Mails am Tag); Cloudflare Workers Paid 5 USD/Monat (erst ab 100 000 Aufrufen am Tag, einem sechsten Zeitplan oder wenn die Datenbank ihre Tagesgrenze erreicht – mit dem neuen Stand des Dienstes an einem sehr vollen Tag knapp zur Hälfte genutzt) |
 | Programmierer | 2–6 Stunden im Jahr für Pflege (Abschnitt 6); dazu, was das Haus an Änderungen wünscht |
 
 ---
@@ -284,8 +284,9 @@ bringt nichts, was das Haus braucht.
 - [ ] Wirt-Ansicht → haus: Hinweis, Öffnungszeiten, Anfragen – nichts Altes?
 - [ ] Stichprobe: eine Testreservierung mit eigener Mail; kommt die
       Bestätigung, auch bei Gmail? (danach in der Wirt-Ansicht löschen)
-- [ ] Programmierer: Sicherung der Daten des Dienstes ziehen (ein Befehl,
-      Betriebshandbuch) und im Büro ablegen
+- [ ] Programmierer: nachsehen, dass die wöchentliche Sicherung des Dienstes
+      läuft und nur die neueste Datei aufgehoben wird – sie enthält Gästedaten
+      (Betriebshandbuch, Abschnitt 6)
 
 ### Jedes Jahr (Hannah + Programmierer, 2–4 Stunden)
 

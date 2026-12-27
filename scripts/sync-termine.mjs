@@ -310,6 +310,7 @@ if (!termine.length) {
 await writeFile(ziel, JSON.stringify({
   version: 1,
   updatedAt: new Date().toISOString().slice(0, 10),
+  abgerufenAm: new Date().toISOString(),
   quelle: 'https://www.ticketist.io/events/<kennung>',
   kennungen,
   termine: abende

@@ -23,8 +23,8 @@
 //
 //   window.WIRTSCHAFT_PROBE ? haus.probe : haus.api
 //
-// Steht in data/haus.json keine Probeadresse, passiert nichts - dann bleibt
-// alles am echten Dienst, statt ins Leere zu greifen.
+// Fehlt die Probeadresse, bleibt der Dienst fuer diesen Tab aus.
+// Der Echtbetrieb ist im Probemodus kein Ersatz.
 
 (() => {
   'use strict';
