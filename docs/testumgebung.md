@@ -1,6 +1,6 @@
 # Die Testumgebung: dieselbe Seite, anderer Dienst
 
-Eingerichtet am 17. September 2026; Stand 11. November 2026. Zweck: der
+Eingerichtet am 17. September 2026; Stand 27. Dezember 2026. Zweck: der
 Kunde soll alles durchklicken dürfen – reservieren, bestellen, absagen – ohne
 dass ein echter Tisch belegt wird oder jemand Post bekommt.
 
@@ -12,10 +12,16 @@ https://probe-wirtschaft-dornbirn.pages.dev
 
 Diese Adresse ist **immer** Testbetrieb, auch in einem neuen Tab: die Seite
 erkennt sich an ihrem eigenen Namen (`site/probe.js`) und spricht nur den
-Testdienst an – eigene Daten, keine Mails, kein Push. Unten steht ein
-weinrotes Band „Testseite“, ohne Knopf zurück in den Echtbetrieb.
-Veröffentlicht wird sie mit `npm run deploy:probeseite`; der Befehl nennt am
-Ende die feste Adresse.
+Testdienst an – eigene Daten, keine Mails, kein Push. Veröffentlicht wird sie
+mit `npm run deploy:probeseite`; der Befehl nennt am Ende die feste Adresse.
+
+**Anzusehen ist es ihr nicht** (Jonas, 27.12.2026): kein Band, kein Zusatz, kein
+anderer Text. Sie sieht aus und verhält sich wie das spätere Original. Wer wissen
+will, wo er ist, liest die Adresse. Das hat eine Folge, an die jemand denken
+muss: Bucht ein Gast versehentlich auf der Testseite, sieht er eine Bestätigung,
+aber niemand kocht für ihn. Der Link geht deshalb nur an Leute, die testen, und
+nach dem Umzug wird die Testseite auf die echte Adresse weitergeleitet
+(Übergabe, Etappe 7).
 
 Die Kopie auf GitHub Pages (`jonasgamper-create.github.io/wirtschaft-dornbirn-test/`)
 ist **kein** Testlink mehr: sie spricht mit dem echten Dienst.
@@ -23,8 +29,8 @@ ist **kein** Testlink mehr: sie spricht mit dem echten Dienst.
 **Probemodus auf der echten Seite.** Dort schaltet `?probe=1` nur den einen
 Tab auf den Testdienst. Das `?probe=1` genügt einmal. Danach bleibt der Probemodus in
 diesem Tab erhalten, auch beim Weiterklicken auf Reservierung, Takeaway oder
-Events. Ein Band gibt es dort seit 22.09. nicht mehr; ob ein Tab im
-Probemodus ist, sagt `window.WIRTSCHAFT_PROBE` in der Konsole.
+Events. Zu sehen ist auch das nicht; ob ein Tab im Probemodus ist, sagt
+`window.WIRTSCHAFT_PROBE` in der Konsole.
 
 Ein **neuer Tab** fängt wieder im Echtbetrieb an. Das ist Absicht: der Merker
 liegt in `sessionStorage`, nicht in `localStorage`. Ein Probemodus, der Monate
@@ -45,9 +51,7 @@ dem Probemodus stand in der Probe-Wirt-Ansicht, im echten Dienst nicht.
 Ein Sonderfall steckt in dieser Datei: sie liegt allein unter `/tischplan/` und
 trägt ihre Dienstadresse im Dokument, weil sie `haus.json` nicht nachladen kann.
 Beim Bauen wandern deshalb **beide** Adressen hinein, und `probe.js` wird in die
-Einzeldatei hineingeschrieben statt daneben gelegt. Ihr Stilblatt ist per CSP an
-einen Fingerabdruck gebunden – das Band setzt seine Eigenschaften einzeln über
-`.style`, sonst stünde es dort als nackter Text.
+Einzeldatei hineingeschrieben statt daneben gelegt.
 
 ## Was anders ist
 

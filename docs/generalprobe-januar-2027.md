@@ -39,14 +39,16 @@ auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
    davon nichts eingetragen. Gesetzliche Feiertage kennt er von selbst, einen
    Urlaub nicht. Wer die neue Seite kennt, kann dort deshalb für acht Tage im
    Urlaub einen Tisch reservieren und Essen bestellen: 28., 29., 30. und 31.
-   Dezember, 4., 5., 7. und 8. Januar. Bitte jetzt eintragen: Wirt-Ansicht → haus
-   → Zusperren. Zuständig sind Wolfgang und Hannah. Danach bietet das Takeaway als
-   nächsten Tag Montag, den 11. Januar, an. Deshalb gehört Punkt 3 gleich dazu.
+   Dezember, 4., 5., 7. und 8. Januar. Bitte jetzt eintragen. In der echten
+   Wirt-Ansicht geht das heute Tag für Tag unter haus → Zusperren. Mit dem neuen
+   Stand ist es ein einziger Schritt: karte → Kein Mittag, von und bis. Machen kann es
+   Hannah oder Jonas. Danach bietet das Takeaway als nächsten Tag Montag, den
+   11. Januar, an. Deshalb gehört Punkt 3 gleich dazu.
 2. **Die Korrekturen am echten Dienst.** Dort sind noch Lücken offen, über die
    Fremde an Daten einzelner Gäste kommen können. Alte Reservierungen werden
    nicht zuverlässig gelöscht, und ein gut besuchter Mittag kann die tägliche
-   Gratisgrenze des Anbieters sprengen (Abschnitt 4). Die Korrekturen liegen als
-   Pull Request #295 bereit und brauchen den Wechsel der Webseite nicht.
+   Gratisgrenze des Anbieters sprengen (Abschnitt 4). Die Korrekturen liegen im
+   Pull Request #297 bereit und brauchen den Wechsel der Webseite nicht.
    Entscheiden muss Jonas.
 3. **Der Menüplan.** Die neue Seite zeigt seit September dieselben Gerichte,
    weil niemand einen neuen Plan eingetragen hat. Ginge sie so live, würden
@@ -64,7 +66,7 @@ auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
 | Wirt-Ansicht | Die Seite, auf der das Haus Reservierungen, Karte und Wartelisten sieht und bearbeitet. |
 | Hausschlüssel | Das Passwort der Wirt-Ansicht. |
 | Ticketweg | Eine Art, denselben Abend zu buchen, zum Beispiel „dinner & konzert“ und „konzert only“. |
-| Pull Request | Ein Änderungsvorschlag im Quellcode, der erst nach einem Ja übernommen wird. Hier geht es um zwei: #295 für den Dienst, #296 für die Seite. |
+| Pull Request | Ein Änderungsvorschlag im Quellcode, der erst nach einem Ja übernommen wird. Hier geht es am Ende um einen einzigen: #297. Er enthält #295 für den Dienst, #296 für die Seite und die Änderungen vom 27. Dezember. |
 | Ausrollen | Einen neuen Stand auf den Server bringen. |
 | Nameserver | Die Stelle, die sagt, wohin die Adressen und die Post einer Domain gehen. Heute ist das Hetzner, vor dem Wechsel wird es Cloudflare. |
 | Unterdomain | Eine Adresse mit einem Wort vor der Domain, zum Beispiel `gutscheine.wirtschaft-dornbirn.at`. |
@@ -171,7 +173,7 @@ Generalprobe“ und wurde am Ende wieder entfernt.
 | Voller Tag und gesperrte Zeit | Das Haus meldet einen Tag voll, online kommt nichts mehr an. Eine gesperrte halbe Stunde wird abgelehnt, die Zeit danach geht. | 4 von 4 |
 
 **Was gefunden und behoben wurde.** Die ersten drei Punkte betreffen Gästedaten
-und sind **im echten Dienst noch offen**, bis Pull Request #295 dort ausgerollt
+und sind **im echten Dienst noch offen**, bis Pull Request #297 dort ausgerollt
 ist.
 
 - *Fremde konnten an die Daten einer Reservierung kommen,* auch an Mailadresse
@@ -333,12 +335,13 @@ und der spätere Eintrag war weg. Dazu vier Dinge, die man wissen muss:
 gehen nicht verloren, auch wenn die Domain auf die alte Seite zurückgeht. Das Haus
 sieht sie weiter in der Wirt-Ansicht. Die alte Seite kennt sie nicht.
 
-**e) Was hängt außer der Domain am Wechsel?** Zwei Einstellungen im Dienst. Am Tag
-des Wechsels setzt sie ein Befehl. Dieser Befehl hatte einen Fehler: Er hätte die
-Wirt-Ansicht auf den Geräten des Hauses vom Dienst getrennt und die gedruckten
-QR-Codes gleich mit. Der Fehler fiel in einem Trockenlauf auf und ist behoben. Die
-zweite Einstellung bestimmt, wohin die Links in den Mails zeigen. Nach einem
-Rückweg muss sie zurückgestellt werden, das eilt aber nicht.
+**e) Was hängt außer der Domain am Wechsel?** Nichts, was eilt. Die neue Adresse
+nimmt der Dienst schon heute an. Nur wohin die Links in den Mails zeigen, stellt ein
+Befehl um, nach dem Wechsel und in Ruhe. Bis dahin zeigen sie auf die bisherige
+Adresse, und die geht weiter. Nach einem Rückweg muss diese Einstellung
+zurückgestellt werden, auch das eilt nicht. Der Befehl hatte einen Fehler: Er hätte
+die Wirt-Ansicht auf den Geräten des Hauses vom Dienst getrennt und die gedruckten
+QR-Codes gleich mit. Das fiel in einem Trockenlauf auf und ist behoben.
 
 **Nachweis.** `npm run generalprobe -- --mit-wiederherstellung` am 27.12.2026,
 Teil 6: 13 von 13. Domain und alte Seite am selben Tag abgefragt.
@@ -382,11 +385,92 @@ Handgriff bei Hetzner. Hannah für die Geräte des Hauses.
    bisherige Adresse läuft weiter, es eilt also nicht. Beim Wechsel gibt jedes
    Gerät den Hausschlüssel neu ein. Entscheiden muss Hannah.
 
+### 3.7 Nachtrag vom 27. Dezember: Kein Mittag, Testseite, Umzugstag
+
+**Was neu ist.**
+
+- *Urlaub und einzelne freie Tage trägt das Haus jetzt selbst ein:* Wirt-Ansicht →
+  karte → „Kein Mittag“, direkt über dem Menüplan. Von, bis, fertig. Ein einzelner
+  Tag geht auch am Wochentag im Plan. Wer an so einem Tag schon reserviert hat, steht
+  im selben Kasten, bis er verständigt ist.
+- *Die Testseite trägt keine Beschriftung mehr.* Sie sieht aus wie das spätere
+  Original. Welcher Dienst antwortet, entscheidet allein die Adresse. Deshalb ist am
+  Umzugstag an der Seite nichts umzustellen.
+
+**Was dabei gefunden und behoben wurde.** Das meiste davon ist älter als die
+Neuerungen und steht im echten Betrieb noch so da. Die wichtigsten Funde:
+
+An geschlossenen Tagen:
+
+- *An geschlossenen Tagen und Feiertagen stand „heute geöffnet“,* und die Wochenkarte
+  zeigte Gerichte für Tage, an denen niemand kocht. Jetzt steht überall „mittags
+  geschlossen“ oder der nächste offene Tag.
+- *Blieb die Wirt-Ansicht über Nacht offen, ließ sich der falsche Tag zusperren.* Sie
+  meldete „zugesperrt“, gemeint war aber noch der Tag davor, und für heute konnten Gäste
+  weiter buchen. Jetzt wandert sie mit dem Tag mit.
+- *Sagte das Haus einen ganzen Mittag ab,* bekamen auch Gäste eine Absage, die schon
+  am Tisch saßen. Und wen die Mail nicht erreichte, der stand danach nirgends. Jetzt
+  bleibt er mit Nummer oder Adresse in der Liste, bis jemand „Erledigt“ tippt.
+- *Zwei Mails gingen hinaus, obwohl niemand kochte:* „ein Tisch ist frei“ und die
+  Montagsmail mit den Gerichten der Woche.
+
+Beim Reservieren und Bestellen:
+
+- *Eine Bestellung konnte still an einem anderen Tag landen,* oder mit dem Gericht
+  eines anderen Tages: wenn die Seite seit gestern offen war, wenn beim Wechseln des
+  Tages das Netz kurz weg war oder wenn jemand schnell weitertippte. Jetzt gilt, was
+  auf der Seite steht: Tag, Gericht und Preis. Geht das nicht mehr, sagt sie es.
+- *Um halb eins ließ sich noch ein Tisch für 11:30 Uhr reservieren.* Auch Zeiten
+  außerhalb der Öffnungszeiten, die das Haus eingetragen hat, gingen durch.
+- *Wer noch einmal für mehr Personen reservierte, las „Diese Reservierung haben wir
+  schon“,* und die neue Zahl war verloren. Dann stehen vier Gäste vor einem Tisch für
+  zwei. Jetzt sagt die Seite, für wie viele reserviert ist, und bittet um einen Anruf.
+- *Antwortete der Dienst nicht, zeigte die Mittagskarte eine Beispielwoche vom Ende
+  des Sommers.* Jetzt steht dort eine Meldung.
+
+In der Wirt-Ansicht und in den Mails:
+
+- *Wer abgesagt hatte, stand weiter als „erwartet“ da* und zählte bei den Gästen mit,
+  auch auf dem Zettel für die Küche.
+- *Der Knopf „Woche vorrücken“ am Menüplan hat noch nie funktioniert,* seit es ihn gibt
+  (4. September). Der Browser hat ihn blockiert, und die Prüfungen liefen bis dahin
+  ohne Browser. Von selbst rückt die Woche am Freitagabend vor, das ging immer. Wer
+  danach noch einen Preis der laufenden Woche berichtigt, behält ihn jetzt auch in der
+  nächsten.
+- *Arbeiten zwei Geräte am Menüplan, konnte das eine die Änderungen des anderen
+  überschreiben,* ohne dass es jemand merkt. Jetzt zeigen alle Geräte von selbst den
+  neuesten Plan, und wer gerade daran schreibt, wird vor dem Veröffentlichen gefragt.
+- *In der Bestätigung an Gäste führten die nächsten Abende nirgendwohin,* in der
+  Textfassung stand „undefined“. Im echten Dienst ist das seit 13. September so.
+
+**Nachweis.** Die Wirt-Ansicht wurde in 35 Abläufen durchgespielt: Urlaub, Absagen,
+Tageswechsel, zwei Geräte, abgerissene Verbindung, fünf Bildschirmbreiten. Dazu kommen
+45 Abläufe auf den Seiten für Gäste: schnelles Umwählen, Aussetzer im Netz, Seiten vom
+Vortag. 14 davon liefen zusätzlich mit der bisherigen Seite und dem neuen Dienst, so wie
+es beim Ausrollen kurz der Fall ist. Alle bestanden.
+
+Der Umzugstag wurde am eigenen Rechner im Browser nachgespielt, mit dem
+Bau für die Domain, den echten Einstellungen des Dienstes und einer auf 14. Januar
+gestellten Uhr. Unter fünf Adressen: der Domain mit und ohne `www`, `neu.`, der
+bisherigen Adresse und der Testseite. Jeweils Tisch, Bestellung, Anfrage, alter
+Eventlink, Wirt-Ansicht, „Kein Mittag“, die Mails und die Absage über den Link darin.
+83 von 83 Prüfpunkten bestanden. Die Testseite sprach nur mit dem Testdienst und
+verschickte nichts, alle anderen nur mit dem echten. Nichts davon ging ins Netz, die
+Mails wurden abgefangen.
+
+**Zuständig.** Jonas für die Technik, Hannah für die Schließtage.
+
+**Was noch entschieden werden muss.** *Genügt die Adresse als Erkennungszeichen?* Auch
+die Wirt-Ansicht der Testseite sieht jetzt genauso aus wie die echte. Wer dort einen
+Urlaub einträgt, sperrt nichts. Empfehlung: Als App auf den Home-Bildschirm kommt nur
+die echte, und nach dem Wechsel wird die Testseite auf die Domain weitergeleitet.
+Entscheiden muss Jonas.
+
 ## 4. Was im Hintergrund aufgefallen ist
 
 Diese Punkte sieht auf der Seite niemand. Für den Betrieb und den Datenschutz sind
 sie die wichtigsten Funde. Alle sind behoben, und alle gelten **im echten Dienst
-noch**, bis Pull Request #295 dort ausgerollt ist.
+noch**, bis der neue Stand dort ausgerollt ist.
 
 ### 4.1 Alte Daten wurden kaum gelöscht
 
@@ -535,16 +619,18 @@ Gästedaten. Jeder Fund wurde am Code nachgeprüft, bevor sich etwas änderte.
 | Eigene Bestandsaufnahme | was der Dienst speichert, löscht und verschickt | die Punkte aus 4.1, 4.4 und 4.5 |
 | Runde 5 | der ganze Dienst, zwei Prüfer unabhängig voneinander | 18 und 28 |
 | Kontrolle von Runde 5 | nur die Korrekturen aus Runde 5, vier Prüfer | 22, davon rund 18 verschiedene |
+| Neuerungen vom 27. Dezember, Runde 1 | „Kein Mittag“, geschlossene Tage, Testseite, und was daran hängt: vier Prüfer, jeder mit einer eigenen Gegenkontrolle | 49 |
+| dasselbe, Runde 2 | nur die Korrekturen aus Runde 1 und der Übergang beim Ausrollen, wieder mit Gegenkontrolle | rund 28 |
 
-Alle Funde sind bearbeitet. Drei aus der letzten Kontrolle waren Rückschritte, die
+Alle Funde sind bearbeitet. Drei aus der Kontrolle von Runde 5 waren Rückschritte, die
 erst durch die Korrekturen selbst entstanden waren. Sie standen nur im Testdienst,
 nie im echten Betrieb.
 
 **Was das bedeutet.** Fünf Runden waren von Anfang an die Obergrenze, danach ist
-Schluss. Die letzte Runde fand mehr als die davor, weil sie zum ersten Mal den
-ganzen Dienst las und nicht nur die Änderungen. Der Dienst ist deutlich
-zuverlässiger als vor der Probe. Fehlerfrei ist er damit nicht. Was bekannt und
-nicht behoben ist, steht in Abschnitt 7.
+Schluss. Die Neuerungen vom 27. Dezember bekamen ihre eigenen zwei. Runde 5 fand mehr
+als die davor, weil sie zum ersten Mal den ganzen Dienst las und nicht nur die
+Änderungen. Der Dienst ist deutlich zuverlässiger als vor der Probe. Fehlerfrei ist er
+damit nicht. Was bekannt und nicht behoben ist, steht in Abschnitt 7.
 
 **Damit nichts zurückkommt,** laufen bei jeder Änderung von selbst rund dreißig
 Prüfungen mit. Die ganze Generalprobe ist jetzt eine davon, ohne Netz und ohne
@@ -571,8 +657,12 @@ Nichts davon hält den Wechsel auf.
 
 - Verschiebt sich ein Abend auf ein späteres Datum, fallen die Wartenden trotzdem
   am Tag nach dem alten Datum von der Liste.
-- Eine Tischbuchung für heute zu einer Uhrzeit, die schon vorbei ist, nimmt der
-  Dienst an.
+- Die Reservierungsseite bietet Zeiten von 11:30 bis 13:30 Uhr an. Kürzere
+  Öffnungszeiten, die das Haus einträgt, übernimmt sie. Längere erscheinen dort nicht,
+  das ändert der Programmierer.
+- Kommt ein neuer Abend dazu, steht er sofort auf der Webseite. In den Mails an Gäste
+  („nächste Abende im Haus“) steht er erst, wenn der Dienst das nächste Mal ausgerollt
+  wird.
 - Der Link, mit dem ein Gast Terminhinweisen widerspricht, wirkt nur, bis seine
   Reservierung gelöscht ist.
 - Die Vorschau für die Küche und die Zahlen je Gericht rechnen nur noch mit 30
@@ -588,12 +678,14 @@ Nichts davon hält den Wechsel auf.
 - **Das Umschalten der Domain.** Es lässt sich nicht proben, ohne sie anzufassen.
   Was danach geprüft wird, lief gegen eine Kopie auf dem eigenen Rechner, als läge
   die Seite schon unter der Domain: 77 von 77. Fünf absichtlich falsche Zustände hat
-  die Prüfung dabei erkannt. Den Handgriff selbst übt Jonas vorher mit der Adresse
+  die Prüfung dabei erkannt. Dazu kam der ganze Weg eines Gastes im Browser
+  (Abschnitt 3.7). Den Handgriff selbst übt Jonas vorher mit der Adresse
   `neu.wirtschaft-dornbirn.at`.
 - **Der Ticketkauf.** Er findet bei Ticketist statt. Geprüft sind die Links dorthin.
 - **Der echte Bestand.** Die Probe hat keine echten Gästedaten gelesen.
-- **Echte Geräte.** Geprüft wurde mit Chrome in Telefon- und Rechnergröße. Ein
-  echtes iPhone und das Tablet des Hauses waren nicht dabei.
+- **Echte Geräte.** Geprüft wurde am Rechner, in Telefon- und Rechnergröße: mit
+  Chrome und mit WebKit, der Technik hinter Safari. Ein echtes iPhone und das Tablet
+  des Hauses waren nicht dabei.
 - **Der erste nächtliche Lauf im echten Dienst.** Er lässt sich erst nach dem
   Ausrollen beobachten.
 
@@ -601,9 +693,10 @@ Nichts davon hält den Wechsel auf.
 
 | Änderung | Testdienst und Testseite | Echter Dienst und echte neue Seite |
 | --- | --- | --- |
-| Korrekturen am Dienst, Pull Request #295 | ausgerollt am 24.12., geprüft am 27.12. | **noch der alte Stand, mit den Lücken aus 3.3 und Abschnitt 4** |
-| Korrekturen an der Seite, Pull Request #296: Startseite, Events, Mittagskarte, alte Eventlinks, Küche, Bestellknopf, Rechtsseiten | ausgerollt und geprüft am 27.12. | noch der alte Stand |
-| Werkzeuge für den Wechsel, ebenfalls #296: tägliche Programmprüfung, Umstell-Befehl, Vergleich der Domain-Einträge | an Kopien geprüft | gelten, sobald #296 übernommen ist |
+| Korrekturen am Dienst (#295) samt denen vom 27. Dezember | ausgerollt und geprüft am 27.12. | **noch der alte Stand, mit den Lücken aus 3.3 und Abschnitt 4** |
+| Korrekturen an der Seite (#296): Startseite, Events, Mittagskarte, alte Eventlinks, Küche, Bestellknopf, Rechtsseiten | ausgerollt und geprüft am 27.12. | noch der alte Stand |
+| „Kein Mittag“, geschlossene Tage überall gleich, keine Beschriftung (#297) | ausgerollt und geprüft am 27.12. | noch der alte Stand |
+| Werkzeuge für den Wechsel: tägliche Programmprüfung, Umstell-Befehl, Vergleich der Domain-Einträge | an Kopien geprüft | gelten, sobald #297 übernommen ist |
 | Originaldomain `wirtschaft-dornbirn.at` | nicht betroffen | unverändert die alte WordPress-Seite |
 
 Dienst und neue Seite gehen nicht von selbst live. Jeder Schritt in den echten Betrieb
@@ -611,14 +704,14 @@ braucht ein ausdrückliches Ja von Jonas. Eine Ausnahme gibt es: Sobald er einen
 Request übernimmt, erneuert GitHub von selbst seine eigene Kopie der Seite
 (`jonasgamper-create.github.io/…`). Sie ist für Google gesperrt.
 
-**Es bleiben zwei Klicks auf GitHub.** #296 enthält jetzt auch die älteren Pull
-Requests #290, #291, #292 und #293. Die Reihenfolge ist wichtig: **zuerst #295, dann
-#296, beide mit „Create a merge commit“.** Bisher wurde hier meist „Squash and merge“
-gewählt. Bei #295 darf das diesmal nicht sein: Danach meldet GitHub bei #296 Konflikte
-in vier Dateien. #290, #291 und #292 gelten anschließend von selbst als übernommen,
-#293 schließt Jonas von Hand.
+**Es bleibt ein Klick auf GitHub:** #297 mit „Create a merge commit“ übernehmen. Er
+enthält #295 und #296 und die älteren #290, #291, #292 und #293. GitHub führt danach
+#290, #291, #292, #295 und #296 von selbst als übernommen, weil ihre Änderungen dann im
+Hauptzweig stehen ([Quelle](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges#indirect-merges)).
+#293 schließt Jonas von Hand. Bisher wurde hier meist „Squash and merge“ gewählt. Das
+darf es diesmal nicht sein: Dann bleiben die anderen offen stehen und melden Konflikte.
 
-**Wenn #295 ausgerollt wird,** gehören fünf Handgriffe dazu:
+**Wenn der Dienst ausgerollt wird,** gehören fünf Handgriffe dazu:
 
 1. Unmittelbar vorher eine Sicherung des echten Dienstes ziehen.
 2. Ausrollen. In der Ausgabe müssen fünf Zeilen mit `schedule` stehen.
@@ -629,10 +722,14 @@ in vier Dateien. #290, #291 und #292 gelten anschließend von selbst als überno
 5. Am nächsten Morgen eine neue Sicherung ziehen und die Zeilenzahlen vergleichen.
    Es sind weniger, weil der erste Lauf Altes löscht. Danach beide Dateien löschen.
 
-**Wenn #296 übernommen ist** und das Haus Datenschutztext und Bestellknopf
-freigegeben hat, wird die neue Seite mit `npm run deploy:seite` veröffentlicht. Das
-geht schon vor dem Wechsel: Gäste der alten Seite sehen davon nichts, und die
-Wirt-Ansicht des Hauses bekommt die Korrekturen gleich.
+**Hat das Haus Datenschutztext und Bestellknopf freigegeben,** wird die neue Seite mit
+`npm run deploy:seite` veröffentlicht. Das geht schon vor dem Wechsel: Gäste der alten
+Seite sehen davon nichts, und die Wirt-Ansicht des Hauses bekommt die Korrekturen und
+„Kein Mittag“ gleich.
+
+**Immer zuerst der Dienst, dann die Seite.** Die bisherige Seite kommt mit dem neuen
+Dienst zurecht. Umgekehrt nicht ganz: Mit dem alten Dienst würde „Absagen“ in der neuen
+Wirt-Ansicht auch Gästen absagen, die schon am Tisch sitzen.
 
 ## 10. Vor dem Wechsel: die Ja-oder-Nein-Liste
 
@@ -641,9 +738,9 @@ Zeile ein Ja hat.
 
 | Nr. | Frage | Wer sagt Ja | Womit geprüft |
 | --- | --- | --- | --- |
-| 1 | Sind die Korrekturen im echten Dienst? | Jonas | #295 übernommen, Dienst ausgerollt, fünf Zeitpläne in der Ausgabe |
-| 2 | Sind die Korrekturen an der Seite übernommen und veröffentlicht? | Jonas | #296 übernommen, `npm run ci` grün |
-| 3 | Hat eine zweite Person beide Pull Requests angesehen? | Jonas | Der Name steht im Pull Request, oder Jonas hat ausdrücklich ohne sie freigegeben |
+| 1 | Sind die Korrekturen im echten Dienst? | Jonas | #297 übernommen, Dienst ausgerollt, fünf Zeitpläne in der Ausgabe |
+| 2 | Liegt die neue Seite in beiden Projekten, im selben Stand? | Jonas | `npm run deploy:seite` für beide, danach nichts mehr veröffentlicht |
+| 3 | Hat eine zweite Person den Pull Request angesehen? | Jonas | Der Name steht im Pull Request, oder Jonas hat ausdrücklich ohne sie freigegeben |
 | 4 | Liegt das Ja vom Haus vor: Termin, Weg der Domain, führendes System, Datenschutztext, Bestellknopf? | Wolfgang | eine schriftliche Nachricht |
 | 5 | Liegt die Verwaltung der Domain bei Cloudflare, mit gültigem Zertifikat? | Jonas, Sarah | `npm run check:zone` war vor dem Wechsel der Nameserver grün, bei Cloudflare steht *Active* |
 | 6 | Haben die drei Unterdomains eigene Einträge? | Jonas | `npm run check:unterdomains` meldet 3 von 3 |
@@ -652,7 +749,7 @@ Zeile ein Ja hat.
 | 9 | Sind Umschalten und Rückweg mit `neu.` einmal geübt? | Jonas | ebendort, Etappe 5 |
 | 10 | Ist entschieden, von welcher Adresse die Bestätigungen kommen? | Sarah, Jonas | eine Testreservierung mit einem Postfach bei Gmail |
 | 11 | Steht der Menüplan der Woche ab 11. Januar? | Hannah | Die Mittagskarte der neuen Seite zeigt die richtigen Gerichte |
-| 12 | Sind die Schließtage eingetragen und die Testeinträge entfernt? | Hannah | Wirt-Ansicht |
+| 12 | Sind die Schließtage eingetragen und die Testeinträge entfernt? | Hannah | Wirt-Ansicht → karte → Kein Mittag |
 | 13 | Ist klar, wer mittags in die Wirt-Ansicht sieht, wer in der Küche steht und wer neue Abende einträgt? Sind die Geräte angemeldet? | Hannah | zwei Namen, jedes Gerät einmal geöffnet |
 | 14 | Gibt es eine frische Sicherung des echten Dienstes? | Jonas | Datei nur lokal, nach dem Wechsel löschen |
 | 15 | Ist die Generalprobe noch einmal grün? | Jonas | die Befehle aus Abschnitt 13 und `npm run ci` |
@@ -660,41 +757,52 @@ Zeile ein Ja hat.
 ## 11. Am Tag des Wechsels
 
 Jeder Handgriff steht in [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 6,
-Teil C. Hier steht die Reihenfolge und was aus der Probe dazukommt. **Erst die Seite,
-dann die Domain, der Dienst ganz zuletzt:** So bleibt der Rückweg bis zum letzten
-Schritt ein einziger Handgriff.
+Teil C. **Am Tag selbst ist es ein einziger:** Die Domain kommt zum Projekt des Hauses
+dazu. An der Seite und am Dienst wird dafür nichts umgestellt. So bleibt auch der
+Rückweg ein einziger Handgriff.
 
-1. **Am Vortag ein letztes Mal mit der alten Seite vergleichen.** Das Programm prüft
-   `npm run check:live`, es muss grün sein. Ob neue Adressen dazugekommen sind, zeigt
-   ihre eigene Liste unter `https://wirtschaft-dornbirn.at/sitemap_index.xml`. Am
-   27.12. war keine neue dabei.
-2. **Am Vortag den Pull Request vorbereiten:** `npm run umstellen`, und dazu in
+**Am Vortag**
+
+1. *Mit der alten Seite vergleichen.* Das Programm prüft `npm run check:live`, es muss
+   grün sein. Ob neue Adressen dazugekommen sind, zeigt ihre eigene Liste unter
+   `https://wirtschaft-dornbirn.at/sitemap_index.xml`. Am 27.12. war keine neue dabei.
+2. *Nachsehen, dass die Seite in beiden Projekten im selben Stand liegt,*
+   veröffentlicht mit `npm run deploy:seite`. Der Befehl hebt die Sperre für Google
+   auf. Wer die Dateien von Hand hochlädt, lädt den Testbau hoch: Er sieht gleich aus,
+   bleibt für Google aber gesperrt. Danach wird bis zum Umschalten nichts mehr
+   veröffentlicht.
+3. *Den Pull Request für danach vorbereiten:* `npm run umstellen`, und dazu in
    `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/` aus
    `QUELLSEITEN` nehmen. Ab dem Wechsel trägt das Haus neue Abende selbst ein.
-   Übernommen wird er erst am Tag selbst.
-3. **Den Pull Request übernehmen und die Seite veröffentlichen,** in beide Projekte,
-   und zwar nur mit `npm run deploy:seite`. Der Befehl hebt die Sperre für Google auf.
-   Wer die Dateien von Hand hochlädt, lädt den Testbau hoch: Er sieht gleich aus,
-   bleibt für Google aber gesperrt.
-4. **Die Domain umschalten:** im Projekt des Hauses die Adresse mit und ohne `www`
-   hinzufügen.
-5. **Eine Minute warten, dann prüfen:**
-   `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`, danach
-   `SEITE=https://wirtschaft-dornbirn.at npm run check:live`. Gleich nach dem
-   Veröffentlichen liefert Cloudflare noch kurz den alten Stand aus. Meldet der
-   zweite Befehl einen Fehler mit dem Hinweis auf `QUELLSEITEN`, fehlt Schritt 2.
-6. **Eine echte Reservierung** mit einer eigenen Mailadresse anlegen. Die Bestätigung
+   Übernommen wird er erst nach dem Umschalten.
+
+**Umschalten**
+
+4. *Der Handgriff:* im Projekt des Hauses die Adresse mit und ohne `www` hinzufügen.
+5. *Eine Minute warten, dann prüfen:*
+   `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`.
+6. *Eine echte Reservierung* mit einer eigenen Mailadresse anlegen. Die Bestätigung
    muss ankommen. Über den Link in der Mail absagen.
-7. **Eine echte Bestellung** und **eine echte Anfrage** abschicken. Beide Mails müssen
-   beim Haus ankommen, und die Wirt-Ansicht muss alles zeigen.
-8. **Erst jetzt den Dienst ausrollen.** Ab da führen auch die Links in den Mails zur
-   Domain.
-9. **Das alte Reservierungsformular schließen** und den Link im Google-Profil der
-   Wirtschaft umstellen. Sonst landen Reservierungen dort, wo niemand mehr nachsieht.
-10. **Gutscheine und Lieferservice öffnen.** Beide müssen gehen wie vorher.
-11. **Den Stand der Übergabe ansehen:** `npm run check:uebergabe`. Drei Punkte dürfen
-    offen bleiben, weil sie später kommen: die zwei zum Konto des Dienstes und die
-    bisherigen Adressen auf der Liste.
+7. *Eine echte Bestellung* und *eine echte Anfrage* abschicken. Beide Mails müssen beim
+   Haus ankommen, und die Wirt-Ansicht muss alles zeigen.
+8. *Gutscheine und Lieferservice öffnen.* Beide müssen gehen wie vorher.
+
+**Danach, am selben Tag**
+
+9. *Das alte Reservierungsformular schließen* und die Links im Google-Profil der
+   Wirtschaft umstellen, noch am Vormittag. Sonst landen Reservierungen dort, wo
+   niemand mehr nachsieht. Welche Adresse wohin gehört, steht in
+   [adressen-schritt-fuer-schritt.md](adressen-schritt-fuer-schritt.md).
+10. *Den vorbereiteten Pull Request übernehmen,* den Dienst ausrollen, dann die Seite
+    in beide Projekte veröffentlichen. Ab da führen auch die Links in den Mails zur
+    Domain.
+11. *Die Geräte des Hauses* unter der neuen Adresse anmelden und Lesezeichen der
+    Testseite löschen.
+12. *Alles noch einmal prüfen:* `SEITE=https://wirtschaft-dornbirn.at npm run check:live`
+    und `npm run check:uebergabe`. Meldet der erste Befehl einen Fehler mit dem Hinweis
+    auf `QUELLSEITEN`, fehlt Schritt 10. Beim zweiten dürfen drei Punkte offen bleiben,
+    weil sie später kommen: die zwei zum Konto des Dienstes und die bisherigen Adressen
+    auf der Liste.
 
 **Zurück, wenn etwas nicht stimmt.** In Cloudflare zuerst die Einträge für die
 Hauptadresse und `www` wieder auf `78.47.8.180` stellen, danach die beiden Adressen vom
@@ -712,7 +820,7 @@ weiter auf die Domain.
 | --- | --- | --- | --- |
 | Cloudflare, Konto von Jonas | Neue Seite und Dienst laufen heute dort | Jonas | vorhanden |
 | Cloudflare, Konto des Hauses | Verwaltung der Domain und Projekt der Webseite. Beides muss im selben Konto liegen. | legt Jonas an, das Haus wird gleichberechtigter Inhaber | **fehlt noch,** rund eine halbe Stunde |
-| GitHub, Konto von Jonas | die zwei Pull Requests übernehmen | Jonas | vorhanden |
+| GitHub, Konto von Jonas | den Pull Request übernehmen | Jonas | vorhanden |
 | Hausschlüssel | Wirt-Ansicht: Schließtage, Menüplan, Reservierungen | Haus und Jonas | vorhanden |
 | Hetzner Console | die Liste aller Einträge der Domain kopieren | Sarah, Markus | vorhanden |
 | konsoleH bei Hetzner | die Nameserver umstellen, das geht nur dort | Sarah oder Markus | **noch nicht ausprobiert** |
@@ -740,14 +848,18 @@ den Passwortmanager des Hauses, nie in eine Nachricht.
 Dazu kommt ein Postfach bei einem anderen Anbieter, zum Beispiel Gmail. Nur dort sieht
 man, ob eine Bestätigung bei Gästen wirklich ankommt.
 
+Welche Adresse an welcher Stelle eingetragen wird, auch bei Cloudflare, Hetzner und
+Google, steht Schritt für Schritt in einem eigenen Blatt zum Weiterleiten:
+[adressen-schritt-fuer-schritt.md](adressen-schritt-fuer-schritt.md).
+
 ### 12.3 Der Zeitplan
 
 Das ist ein Vorschlag. Festlegen müssen ihn Wolfgang und Jonas.
 
 | Bis wann | Was | Wer |
 | --- | --- | --- |
-| sofort | die acht Urlaubstage im echten Dienst sperren | Jonas nach einem Ja, sonst Hannah |
-| sofort, spätestens Freitag, 8. Januar | #295 übernehmen und den Dienst ausrollen, danach #296 übernehmen | Jonas |
+| sofort | die acht Urlaubstage im echten Dienst sperren | Hannah in der Wirt-Ansicht, oder Jonas |
+| sofort, spätestens Freitag, 8. Januar | #297 übernehmen und den Dienst ausrollen | Jonas |
 | Montag, 4. Januar | fünf Antworten, darunter der Termin und das Ja zum Weg der Domain | Wolfgang |
 | nach Wolfgangs Ja zu den Texten, spätestens Freitag, 8. Januar | die neue Seite veröffentlichen, noch ohne die Domain | Jonas |
 | Montag, 4. Januar | Liste der Einträge schicken, konsoleH ausprobieren, Inhaberdaten der Domain ansehen, Brevo schreiben | Sarah |

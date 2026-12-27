@@ -38,9 +38,8 @@ Damit keine Verwirrung entsteht, gleich zu Beginn die Landkarte. Es gibt am
 Ende drei Adressen, und jede hat eine klare Aufgabe.
 
 **Die Sandkiste** – `probe-wirtschaft-dornbirn.pages.dev`, gibt es schon.
-Dort ist nichts echt. Eigene leere Datenbank, kein Mailversand, rotes Band am
-unteren Rand. Zum Ausprobieren und Kaputtmachen. Kostet nichts, berührt eure
-Domain nicht.
+Dort ist nichts echt. Eigene leere Datenbank, kein Mailversand. Zum
+Ausprobieren und Kaputtmachen. Kostet nichts, berührt eure Domain nicht.
 
 **Die neue Seite unter eurem Namen** – `neu.wirtschaft-dornbirn.at`, kommt
 später dazu. Das ist **keine Probe mehr**, sondern die echte Seite: echte
@@ -73,8 +72,9 @@ Anders ist nur, womit sie spricht. Alles, was dort eingetragen wird, landet in
 einer eigenen, leeren Datenbank. Es geht keine einzige Mail hinaus. Es entsteht
 kein echter Tisch, keine echte Bestellung, kein Eintrag in eurer Wirt-Ansicht.
 
-Unten am Bildschirmrand steht ein weinrotes Band mit dem Wort **Testseite**.
-Es bleibt stehen, solange man dort ist, und es lässt sich nicht wegklicken.
+Zu sehen ist der Unterschied nicht: Die Sandkiste trägt keine Beschriftung und
+sieht aus wie das spätere Original. Erkennen könnt ihr sie nur an der Adresse, sie
+beginnt mit `probe-`.
 
 Die Seite erkennt das **an ihrer eigenen Adresse**. Niemand muss daran denken,
 einen Schalter umzulegen, und niemand kann ihn versehentlich umlegen. Als

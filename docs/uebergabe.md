@@ -152,7 +152,7 @@ ein kompletter Wochenwechsel im Haus (der gespeicherte Plan ist seit
 4. Ticketist-Preise als Datei – **erledigt 11.11.2026**: Ticketist gibt Kategorien, Preise und freie Karten öffentlich heraus, der Dienst liest sie selbst; `ticketist-preise.json` ist nur der Rückfall (erzeugt von `npm run sync:termine`). Kein Zugang bei Ticketist nötig.
 5. Tischautomatik aus = keine Online-Obergrenze – vor dem Start bewusst entscheiden.
 6. TEST-Einträge im Echtbetrieb (15 Reservierungen, 11 Bestellungen, Stand 30.09.). Ihre Termine sind vorbei; der Dienst löscht sie nach Ablauf der Frist selbst. Vor dem Start nachsehen, was noch dasteht, und den Rest entfernen.
-7. Probemodus ohne sichtbares Band (seit 22.09.) – Verwechslungsgefahr bewusst in Kauf genommen. Zum Herzeigen dient die Testseite `https://probe-wirtschaft-dornbirn.pages.dev`: immer Testbetrieb, mit Band „Testseite“.
+7. Probemodus ohne sichtbares Band (seit 22.09.) – Verwechslungsgefahr bewusst in Kauf genommen. Zum Herzeigen dient die Testseite `https://probe-wirtschaft-dornbirn.pages.dev`: immer Testbetrieb, ebenfalls ohne Beschriftung (so gewünscht am 27.12.2026), zu erkennen nur an der Adresse.
 8. Cloudflare Pages veröffentlicht nicht automatisch. Das bestehende Projekt lässt sich nicht nachträglich mit dem Repository verbinden (Vorgabe von Cloudflare); dafür braucht es ein neues.
 
 ---
@@ -232,7 +232,7 @@ erledigt der Dienst)
 | Neue Abende auf Blätterseiten | der Merker hielt `/page/2/` für erledigt (01.10.) | Listen werden jedes Mal gelesen – bei neuer Quelle daran denken |
 | Abende ohne Preise | fehlten bis 01.10. auf der Startseite | seit 11.11.2026 liest der Dienst Kategorien und Preise selbst bei Ticketist; `ticketist-preise.json` ist der Rückfall und entsteht mit `npm run sync:termine`, nie von Hand |
 | Ticketist-Schalter „nicht kaufbar“ | heißt nicht ausverkauft (Vorverkauf, Rückläufer) | Regel in `event-warteliste.md` |
-| Probemodus ohne Band | man sieht einem Tab nicht an, ob er im Testdienst ist | neuer Tab = Echtbetrieb; `window.WIRTSCHAFT_PROBE`. Zum Herzeigen die Testseite `probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb, Band „Testseite“) |
+| Probemodus ohne Band | man sieht einem Tab nicht an, ob er im Testdienst ist | neuer Tab = Echtbetrieb; `window.WIRTSCHAFT_PROBE`. Zum Herzeigen die Testseite `probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb, zu erkennen nur an der Adresse) |
 | Lokale Tests über `127.0.0.1` | Dienst kennt die Herkunft nicht (CORS) – Felder bleiben leer | `localhost` benutzen oder die Live-Seite mit `?probe=1` |
 | Abruf-Limit des Dienstes | ~50 Abrufe je Durchgang (Gratisstufe) | Suche liest Listen, holt höchstens 6 neue Abende sofort |
 | Hetzner und Hauptdomain | kein CNAME auf `@` | Zone zu Cloudflare oder A-Einträge |

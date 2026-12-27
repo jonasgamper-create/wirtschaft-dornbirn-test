@@ -272,27 +272,39 @@ npm run check:zone -- <erster>.ns.cloudflare.com <zweiter>.ns.cloudflare.com --d
 
 **Teil C – Umschalten (an einem ruhigen Vormittag, nicht vor einem Event)**
 
-Die Reihenfolge ist Absicht: erst die Seite, dann die Domain, **der Dienst ganz
-zuletzt**. Er nimmt die neue Adresse schon heute an. Nur die Links in seinen
-Mails zeigen bis dahin auf die bisherige Adresse, und die geht weiter. So
-bleibt der Rückweg bis zum letzten Schritt ein einziger Handgriff.
+**Am Tag selbst ist ein einziger Handgriff nötig:** Im Projekt des Hauses kommt die
+Domain dazu. An der Seite und am Dienst wird dafür nichts umgestellt. Die Seite
+entscheidet nach ihrem eigenen Namen, mit welchem Dienst sie spricht, und der
+Dienst nimmt die neue Adresse schon heute an. Nur die Links in seinen Mails zeigen
+noch eine Weile auf die bisherige Adresse, und die geht weiter. So bleibt auch der
+Rückweg ein einziger Handgriff. Am 27.12.2026 ist genau das am eigenen Rechner im
+Browser nachgespielt worden (`generalprobe-januar-2027-pruefprotokoll.md`).
 
-- [ ] Nur wenn der Dienst schon im Konto des Hauses läuft: jetzt den Bestand ein zweites Mal übernehmen (Etappe 3)
-- [ ] Am Vortag das Programm ein letztes Mal mit den alten Eventseiten vergleichen: `npm run check:live` → grün
-- [ ] Danach den Pull Request vorbereiten: `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, dazu in `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/` aus `QUELLSEITEN` nehmen, `npm run ci`. **Freigegeben wird er erst am Tag selbst, ausgerollt noch nichts.** Verschiebt sich der Termin, bleibt er einfach liegen.
-  - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen am Umzugstag weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
-  - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte am Umzugstag die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
-- [ ] Am Tag selbst: den Pull Request freigeben, dann die Seite veröffentlichen, und zwar in **beide** Projekte (die zwei Befehle aus Etappe 5)
+*Spätestens am Vortag*
+
+- [ ] In **beiden** Projekten liegt derselbe, freigegebene Stand, veröffentlicht mit den zwei Befehlen aus Etappe 5. Von da an bis nach dem Umschalten wird nichts mehr veröffentlicht.
   - Der Befehl baut die Seite so, dass Google sie unter `wirtschaft-dornbirn.at` zeigen darf. Unter den `pages.dev`-Adressen und `neu.` bleibt sie für Google gesperrt, damit sie dort nicht ein zweites Mal auftaucht.
   - Auch danach jede Änderung nur mit diesem Befehl veröffentlichen. Wer `npm run ci` laufen lässt und `dist/` von Hand hochlädt, lädt den Testbau hoch: die Seite sieht gleich aus, verschwindet aber nach und nach aus Google.
-- [ ] Im Projekt des Hauses: Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen, so wie in Etappe 5 geübt. Steht dort nach 15 Minuten noch *Verifying*, stimmt etwas nicht: dann den Rückweg gehen und in Ruhe suchen.
-- [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Der Befehl prüft auch, ob die Schalter aus Teil B richtig stehen, und sagt sonst, welcher fehlt. Gleich nach dem Veröffentlichen liefert Cloudflare noch kurz den alten Stand aus: Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
-- [ ] Hannah: Startseite, eine Reservierung, die Wirt-Ansicht
-- [ ] **Erst jetzt den Dienst ausrollen**, mit der Nummer des Kontos, in dem er liegt. In der Ausgabe stehen fünf Zeilen `schedule:`. Danach im selben Ordner `npx wrangler@4 secret list`: `HAUS_TOKEN`, `BREVO_KEY`, `BREVO_ABSENDER` und `VAPID_PRIVAT` müssen dastehen.
-- [ ] Das Gerät, auf dem der Service die Bestellmails liest, einmal unter `https://wirtschaft-dornbirn.at/tischplan/wirt.html` anmelden. Der Link in diesen Mails führt ab jetzt dorthin, und der Hausschlüssel ist je Adresse gespeichert.
-- [ ] `npm run check:uebergabe` → erledigt sind die Seite unter der eigenen Domain, die QR-Codes, die Quelle neuer Abende und die Mailadressen. Offen bleiben darf nur, was bewusst später kommt: die alten Adressen in `ALLOWED_ORIGINS` (Etappe 7) – und der Dienst im Konto des Hauses, falls Etappe 3 erst nach dem Umzug der Domain stattfindet.
-- [ ] Das alte Reservierungsformular schließen. Es bleibt sonst unter `tischreservierung.wirtschaft-dornbirn.at` offen, und dort sieht ab jetzt niemand mehr nach. Am einfachsten im alten System selbst. Hat niemand den Zugang: bei Cloudflare den Eintrag `tischreservierung` auf die orange Wolke stellen und eine *Redirect Rule* anlegen, nur für die Startadresse (`/`), Ziel `https://wirtschaft-dornbirn.at/tischreservierung`. Offene Buchungen ab diesem Tag vorher übertragen oder die alte Liste weiter lesen, bis die letzte vorbei ist.
-- [ ] Google-Unternehmensprofil der Wirtschaft: Webseite, Speisekarte und vor allem den Link zum Reservieren auf die neuen Adressen stellen (Hannah). Das alte Buchungssystem bleibt erreichbar. Zeigt das Profil weiter dorthin, landen Reservierungen dort, wo niemand mehr nachsieht.
+- [ ] Das Programm ein letztes Mal mit den alten Eventseiten vergleichen: `npm run check:live` → grün
+- [ ] Danach den Pull Request für später vorbereiten: `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, dazu in `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/` aus `QUELLSEITEN` nehmen, `npm run ci`. **Freigegeben wird er erst nach dem Umschalten.** Verschiebt sich der Termin, bleibt er einfach liegen.
+  - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen nach dem Umzug weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
+  - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
+
+*Umschalten (Jonas oder Programmierer, 15 Minuten)*
+
+- [ ] Nur wenn der Dienst schon im Konto des Hauses läuft: jetzt den Bestand ein zweites Mal übernehmen (Etappe 3)
+- [ ] **Der Handgriff:** im Projekt des Hauses Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen, so wie in Etappe 5 geübt. Steht dort nach 15 Minuten noch *Verifying*, stimmt etwas nicht: dann den Rückweg gehen und in Ruhe suchen.
+- [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Der Befehl prüft auch, ob die Schalter aus Teil B richtig stehen, und sagt sonst, welcher fehlt. Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
+- [ ] Hannah: Startseite, eine echte Reservierung mit eigener Mailadresse, eine Bestellung, die Wirt-Ansicht. Kommt die Bestätigung an? Geht die Absage über den Link darin?
+- [ ] Gutscheine und Lieferservice öffnen: Beide gehen wie vorher.
+
+*Danach, am selben Tag*
+
+- [ ] Das alte Reservierungsformular schließen, noch am Vormittag. Es bleibt sonst unter `tischreservierung.wirtschaft-dornbirn.at` offen, und dort sieht ab jetzt niemand mehr nach. Am einfachsten im alten System selbst. Hat niemand den Zugang: bei Cloudflare den Eintrag `tischreservierung` auf die orange Wolke stellen und eine *Redirect Rule* anlegen, nur für die Startadresse (`/`), Ziel `https://wirtschaft-dornbirn.at/tischreservierung`. Offene Buchungen ab diesem Tag vorher übertragen oder die alte Liste weiter lesen, bis die letzte vorbei ist.
+- [ ] Google-Unternehmensprofil der Wirtschaft, noch am Vormittag: Webseite, Speisekarte und vor allem den Link zum Reservieren auf die neuen Adressen stellen (Hannah, Liste in `adressen-schritt-fuer-schritt.md`). Das alte Buchungssystem bleibt erreichbar. Zeigt das Profil weiter dorthin, landen Reservierungen dort, wo niemand mehr nachsieht.
+- [ ] Den vorbereiteten Pull Request freigeben und wie immer **zuerst den Dienst ausrollen**, mit der Nummer des Kontos, in dem er liegt. In der Ausgabe stehen fünf Zeilen `schedule:`. Danach im selben Ordner `npx wrangler@4 secret list`: `HAUS_TOKEN`, `BREVO_KEY`, `BREVO_ABSENDER` und `VAPID_PRIVAT` müssen dastehen. Dann die Seite in **beide** Projekte veröffentlichen.
+- [ ] Jedes Gerät des Hauses einmal unter `https://wirtschaft-dornbirn.at/tischplan/wirt.html` anmelden, zuerst das, auf dem der Service die Bestellmails liest. Der Link in diesen Mails führt ab jetzt dorthin, und der Hausschlüssel ist je Adresse gespeichert. Lesezeichen und App-Symbole der Testseite dabei löschen: Sie sieht genauso aus.
+- [ ] `npm run check:live` und `npm run check:uebergabe` → erledigt sind die Seite unter der eigenen Domain, die QR-Codes, die Quelle neuer Abende und die Mailadressen. Offen bleiben darf nur, was bewusst später kommt: die alten Adressen in `ALLOWED_ORIGINS` (Etappe 7) – und der Dienst im Konto des Hauses, falls Etappe 3 erst nach dem Umzug der Domain stattfindet.
 - [ ] QR-Codes neu erzeugt (passiert beim `npm run ci`) – **erst jetzt** neue Faltkarten drucken. Die alten Karten gehen weiter, solange es das Pages-Projekt gibt und seine Adresse erlaubt bleibt.
 
 **Wann zurück?** Gehen Reservierung oder Bestellung 30 Minuten nach dem
@@ -324,6 +336,7 @@ Umschalten und Rückweg hinausgegangen sind.
 - [ ] Jonas' Zugänge entfernt; danach alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht. Die alte Seite erst, wenn keine Faltkarte mit altem QR-Code mehr ausliegt.
 - [ ] `www` auf die Hauptadresse umleiten, wie es die alte Seite macht: Cloudflare → *Rules → Overview → Create rule → Redirect Rule*, Vorlage *Redirect from WWW to root*, 301, *Preserve query string* an. Das geht schon am Umzugstag, sobald alles grün ist (zwei Minuten, danach `check:umzug` noch einmal). Für Gäste eilt es nicht: Bis dahin zeigt `www` dieselbe neue Seite. In der Wirt-Ansicht gilt die Anmeldung aber je Adresse. Wer sie einmal mit und einmal ohne `www` öffnet, steht scheinbar wieder vor der Anmeldung.
 - [ ] Das zweimalige Veröffentlichen beenden: Sobald alle Geräte unter der neuen Adresse angemeldet sind, bekommt das bisherige Projekt nur noch eine Datei `_redirects` mit der Zeile `/* https://wirtschaft-dornbirn.at/:splat 301`. Die alten QR-Codes gehen damit weiter, und gepflegt wird nur noch das Projekt des Hauses.
+- [ ] Die Testseite genauso weiterleiten, sobald niemand mehr darauf übt. Sie trägt keine Beschriftung: Wer den alten Link noch hat, hielte sie für die echte und reservierte dort ins Leere. Probieren geht danach auf der echten Seite mit `?probe=1`.
 - [ ] Google Search Console mit dem Google-Konto des Hauses: die Domain bestätigen (ein TXT-Eintrag bei Cloudflare) und `https://wirtschaft-dornbirn.at/sitemap.xml` einreichen. Dort sieht man, ob Google die neuen Seiten findet.
 - [ ] Den Eintrag `neu` entfernen (erst DNS, dann Cloudflare Pages → *Custom domains*). Er war nur zum Anschauen da.
 - [ ] Im März, April und Mai einmal nachsehen, ob sich die Zertifikate der alten Unterdomains von selbst verlängert haben: Lieferservice (läuft bis 31.03.2027), Tischreservierung (29.04.2027), Gutscheine (28.05.2027). Hetzner macht das nur, solange ihre Einträge direkt auf den alten Server zeigen (graue Wolke); von Hand geht es seit August 2026 nicht mehr. Steht Mitte März beim Lieferservice noch das alte Datum, den Hetzner-Support fragen. Das Zertifikat der Postfächer gehört Hetzner und hängt nicht an der Domain.
@@ -368,7 +381,7 @@ Umschalten und Rückweg hinausgegangen sind.
 
 | Was | Adresse | Wofür |
 |---|---|---|
-| **Testseite** | `https://probe-wirtschaft-dornbirn.pages.dev` | der Link zum Herzeigen und Ausprobieren: immer Testbetrieb, auch in einem neuen Tab – eigener Testdienst, eigene Daten, keine Mails, kein Push, weinrotes Band „Testseite“ |
+| **Testseite** | `https://probe-wirtschaft-dornbirn.pages.dev` | der Link zum Herzeigen und Ausprobieren: immer Testbetrieb, auch in einem neuen Tab – eigener Testdienst, eigene Daten, keine Mails, kein Push. Sie sieht aus wie das Original, zu erkennen ist sie nur an der Adresse |
 | **Probemodus** | jede Seite mit `?probe=1`, z. B. `…/?probe=1` | Reservieren, Bestellen, Anfragen ausprobieren, ohne dass etwas Echtes passiert: eigener Testdienst, keine Mails |
 | **Wirt-Ansicht im Probemodus** | `…/tischplan/wirt.html?probe=1` | sehen, was die Tests ausgelöst haben |
 | **Umzugsprüfung** | `npm run check:umzug` | prüft jede alte Adresse, alle Hauptseiten, QR-Codes und den Dienst |
@@ -391,8 +404,8 @@ ihr keinen Programmierer und keine KI.
 ### Weg 1 · Wirt-Ansicht – täglich, für alle im Haus
 
 Hinweis ganz oben auf der Startseite („Am 24. Dezember geschlossen“),
-Wochenkarte, Öffnungszeiten, Zusperren, Tag voll, eigene Termine. Alles
-wirkt sofort. Ausführlich im **Handbuch fürs Haus** (`handbuch-haus.md`).
+Wochenkarte, Kein Mittag (Urlaub oder ein einzelner Tag), Tag voll, eigene
+Termine. Alles wirkt sofort. Ausführlich im **Handbuch fürs Haus** (`handbuch-haus.md`).
 Welche Mailadresse wo hinterlegt ist und wo alles laufen soll:
 `mail-domain-hosting-plan.md`.
 

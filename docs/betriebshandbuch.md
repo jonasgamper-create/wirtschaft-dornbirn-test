@@ -135,6 +135,10 @@ npx --yes wrangler@4 deploy              # Echtbetrieb
 npx --yes wrangler@4 deploy --env probe  # Probe
 ```
 
+**Hat sich beides geändert, zuerst der Dienst, dann die Seite.** Offene Tabs und
+Geräte im Haus sprechen noch eine Weile mit der alten Seite: Neue Fassungen des
+Dienstes müssen die alte Seite verstehen, umgekehrt gilt das nicht.
+
 `wrangler` verlangt eine Anmeldung (`npx wrangler@4 login`) im Konto, in dem
 der Dienst liegt. Auf Jonas' Rechner braucht es
 `NPM_CONFIG_CACHE=~/.wirtschaft-npm-cache` vor dem Befehl (Rechteproblem in
@@ -666,16 +670,15 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
   Hausschlüssel rotieren.
 - **Testseite:** `https://probe-wirtschaft-dornbirn.pages.dev` ist immer
   Testbetrieb, auch in einem neuen Tab: eigener Testdienst, eigene Daten,
-  keine Mails, kein Push; unten das weinrote Band „Testseite“. Das ist der
-  Link zum Herzeigen (`testumgebung.md`), veröffentlicht mit
+  keine Mails, kein Push. Anzusehen ist es ihr seit 27.12.2026 nicht mehr,
+  nur an der Adresse. Das ist der Link zum Herzeigen (`testumgebung.md`),
+  veröffentlicht mit
   `npm run deploy:probeseite`. Die Kopie auf GitHub Pages spricht dagegen
   mit dem **echten** Dienst.
 - **Probemodus:** jede Seite mit `?probe=1` öffnen ⇒ dieser Tab spricht den
   Probe-Dienst an (eigene Datenbank, keine Mails). Gilt für den Tab, ein
-  neuer Tab ist Echtbetrieb. Das Hinweisband ist dort seit 22.09. abgeschaltet
-  (`BAND_ZEIGEN = istTestseite` in `site/probe.js`: nur die Testseite zeigt
-  es) – **man sieht einem Tab nicht an, ob er im Probemodus ist.**
-  `window.WIRTSCHAFT_PROBE` in der Konsole sagt es.
+  neuer Tab ist Echtbetrieb. **Man sieht einem Tab nicht an, ob er im
+  Probemodus ist.** `window.WIRTSCHAFT_PROBE` in der Konsole sagt es.
 - Tischautomatik ist in beiden Diensten **aus**: jede Onlinereservierung
   wird angenommen, „voll“ gibt es nur durch „Tag voll melden“ oder
   Zeitsperren in der Wirt-Ansicht. Bewusste Entscheidung, vor dem Start
@@ -717,6 +720,7 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 |---|---|
 | **`uebergabe-wirtschaft.md`** | **Die Übergabe für Hannah und Wolfgang: Konten, sieben Etappen mit Rückweg, Domainumzug, Änderungen ohne KI** |
 | **`was-noch-zu-tun-ist.md`** | **Wer bis wann was erledigt, damit die neue Seite im Januar 2027 unter der Domain erscheint** |
+| **`adressen-schritt-fuer-schritt.md`** | **Welche Mail- und Internetadresse für den Umzug wo eingetragen wird, Schritt für Schritt** |
 | **`generalprobe-januar-2027.md`** | **Ergebnis der Generalprobe, offene Entscheidungen, Ja-oder-Nein-Liste, Zugänge, Mailadressen, Zeitplan** |
 | `generalprobe-januar-2027-pruefprotokoll.md` | Die technischen Belege dazu: Stände, Befehle, Funde, Reste |
 | **`handbuch-haus.md`** | **Für Wolfgang und das Team: was das Haus selbst ändert, was automatisch passiert** |

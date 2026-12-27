@@ -14,8 +14,8 @@ sich als falsch erwiesen haben.
 
 | Was | Stand | Wo er liegt |
 | --- | --- | --- |
-| Dienst | Commit `1a1d0c4`, Zweig `dienst-generalprobe`, Pull Request #295 | Testdienst, ausgerollt am 24.12.2026, Version `b44f5e56-e7a2-4a66-9eae-fd955c849b9b` |
-| Seite, Prüfskripte, Dokumente | Commit `2908cc0`, Zweig `generalprobe-januar`, Pull Request #296 | Testseite, Veröffentlichung `406c2932` vom 27.12.2026, 343 von 343 Dateien gleich dem Bau aus diesem Commit |
+| Dienst | Commit `3d11c7e`, Zweig `kein-mittag-und-testseite`, Pull Request #297. Enthält #295 | Testdienst, ausgerollt am 27.12.2026, Version `c46b5bc0-375d-4a56-a353-425a37f58549` |
+| Seite, Prüfskripte, Dokumente | derselbe Commit. Enthält #296 | Testseite, Veröffentlichung `88f02e1c` vom 27.12.2026, 343 von 343 Dateien gleich dem Bau aus diesem Commit |
 | Echter Dienst, zum Vergleich | Commit `417c02b`, gleich dem Hauptzweig | unverändert |
 
 Aus dem echten Dienst wurden nur Dinge gelesen, die jeder Besucher der Seite sieht:
@@ -30,19 +30,25 @@ geöffnet.
 
 | Prüfung | Ziel | Zuletzt | Ergebnis |
 | --- | --- | --- | --- |
-| `npm run ci` | beide Zweige | 27.12. | grün |
+| `npm run ci` | `3d11c7e` | 27.12. | grün |
 | `npm run ci` mit vorgestellter Uhr: 28.12., 4.1., 12.1., 15.2., 15.6.2027 und 10.1.2028 | Zweig der Seite, Stand `1f1a7fa` | 23.12. | sechsmal grün |
 | `npm run check:umzug` | Testseite | 27.12. | 76 von 76: 54 alte Adressen, 34 davon einzelne Abende |
 | `npm run check:umzug`, als läge die Seite schon unter der Domain | Bau für den Tag des Wechsels, lokal ausgeliefert | 27.12. | 77 von 77, mit und ohne Umleitung von `www`. Fünf falsche Zustände werden erkannt: `http://` ohne Umleitung, `www` noch auf dem alten Server, versteckte Mailadressen, Messskript von Cloudflare, Testbau statt Bau für die Domain |
 | `npm run check:zone` | nachgestellter Nameserver, zehn Zustände | 27.12. | der richtige ist grün; die neun falschen schlagen an: Post auf orange, MX, Signatur oder DMARC fehlt, zwei SPF-Einträge, Platzhalter falsch oder weg, Merkdauer 24 Stunden, Nameserver antwortet nicht |
 | `npm run check:zone` | die heutigen Einträge bei Hetzner | 27.12. | schlägt an, so soll es sein: Platzhalter und Merkdauer sind noch die alten |
-| Reihenfolge der Pull Requests, nachgestellt mit `git merge-tree` | #295, dann #296 | 27.12. | als Merge-Commits ohne Konflikt, Ergebnis gleich dem geprüften Stand. Wird #295 zusammengefasst („Squash“): Konflikte in vier Dateien |
+| Übernahme in den Hauptzweig, nachgestellt mit `git merge-tree` | #297 | 27.12. | als Merge-Commit ohne Konflikt. Die letzten Commits von #290, #291, #292, #293, #295 und #296 sind darin enthalten |
+| Der Umzugstag im Browser, am eigenen Rechner nachgestellt: Bau für die Domain, echte Einstellungen des Dienstes, Uhr auf Donnerstag, 14.1.2027, 8:40, Mails abgefangen | Domain mit und ohne `www`, `neu.`, bisherige Adresse, Testseite | 27.12. | 83 von 83, je Adresse: Startseite, richtiger Dienst, Tisch, Bestellung, Anfrage, alter Eventlink, Wirt-Ansicht, „Kein Mittag“, Mails, Absage über den Link in der Mail |
+| Wirt-Ansicht im Browser, 35 Abläufe gegen den echten Dienst im Arbeitsspeicher: Urlaub, Absagen, Tageswechsel, zwei Geräte, abgerissene Verbindung, fünf Breiten | `3d11c7e` | 27.12. | 226 von 226 |
+| Reservierung, Bestellung und Karte im Browser, 23 Abläufe: schnelles Umwählen, Aussetzer im Netz, Seiten vom Vortag | `3d11c7e` | 27.12. | 80 von 80 |
+| dasselbe, 22 weitere Abläufe ohne feste Erwartung, Zeile für Zeile mit dem Lauf davor verglichen | `3d11c7e` | 27.12. | nur gewollte Unterschiede |
+| Bisherige Seite mit dem neuen Dienst, 14 Abläufe | Dienst `5714c6b` | 27.12. | Reservieren, Absagen und Bestellen gehen. Danach änderte sich am Dienst nur der Entwurf des Menüplans |
+| WebKit, die Technik hinter Safari, in Telefongröße: 14 Seiten in fünf Breiten, dazu Reservieren, Bestellen, „Kein Mittag“, Menüplan, geschlossene Tage, Seite vom Vortag | `3d11c7e` | 27.12. | Wege 33 von 33. Seiten 65 von 65; die Mittagskarte lässt sich in allen fünf Breiten schieben, sie ist ein A4-Blatt |
 | `npm run check:live` | Testdienst und Testseite | 27.12. | 7 von 7 |
 | `npm run check:live` | echter Dienst und echte neue Seite, nur lesend | 27.12. | 7 von 7 |
 | `npm run generalprobe -- --mit-wiederherstellung` | Testdienst | 27.12. | 66 von 66: Reservierung 16, Absage 8, voller Tag 4, Bestellung 15, Anfrage 8, Rückweg 13, Aufräumen 2 |
 | `npm run check:unterdomains` | Domain, nur lesend | 27.12. | 0 von 3 haben einen eigenen Eintrag |
 | Zertifikate des alten Servers | Hauptadresse und drei Unterdomains, nur lesend | 27.12. | je ein eigenes: Hauptadresse bis 3.3.2027, Lieferservice bis 31.3., Reservierung bis 29.4., Gutscheine bis 28.5.2027 |
-| Browser ohne Fenster, 14 Seiten, Telefon und Rechner | Testseite | 27.12. | keine Fehlermeldung auf den Seiten für Gäste, kein waagrechtes Schieben |
+| Browser ohne Fenster, 14 Seiten, Telefon und Rechner | Testseite | 27.12. | keine Fehlermeldung auf den Seiten für Gäste. Waagrecht schieben lässt sich nur die Mittagskarte am Telefon: Sie ist ein A4-Blatt |
 | Browser: Dienst gesperrt, hinterlegte Liste gesperrt, beides gesperrt | Events-Seite der Testseite | 23.12. | Programm steht da, Programm steht da, Hinweis mit Telefonnummer |
 | Trockenlauf des Wechsels: umstellen, Programmquelle entfernen, Uhr auf 7.1.2027, Bau für die Domain | Kopie des Repositorys | 23.12. | `npm run ci` grün. `npm run check:uebergabe`: 3 von 8 offen, wie vorgesehen |
 
@@ -80,6 +86,20 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | Newsletter-Adressen mit einem zerschnittenen Zeichen ließen sich nicht löschen und sperrten die eigene Sicherung; jede Nacht kam eine Zeile dazu | `1a1d0c4` | 3g, 3p |
 | Eine unlesbare Newsletter-Zeile sperrte die Links aller anderen | `1a1d0c4` | 3p |
 | Nach einem Umzug des Dienstes wären Abmeldungen aus alten Mails verlorengegangen | `1a1d0c4` | 3r |
+| Sagte das Haus einen ganzen Mittag ab, bekamen auch Gäste eine Absage, die schon da waren | `6bdd835` | 3b |
+| In der Bestätigung an Gäste führten die nächsten Abende nirgendwohin, in der Textfassung stand „undefined“ | `37e6aaa` | 3l |
+| Für einen zugesperrten Tag ging die Mail „ein Tisch ist frei“ hinaus | `0fbb2a9`, `ae5d8b1` | 3t |
+| Bestellt war nicht immer, was auf der Seite stand: Ein Gericht, das es am Abholtag nicht gibt oder das anders heißt oder kostet, wurde still weggelassen oder ausgetauscht | `d24c5b3` | 3s, `check:takeaway` |
+| „So bald wie möglich“ zwischen 13:31 und 13:45 wurde angeboten und dann abgelehnt; nach langem Urlaub scheiterte der vorgeschlagene Tag | `d24c5b3` | 3s, `check:takeaway` |
+| Vergangene Uhrzeiten von heute und Zeiten außerhalb der eingetragenen Öffnungszeiten ließen sich reservieren | `d24c5b3` | 3s |
+| Die Montagsmail mit den Gerichten ging auch in einer geschlossenen Woche hinaus oder zu früh | `d24c5b3`, `ae5d8b1` | 3s, 3t |
+| Ein vergangener Tag ließ sich zusperren, mit grüner Meldung | `ae5d8b1` | 3t |
+| Ganzer Mittag abgesagt: Ging die Mail nicht hinaus, stand der Gast nirgends | `ae5d8b1` | 3t |
+| Zettel für die Küche: zählte Abgesagte, zeigte Gerichte der ganzen Woche, verlor Bestelltes nach einem Tausch | `ae5d8b1` | 3s |
+| Monatszahlen verdoppelten sich beim ersten Öffnen in einem neuen Dienst; ein Mailanbieter, der nicht antwortet, hielt das Haus unbegrenzt auf | `ae5d8b1` | 3t |
+| „Woche vorrücken“ kam seit dem 4. September in keinem Browser an: Der Browser fragt vorher nach, und der Dienst erlaubte diese Art von Anfrage nicht | `c4d6bd8` | 3u |
+| Nach einer Pause von mehr als 60 Tagen war der vorgeschlagene Kochtag ein Samstag | `5714c6b` | `check:takeaway` |
+| Wurde nach „Woche vorrücken“ noch ein Preis der laufenden Woche berichtigt, kam am Montag der alte zurück | `c2849e1` | 3t |
 
 ### 3.2 An der Seite
 
@@ -97,6 +117,26 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | Bestellknopf ohne eindeutigen Hinweis auf die Zahlungspflicht; interne Sätze und falsche Angaben auf den Rechtsseiten; Cloudflare hätte dort die Mailadressen versteckt | `2dca431`, `cb56bc0` | `check:umzug` für die Mailadressen, sonst – (Text) |
 | Nach einem Wechsel des Hausschlüssels blieben Wirt-Ansicht und Küche bei „verbinde neu“ hängen | `16282b5`, `292b806` | – (im Browser geprüft) |
 | Am Telefon hieß der Weg zurück zur Startseite nur „← zur“ | `2908cc0` | – (gemessen in fünf Breiten) |
+| An geschlossenen Tagen und Feiertagen stand „heute geöffnet“, die Wochenkarte zeigte Gerichte für Tage, an denen niemand kocht | `cf7e4fe` | `check:feiertage` |
+| Abgesagte Reservierungen standen in der Wirt-Ansicht weiter als „erwartet“ und zählten als Gäste mit; „Veröffentlichen“ beim Menüplan blieb stehen | `21e7c05` | `check:menueplan`, sonst – (im Browser geprüft) |
+| Die Testseite war als solche beschriftet. Jetzt entscheidet allein die Adresse, und kein Testwort kommt in die veröffentlichten Dateien zurück | `532367f` | `check:testseite` |
+| Auf der Testseite öffnete das Takeaway beim Ausfall des Dienstes eine Bestellmail an das echte Haus | `3939f0c` | `check:testseite` |
+| Führte ein Link auf einen Tag, der inzwischen zu ist, sprang das Datum ohne ein Wort weiter | `8dfa898` | – (im Browser geprüft) |
+| Bestellseite: Tag, Gericht und Preis stimmten nach einem Wechsel nicht mehr mit der Anzeige überein; Tage außerhalb des Vorlaufs waren wählbar | `2ca466e` | – (im Browser geprüft) |
+| Mittagskarte: Beispielwoche statt Meldung beim Ausfall des Dienstes; Druckknopf für Gäste sichtbar | `2ca466e` | – (im Browser geprüft) |
+| Seiten vom Vortag zeigten am nächsten Tag noch „heute“ von gestern | `2ca466e`, `b534524` | – (im Browser geprüft) |
+| Wirt-Ansicht: über Nacht offen am falschen Tag; zweiter Tipp sperrte den nächsten Tag mit; Anrufliste verschwand beim Öffnen; leeres Formular ohne Verbindung; Umbrüche am Telefon | `b534524` | `check:menueplan`, sonst – (im Browser geprüft) |
+| Wirt-Ansicht: „Von“ und „Bis“ ließen sich nicht mit der Tastatur ausfüllen; in der Liste traf ein zweiter Tipp den nächsten Eintrag | `52d3944` | – (im Browser geprüft) |
+| Bestellseite: Nach einem Aussetzer im Netz oder schnellem Tippen war ein Tag markiert und ein anderer bestellt; eine volle Abholzeit wurde still durch eine andere ersetzt | `ea13dfc` | – (im Browser geprüft) |
+| Reservierung: Ein getipptes Datum sprang mitten im Tippen weiter, der Grund für den Sprung verschwand gleich wieder | `ea13dfc` | – (im Browser geprüft) |
+| Offene Seiten luden am nächsten Tag auch ohne Netz neu und verwarfen, was schon eingetippt war | `ea13dfc` | – (im Browser geprüft) |
+| Wirt-Ansicht: Von mehreren schnell angetippten Wochentagen zählte nur der erste; zwei Geräte überschrieben sich gegenseitig den Menüplan | `977f55e` | – (im Browser geprüft) |
+| Wirt-Ansicht: Ein Doppeltipp auf einen Wochentag sperrte ihn und öffnete ihn gleich wieder; „Woche vorrücken“ sprang ohne Meldung in den Reiter heute; eine gewählte Woche sprang unter dem Finger zurück | `ba7d41e`, `0285ead` | – (im Browser geprüft) |
+| Bestellseite: Wechselte der Tag, während eine Bestellung wartete, ging sie ohne neuen Druck hinaus | `02961ea` | – (im Browser geprüft) |
+| Reservierung und Bestellseite: Am nächsten Morgen stand noch der Tag von gestern da; nach dem Wochenende oder wenn das Haus eben zugesperrt hatte, war in der offenen Bestellseite kein Tag mehr wählbar | `02961ea`, `92f536e` | – (im Browser geprüft) |
+| Reservierung: Wer noch einmal für mehr Personen reservierte, bekam „schon reserviert“, und die neue Zahl war verloren | `02961ea` | – (im Browser geprüft) |
+| Wirt-Ansicht: Nach einer Berichtigung der laufenden Woche sprang das Formular auf den Entwurf der nächsten; „kein mittag“ traf dann den falschen Freitag | `8872fe0` | – (im Browser geprüft) |
+| Auf Handys mit 320 bis 360 Pixeln Breite ließen sich Agentur, Catering, Impressum und Datenschutz seitlich verschieben | `3d11c7e` | – (gemessen in acht Breiten) |
 
 ### 3.3 An den Werkzeugen für den Wechsel
 
@@ -146,6 +186,23 @@ Dienstes und gegen absichtlich eingebaute Fehler.
 **Ob sie auch später noch stimmen.** Die Generalprobe ohne Netz lief mit gestellter
 Uhr an 259 Zeitpunkten zwischen Dezember 2026 und Jänner 2028: jede Stunde rund um
 Mitternacht, Wochenenden, Feiertage, beide Zeitumstellungen. Jedes Mal grün.
+
+**Die Neuerungen vom 27. Dezember** bekamen eine eigene Prüfung mit höchstens drei
+Runden. Geprüft haben Programme eines Herstellers, ohne Schlüssel und ohne Gästedaten.
+Zu jedem Prüfer gab es eine Gegenkontrolle, die seine Funde widerlegen sollte.
+
+| Runde | Was gelesen wurde | Funde | Was daraus wurde |
+| --- | --- | --- | --- |
+| 1 | `cffa1ad..37e6aaa` und alles, was daran hängt: Gästeseiten 13, Wirt-Ansicht 19, Dienst 7, Bedienung 10 | 49 | 48 bestätigt und behoben, einer widerlegt: Der Kasten „Mailversand“ im Testdienst soll so sein. Die Gegenkontrollen fanden rund zehn weitere, ebenfalls behoben |
+| 2 | nur die Korrekturen daraus und der Übergang beim Ausrollen | rund 28 | alle behoben. Ein Neustart des Rechners unterbrach die Runde nach rund 18 Funden, zwei Prüfer haben sie danach abgeschlossen. Von den letzten zehn waren sieben erst durch Korrekturen aus Runde 1 entstanden. Die Gegenkontrollen bestätigten sie und fanden drei weitere, ebenfalls behoben |
+
+Die letzten drei Korrekturen (`92f536e`, `8872fe0`, `3d11c7e`) kamen nach der zweiten
+Runde. Sie sind im Browser durchgespielt, aber von keinem zweiten Prüfer gelesen.
+
+Von 12 eingebauten Fehlern rund um „Kein Mittag“ schlugen die Prüfungen bei allen an.
+Vier Anzeigefehler bemerken sie nicht von selbst, die sind nur im Browser geprüft: „Öffnen“
+sperrt statt zu öffnen, die Übersicht zählt Abgesagte mit, und der Tagesstreifen der
+Bestellung oder die Reservierungsseite beachten geschlossene Tage nicht.
 
 ## 5. Was technisch offen bleibt
 

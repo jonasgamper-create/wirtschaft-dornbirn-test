@@ -107,7 +107,7 @@ Warteliste) im genauen Wortlaut, den das Haus am 06.10. vorgegeben hat.
 | **Warteliste Mittagstisch** (Tag voll) | Eintrag ohne Mail | – | Wird ein Tisch frei, bekommt der Erste, für den der Platz passt, „Frei geworden: ‹Tag› mittags“ |
 | **Anfrage Locations** (Feste, Catering) oder **Agentur** | „Danke für eure Anfrage – „wirtschaft“ Dornbirn“ mit allen Angaben | **`uri@eugen.family`** (Antwortadresse bewusst gesetzt) | Push; **Mail** „Anfrage Feste/Agentur: ‹Betreff›“ an **`ANFRAGE_MAIL` = `uri@eugen.family`** (seit 10.11.2026; vorher `willkommen@`) – **Antwortadresse ist der Gast**: auf diese Mail einfach „Antworten“ drücken, und die Antwort geht an den Gast. Zusätzlich in der Wirt-Ansicht → haus → Anfragen; „erledigt“ tippen; nach 90 Tagen gelöscht |
 | **Newsletter** | „Bitte bestätige deine Anmeldung“ (Double-Opt-in); danach montags 07:15 „Die Wochenkarte der Wirtschaft ist da“ | wie oben | nichts |
-| **Mittag abgesagt** (haus → Zusperren → „Mittag absagen“) | Absage mit Grund; wer nur Telefon hat, steht in einer Anrufliste | wie oben | – |
+| **Mittag abgesagt** (karte → Kein Mittag → „Absagen“ neben dem Tag) | Absage mit Grund; wen keine Mail erreicht, der steht in einer Anrufliste | wie oben | – |
 | **Tickets gekauft** | **kommt von Ticketist**, nicht von uns | Ticketist / Veranstalter | nichts – die Abende holt der Dienst um 06:00 und 12:00 von den Eventseiten |
 | **Mail direkt an willkommen@** (ohne Webseite) | **keine automatische Antwort** – so entschieden | – | liest das Haus |
 
@@ -331,7 +331,7 @@ Abschnitt 7, und im Handbuch fürs Haus.
 
 | Was ändern | Wer | Wie | Dauer |
 |---|---|---|---|
-| Hinweis oben auf der Startseite, Wochenkarte, Öffnungszeiten, Zusperren, Tag voll, eigene Termine, Tische | **alle im Haus** | Wirt-Ansicht am Handy; wirkt sofort | 1 Minute |
+| Hinweis oben auf der Startseite, Wochenkarte, Kein Mittag (Urlaub oder ein einzelner Tag), Tag voll, eigene Termine, Tische | **alle im Haus** | Wirt-Ansicht am Handy; wirkt sofort | 1 Minute |
 | Ticketkategorien und Preise der Abende | **wer Ticketist bedient** (heute Hannah) | nur in Ticketist ändern – die Seite liest sie seit 11.11.2026 von selbst; niemand muss etwas schicken | spätestens 12 Stunden bis zur Seite |
 | Ein Satz, eine Überschrift, eine Telefonnummer auf einer Seite | **Hannah** | GitHub im Browser: Datei in `site/` öffnen → Stift → Text zwischen den spitzen Klammern ändern → „Create a new branch and start a pull request“ → warten bis grün → „Merge“. Nie direkt in `main`. Rückgängig: „Revert“ | 10 Minuten + 3 Minuten bis live |
 | Neue Seite, Bilder, Aufbau, Formulare, Fehler, neue Mailtexte | **Programmierer** | Auftrag per Mail an ihn: Seite, Stelle (Screenshot), was stattdessen stehen soll – **ein Wunsch je Punkt**. Er arbeitet im Repository, prüft mit `npm run ci`, Pull Request, grün, zusammenführen, ausrollen | je nach Wunsch; Kleinigkeiten unter einer Stunde |
