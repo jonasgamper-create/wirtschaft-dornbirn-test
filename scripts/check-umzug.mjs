@@ -8,7 +8,8 @@
 // Geprueft werden: alle alten Adressen (site/data/alte-adressen.json, aus der
 // Sitemap der WordPress-Seite), ob die alten Eventadressen bei ihrem Abend
 // landen, die Hauptseiten, die QR-Ziele (auf die gepruefte Seite
-// umgerechnet) und ob der Dienst diese Herkunft annimmt.
+// umgerechnet), ob der Dienst diese Herkunft annimmt, ob http:// und www.
+// auf die neue Seite fuehren und ob Cloudflare nichts in die Seiten schreibt.
 import { readFile } from 'node:fs/promises';
 import { DOMAIN } from './seiten-fuer-google.mjs';
 import { herkuenfte, istTestname, sollAnnehmen } from './umzug-erwartung.mjs';
@@ -168,6 +169,62 @@ for (const [art, adresse] of [['Echtbetrieb', haus.api], ['Probe', haus.probe]])
     zeile(false, `${art}: nicht erreichbar (${e.message})`);
   }
 }
+
+// ---- http und www -----------------------------------------------------------
+//
+// Die alte Seite schickt http:// auf https:// und www. auf die Hauptadresse
+// (nachgesehen am 27.12.2026). Unter pages.dev macht Cloudflare das erste von
+// selbst, unter einer eigenen Domain braucht es dafuer einen Schalter. Fehlt
+// er, sieht die Seite unter http:// richtig aus, aber Programm, Reservierung
+// und Bestellung scheitern: der Dienst nimmt nur https-Adressen an
+// (ALLOWED_ORIGINS).
+//
+// www. darf auf die Hauptadresse umleiten oder selbst die neue Seite zeigen,
+// der Dienst nimmt beides an. Es darf nur nicht beim alten Server
+// liegenbleiben: der leitet zwar noch um, sein Zertifikat endet aber am
+// 3. Maerz 2027. Woher die Antwort kommt, zeigt die Kopfzeile cf-ray.
+if (SEITE.startsWith('https://')) {
+  console.log('\nhttp und www');
+  const hole = von => fetch(`${von}/events`, { redirect: 'manual', headers: { 'user-agent': 'Wirtschaft-Umzugspruefung' } });
+  const http = SEITE.replace('https://', 'http://');
+  try {
+    const antwort = await hole(http);
+    const ziel = antwort.headers.get('location') || `keine Umleitung (${antwort.status})`;
+    zeile(ziel === `${SEITE}/events`, `${http}/events → ${ziel}`);
+    if (ziel !== `${SEITE}/events`) console.log('     → In Cloudflare bei der Domain: SSL/TLS → Edge Certificates → „Always Use HTTPS“ einschalten');
+  } catch (e) { zeile(false, `${http} nicht erreichbar (${e.message})`); }
+  if (`${SEITE}/` === DOMAIN) {
+    const www = SEITE.replace('https://', 'https://www.');
+    try {
+      const antwort = await hole(www);
+      const ziel = antwort.headers.get('location') || '';
+      const selbst = antwort.status === 200 && (await antwort.text()).includes(`<link rel="canonical" href="${SEITE}/events">`);
+      const ok = antwort.headers.has('cf-ray') && (ziel === `${SEITE}/events` || selbst);
+      zeile(ok, `${www}/events → ${ziel || (selbst ? 'zeigt die neue Seite' : `etwas anderes (${antwort.status})`)}${antwort.headers.has('cf-ray') ? '' : ', kommt aber noch vom alten Server'}`);
+      if (!ok) console.log('     → In Cloudflare: Workers & Pages → Projekt der Seite → Custom domains → www.wirtschaft-dornbirn.at hinzufügen');
+    } catch (e) { zeile(false, `${www} nicht erreichbar (${e.message})`); }
+  }
+}
+
+// ---- Was Cloudflare in die Seiten schreibt ----------------------------------
+//
+// Unter einer eigenen Domain schaltet Cloudflare zwei Dinge von selbst ein.
+// Der Schutz fuer Mailadressen ersetzt sichtbare Adressen durch einen
+// Platzhalter, den erst ein Skript wieder lesbar macht - Impressum und
+// Datenschutz erlauben aber kein Skript, und die Adresse dort ist Pflicht.
+// Der Besucherzaehler schreibt ein Skript in jede Seite, obwohl die
+// Datenschutzseite sagt: keine Analyse. Unter pages.dev gibt es beides nicht.
+console.log('\nWas Cloudflare in die Seiten schreibt');
+try {
+  const lies = async pfad => (await fetch(SEITE + pfad, { headers: { 'user-agent': 'Wirtschaft-Umzugspruefung' } })).text();
+  const [start, ...rechtliches] = await Promise.all(['/', '/impressum', '/datenschutz-sicherheit'].map(lies));
+  const lesbar = rechtliches.every(text => text.includes('>willkommen@wirtschaft-dornbirn.at<')) && !/email-protection/.test([start, ...rechtliches].join(''));
+  zeile(lesbar, `Mailadressen stehen ${lesbar ? '' : 'NICHT '}im Klartext da (Startseite, Impressum, Datenschutz)`);
+  if (!lesbar) console.log('     → In Cloudflare bei der Domain: Security → Settings → „Email Address Obfuscation“ ausschalten');
+  const zaehler = /cloudflareinsights/.test([start, ...rechtliches].join(''));
+  zeile(!zaehler, zaehler ? 'Cloudflare zaehlt Besucher mit' : 'kein Besucherzaehler von Cloudflare');
+  if (zaehler) console.log('     → In Cloudflare: Web Analytics → wirtschaft-dornbirn.at → ausschalten');
+} catch (e) { zeile(false, `nicht pruefbar (${e.message})`); }
 
 // ---- Sichtbarkeit bei Google ------------------------------------------------
 //
