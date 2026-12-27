@@ -4,8 +4,8 @@
 // wie bisher und leitet auf den offiziellen Anbieter weiter. Erst wenn der
 // Dienst laeuft, wird aus dem Formular eine echte Buchung.
 
-import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, neuAnEinemAnderenTag, trageWartelisteEin } from './haus-api.js?v=b6e2da68';
-import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=12d0d8b7';
+import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, neuAnEinemAnderenTag, trageWartelisteEin } from './haus-api.js?v=bdcad029';
+import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=70dc2b98';
 import { istFeiertag, istOffenerTag, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
@@ -242,6 +242,14 @@ async function start() {
   const zeitKnoepfe = () => [...document.querySelectorAll('#timeSlots [data-time]')];
   const personenZahl = () => Number(document.querySelector('[name="guests"]')?.value || 0);
 
+  /**
+   * Warum das Datum gesprungen ist. Der Satz steht vor den Zeiten, solange
+   * dieser Tag gewaehlt ist - sonst sieht der Gast nur, DASS sich der Tag
+   * geaendert hat, aber nicht warum.
+   */
+  let sprungHinweis = '';
+  const sagZeiten = text => { byId('slotInfo').textContent = [sprungHinweis, text].filter(Boolean).join(' '); };
+
   let laeuft = 0;
   async function zeigeVerfuegbarkeit() {
     const tag = byId('day')?.value;
@@ -263,9 +271,9 @@ async function start() {
         knopf.removeAttribute('data-voll');
         knopf.title = '';
       }
-      byId('slotInfo').textContent = antwort?.automatik === false
+      sagZeiten(antwort?.automatik === false
         ? 'Wir teilen jede Reservierung von Hand ein und melden uns kurz zurück.'
-        : '';
+        : '');
       return;
     }
 
@@ -294,11 +302,11 @@ async function start() {
     // Das eine ist Pech, das andere eine Oeffnungszeit; wer das verwechselt,
     // laesst Gaeste vergeblich anrufen.
     const keineZeitenAngeboten = antwort.zeiten.length === 0;
-    byId('slotInfo').textContent = keineZeitenAngeboten
+    sagZeiten(keineZeitenAngeboten
       ? 'An diesem Tag nehmen wir mittags keine Reservierung an. Wähl bitte einen anderen Tag.'
       : freie === 0
       ? `Für ${personen} ${personen === 1 ? 'Person' : 'Personen'} ist an diesem Tag mittags leider alles belegt. Trag dich unten auf die Warteliste ein – wird etwas frei, bekommst du sofort eine Mail. Oder ruf uns an: +43 (0)5572 20 540`
-      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} nicht mehr frei.`;
+      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} nicht mehr frei.`);
     // Voll ist der Moment der Warteliste - vorher waere sie Laerm.
     // ...und an einem Tag ohne Mittagsbetrieb auch keine Warteliste: warten
     // kann man nur auf einen Tisch, den es an dem Tag ueberhaupt gibt.
@@ -312,16 +320,11 @@ async function start() {
   // Sperrtage kommen vom Dienst; ohne Antwort bleibt nur die Kalenderregel.
   const istWochenende = tag => [0, 6].includes(new Date(`${tag}T12:00:00`).getDay());
 
-  /**
-   * Warum das Datum gerade gesprungen ist. Der Hinweis muss den nachladenden
-   * Verfuegbarkeitstext ueberleben - sonst sieht der Gast nur, DASS sich der
-   * Tag geaendert hat, aber nicht warum.
-   */
-  let sprungHinweis = '';
-
   function pruefeTag() {
     const tag = byId('day').value;
-    if (!tag) return false;
+    sprungHinweis = '';
+    // Vergangenes sagt der Dienst - und beim Tippen steht hier kurz das Jahr 2.
+    if (!tag || tag < byId('day').min) return;
     if (istWochenende(tag)) {
       sprungHinweis = 'Mittags kochen wir Montag bis Freitag – hier gleich der nächste Werktag. '
         + 'Am Wochenende gibt es abends Platz über das Eventticket.';
@@ -329,27 +332,32 @@ async function start() {
       sprungHinweis = 'Der gewählte Tag ist ein Feiertag – hier gleich der nächste offene Tag.';
     } else if (geschlosseneTage.includes(tag)) {
       sprungHinweis = 'An dem Tag bleibt der Mittag ausnahmsweise zu – hier gleich der nächste offene Tag.';
-    } else {
-      return true;
     }
+    if (!sprungHinweis) return;
     // Der gesperrte Tag springt auf den naechsten offenen - ein geleertes
     // Feld liesse den Gast raten, was denn nun ginge.
     byId('day').value = naechsterOffenerTag(tag, geschlosseneTage);
-    return false;
+    sagZeiten('');
   }
 
   // Auch nach einem Sprung auf den naechsten offenen Tag sollen gleich die
-  // richtigen Zeiten dastehen - pruefen, dann laden, dann den Grund davor.
-  async function tagGewaehlt() {
-    sprungHinweis = '';
+  // richtigen Zeiten dastehen - pruefen, dann laden.
+  function tagGewaehlt() {
     pruefeTag();
-    await zeigeVerfuegbarkeit();
-    if (sprungHinweis) {
-      byId('slotInfo').textContent = `${sprungHinweis} ${byId('slotInfo').textContent}`;
-      sprungHinweis = '';
-    }
+    zeigeVerfuegbarkeit();
   }
-  byId('day')?.addEventListener('change', tagGewaehlt);
+
+  // Am Computer meldet das Feld jede getippte Ziffer als neuen Tag: aus der "1"
+  // von "15" wurde Neujahr, daraus sofort der naechste offene Tag, und die "5"
+  // begann von vorn. Wer tippt, bekommt deshalb eine Sekunde Ruhe.
+  let getippt = false;
+  let tippUhr = 0;
+  byId('day')?.addEventListener('keydown', () => { getippt = true; });
+  byId('day')?.addEventListener('change', () => {
+    clearTimeout(tippUhr);
+    if (getippt) tippUhr = setTimeout(tagGewaehlt, 1000); else tagGewaehlt();
+    getippt = false;
+  });
   document.querySelector('#bookingForm')?.addEventListener('click', event => {
     // Personenzahl geaendert: die Verfuegbarkeit haengt daran.
     if (event.target.closest('[data-step]')) setTimeout(zeigeVerfuegbarkeit, 0);

@@ -3232,11 +3232,13 @@ for (const [was, antwort, erwartet] of [
   const { env, fertig } = baueHaus({ ALLOWED_ORIGINS: 'https://haus.example.org' });
   const ordner = new URL('../site/', import.meta.url);
   const quellen = await Promise.all((await readdir(ordner)).filter(name => /\.m?js$/.test(name)).map(name => readFile(new URL(name, ordner), 'utf8')));
-  const arten = [...new Set(quellen.flatMap(text => [...text.matchAll(/\bmethode?: '([A-Z]+)'/g)].map(treffer => treffer[1])))].sort();
+  // GET, HEAD und POST laesst der Browser immer zu, die Liste gilt nur fuer den Rest.
+  const arten = [...new Set(quellen.flatMap(text => [...text.matchAll(/\bmethode?: '([A-Z]+)'/g)].map(treffer => treffer[1])))]
+    .filter(art => !['GET', 'HEAD', 'POST'].includes(art)).sort();
   const vorabfrage = herkunft => dienst.fetch(new Request('https://dienst.example.org/api/menueplan', { method: 'OPTIONS', headers: { Origin: herkunft } }), env);
   const eigene = await vorabfrage('https://haus.example.org');
   const erlaubt = was => String(eigene.headers.get(`access-control-allow-${was}`) || '').split(',').map(wert => wert.trim());
-  check('Vorabfrage: jede Art von Anfrage, die eine Seite schickt, ist erlaubt',
+  check('Vorabfrage: jede Art von Anfrage, um die der Browser erst fragt, ist erlaubt',
     arten.includes('PUT') && arten.every(art => erlaubt('methods').includes(art)), `${arten.join()} gegen ${erlaubt('methods').join()}`);
   check('Vorabfrage: auch der Schluessel und die Inhaltsart duerfen mit', ['content-type', 'x-haus-token'].every(kopf => erlaubt('headers').includes(kopf)), erlaubt('headers').join());
   check('Vorabfrage: eine fremde Seite bekommt keine Erlaubnis', !(await vorabfrage('https://fremd.example.org')).headers.get('access-control-allow-origin'));

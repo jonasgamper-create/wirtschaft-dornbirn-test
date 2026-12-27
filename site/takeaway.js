@@ -6,7 +6,7 @@ import {
   apiAdresse, bestelleTakeaway, holeBestellStatus, holeGeschlossen, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte, neuAnEinemAnderenTag,
-} from './haus-api.js?v=b6e2da68';
+} from './haus-api.js?v=bdcad029';
 import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
@@ -474,6 +474,10 @@ let vorbestellung = false;
 let wunschTag = '';
 /** Der Tag, fuer den Karte und Abholzeiten gerade dastehen - gewaehlt oder vom Dienst. */
 let bestellTag = '';
+/** Der Tageswechsel, dessen Antwort noch fehlt - die Bestellung wartet auf ihn. */
+let tagWechsel = null;
+/** Zaehlt die Tageswechsel: nur der letzte gilt. */
+let tagWahl = 0;
 /** Karte sichtbar, Bestellung aus - wenn die Gerichte aus der Datei kommen. */
 let nurAnsicht = false;
 /** Die Karte in ihren Gruppen (Wochengerichte, A la carte) wie beim Dienst. */
@@ -664,7 +668,7 @@ function markiereVolleSlots(slots) {
 /** Die Slot-Belegung neu holen - nach einer Ablehnung und nach dem Bestellen. */
 async function ladeSlots() {
   const antwort = await holeTakeawayKarte(wunschTag);
-  if (antwort?.ok) markiereVolleSlots(antwort.slots);
+  if (antwort?.ok && antwort.bestelltag === bestellTag) markiereVolleSlots(antwort.slots);
 }
 
 // ---- Der Abholtag ----------------------------------------------------------
@@ -693,7 +697,7 @@ function richteDatumEin(antwort) {
   if (DATUM_MUSTER.test(String(antwort.frueheste || ''))) feld.min = antwort.frueheste;
   if (DATUM_MUSTER.test(String(antwort.spaeteste || ''))) feld.max = antwort.spaeteste;
   feld.value = '';
-  sagDatum(antwort);
+  sagDatum(antwort.bestelltag);
 
   // Der Kalender soll aufgehen, wenn man das Feld antippt - nicht nur beim
   // winzigen Symbol am Rand. Auf dem Telefon macht das der Browser von selbst,
@@ -703,20 +707,13 @@ function richteDatumEin(antwort) {
   feld.addEventListener('click', oeffne);
   feld.addEventListener('focus', oeffne);
 
-  feld.addEventListener('change', () => waehleTag(feld.value));
-  byId('taDatumZurueck')?.addEventListener('click', () => { feld.value = ''; waehleTag(''); });
+  feld.addEventListener('change', () => { tagWechsel = waehleTag(feld.value); });
+  byId('taDatumZurueck')?.addEventListener('click', () => { feld.value = ''; tagWechsel = waehleTag(''); });
 }
 
 /** Was unter dem Feld steht: welcher Tag jetzt gilt - und warum. */
-function sagDatum(antwort, fehler = '') {
-  // Was nach einer Ablehnung weiter gilt, ist der zuletzt gueltige Tag - nicht
-  // der Standardtag aus der Antwort. Sonst stand nach einem Fehlgriff "Es gilt
-  // weiter morgen", waehrend im Feld noch der gewaehlte Mittwoch stand.
-  const gueltig = fehler ? (wunschTag || antwort?.bestelltag) : antwort?.bestelltag;
-  const gilt = gueltig ? tagesName(gueltig) : null;
-  byId('taDatumInfo').textContent = fehler
-    ? `${fehler}${gilt ? ` Es gilt weiter ${gilt}.` : ''}`
-    : `Deine Bestellung läuft auf ${gilt || (wunschTag ? tagesName(wunschTag) : 'den nächsten Kochtag')}.`;
+function sagDatum(tag, fehler = '') {
+  byId('taDatumInfo').textContent = `${fehler ? `${fehler} ` : ''}Deine Bestellung läuft auf ${tag ? tagesName(tag) : 'den nächsten Kochtag'}.`;
   byId('taDatumInfo').dataset.art = fehler ? 'fehler' : '';
   const zurueck = byId('taDatumZurueck');
   if (zurueck) zurueck.hidden = !wunschTag;
@@ -726,32 +723,42 @@ function sagDatum(antwort, fehler = '') {
  * Einen Abholtag waehlen - oder das Feld wieder leeren. Geprueft wird beim
  * Dienst, nicht hier: er kennt die Feiertage und die Sperren des Wirts. Geht
  * der Tag nicht, bleibt der bisherige gueltig und die Seite sagt, warum.
+ *
+ * Streifen, Gerichte, Zeiten und Bestellung reden immer vom selben Tag. Bis
+ * 27.12.2026 war nach einem Aussetzer im Netz Mittwoch markiert, und bestellt
+ * wurde fuer Dienstag.
  */
 async function waehleTag(wert) {
   const gewuenscht = DATUM_MUSTER.test(String(wert || '')) ? wert : '';
+  const meine = ++tagWahl;
   const antwort = await holeTakeawayKarte(gewuenscht);
-  if (!antwort?.ok) {
-    byId('taDatumInfo').textContent = 'Der Tag ließ sich gerade nicht prüfen. Bitte gleich noch einmal versuchen.';
-    byId('taDatumInfo').dataset.art = 'fehler';
-    return;
+  // Schnell hintereinander gewaehlt: die Antworten koennen sich ueberholen.
+  if (meine !== tagWahl) return;
+  tagWechsel = null;
+
+  let fehler = '';
+  if (!antwort?.ok) fehler = 'Der Tag ließ sich gerade nicht prüfen. Bitte gleich noch einmal versuchen.';
+  else if (gewuenscht && antwort.wunschGrund) fehler = DATUM_GRUENDE[antwort.wunschGrund] || 'An diesem Tag geht es leider nicht.';
+
+  if (!fehler) wunschTag = gewuenscht;
+  // Der bisherige Tag ist inzwischen selbst vorbei: dann gilt der des Dienstes.
+  else if (wunschTag < (antwort?.bestelltag || '')) wunschTag = '';
+  byId('taDatum').value = wunschTag;
+
+  const gilt = wunschTag || antwort?.bestelltag || bestellTag;
+  if (gilt !== bestellTag) {
+    uebernimmTag(antwort);
+    // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
+    // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
+    // neuen nicht - die Mengen fangen von vorn an.
+    if (Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
+      mengen.clear();
+      uebernimmKarte(antwort);
+      zeigeSumme();
+    }
   }
-  if (gewuenscht && antwort.wunschGrund) {
-    byId('taDatum').value = wunschTag;
-    markiereTag(wunschTag || antwort.bestelltag || '');
-    sagDatum(antwort, DATUM_GRUENDE[antwort.wunschGrund] || 'An diesem Tag geht es leider nicht.');
-    return;
-  }
-  wunschTag = gewuenscht;
-  uebernimmTag(antwort);
-  // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
-  // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
-  // neuen nicht - die Mengen fangen von vorn an.
-  if (Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
-    mengen.clear();
-    uebernimmKarte(antwort);
-    zeigeSumme();
-  }
-  sagDatum(antwort);
+  markiereTag(gilt);
+  sagDatum(gilt, fehler);
 }
 
 /**
@@ -1097,6 +1104,15 @@ function markiereFehlend(fehlt) {
 }
 
 byId('taBestellen')?.addEventListener('click', async () => {
+  // Der neue Abholtag ist noch unterwegs: erst wissen, was fuer ihn gilt.
+  // Sonst ging die Bestellung auf den alten.
+  if (tagWechsel) {
+    sag('Einen Moment, der Abholtag wird noch geprüft …');
+    while (tagWechsel) await tagWechsel;
+    const info = byId('taDatumInfo');
+    if (info.dataset.art === 'fehler') return sag(info.textContent, 'fehler');
+  }
+
   // Vor- und Nachname sind zwei Pflichtfelder - in der Kueche und in der
   // Mail gehoert der ganze Name dazu, nicht nur der Nachname.
   const name = `${(byId('taVorname')?.value || '').trim()} ${byId('taName').value.trim()}`.trim();
@@ -1156,11 +1172,15 @@ byId('taBestellen')?.addEventListener('click', async () => {
     // freien Zeiten stehen in der Antwort - sie zu verschweigen hiesse, den
     // Gast raten zu lassen.
     if (antwort?.grund === 'slot_voll') {
+      const zeit = abholung;
       await ladeSlots();
+      // Die Seite kreuzt dann von selbst die erste freie Zeit an - 11:30 statt
+      // 13:00. Hier waehlt der Gast.
+      if (abholung !== zeit) document.querySelector('#taZeiten [aria-checked="true"]')?.setAttribute('aria-checked', 'false');
       const frei = (antwort.frei || []).join(', ');
       return sag(frei
-        ? `Um ${abholung} Uhr ist die Küche schon ausgelastet. Frei wäre es um ${frei} – wähl’ einfach eine andere Zeit.`
-        : 'Für heute ist die Küche ausgelastet. Ruf’ uns kurz an: +43 (0)5572 20 540.', 'warnung');
+        ? `${zeit === 'sofort' ? 'Für „So bald wie möglich“' : `Um ${zeit} Uhr`} ist die Küche schon ausgelastet. Frei wäre es um ${frei} – wähl’ einfach eine andere Zeit.`
+        : `Für ${tagesName(bestellTag)} ist die Küche ausgelastet. Ruf’ uns kurz an: +43 (0)5572 20 540.`, 'warnung');
     }
     return sag(gruende[antwort?.grund] || 'Das hat nicht geklappt. Bitte ruf’ uns kurz an: +43 (0)5572 20 540.', 'fehler');
   }

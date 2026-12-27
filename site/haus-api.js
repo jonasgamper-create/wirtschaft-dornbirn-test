@@ -190,13 +190,27 @@ export async function istOffen() {
 /**
  * Handys halten offene Seiten tagelang. Kommt der Gast an einem anderen Tag
  * zurueck, steht "heute" noch fuer damals - dann laedt die Seite neu, ausser er
- * hat schon etwas angefangen.
+ * hat schon etwas angefangen: getippt (ein Tag allein zaehlt nicht, der ist
+ * schnell neu gewaehlt) oder was die Seite selbst nennt.
+ *
+ * Ein Handy, das gerade aufwacht, hat oft noch kein Netz. Neu geladen wird
+ * deshalb erst, wenn die Seite zu haben ist; sonst stuende statt ihr die
+ * Fehlerseite des Browsers da.
  */
 export function neuAnEinemAnderenTag(angefangen = () => false) {
   const geladen = new Date().toDateString();
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && new Date().toDateString() !== geladen && !angefangen()) location.reload();
-  });
+  let getippt = false;
+  let uhr = 0;
+  document.addEventListener('input', ereignis => { if (ereignis.target.type !== 'date') getippt = true; });
+  const bleibt = () => document.hidden || new Date().toDateString() === geladen || getippt || angefangen();
+  const pruefe = async () => {
+    clearTimeout(uhr);
+    if (bleibt()) return;
+    const da = await fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(antwort => antwort.ok, () => false);
+    if (!da) uhr = setTimeout(pruefe, 5000);
+    else if (!bleibt()) location.reload();
+  };
+  document.addEventListener('visibilitychange', pruefe);
 }
 
 /** Was ist an diesem Tag noch frei? Oeffentlich, ohne Namen. */
