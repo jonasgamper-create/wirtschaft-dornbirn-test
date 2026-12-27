@@ -2413,10 +2413,15 @@ export class Haus extends DurableObject {
     // Ein Entwurf, der jetzt bestaetigt wurde, hat seinen Zweck erfuellt. Es
     // zaehlt die Woche, fuer die der Plan ab jetzt gilt: am Wochenende ist das
     // schon die kommende, auch wenn im Formular noch die alte steht.
-    const entwurf = this.#lies('menueplanEntwurf', null);
-    if (entwurf && entwurf.montag <= fortgeschrieben(geprueft.plan, jetztImHaus().datum).montag) this.#schreib('menueplanEntwurf', null);
+    // Bleibt er liegen, wurde die laufende Woche berichtigt: er ist deren Abschrift
+    // und bekommt die Berichtigung mit. Sonst kaeme der alte Preis naechste Woche
+    // wieder.
+    const alt = this.#lies('menueplanEntwurf', null);
+    const entwurf = alt && alt.montag > fortgeschrieben(geprueft.plan, jetztImHaus().datum).montag
+      ? { ...geprueft.plan, montag: alt.montag } : null;
+    if (alt) this.#schreib('menueplanEntwurf', entwurf);
     this.#meldeAenderung();
-    return { ok: true, plan: geprueft.plan, unpassend: this.#unpassendeBestellungen(geprueft.plan.montag) };
+    return { ok: true, plan: geprueft.plan, entwurf, unpassend: this.#unpassendeBestellungen(geprueft.plan.montag) };
   }
 
   /**

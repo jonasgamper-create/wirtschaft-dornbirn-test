@@ -3185,6 +3185,8 @@ for (const [was, antwort, erwartet] of [
     uhrAuf('2027-01-17T09:00:00Z');
     await haus.setzeMenueplan(wochenplan(HEUTE, 'Braten'));
     const amSonntag = await haus.menueplan();
+    check('Entwurf: wird die laufende Woche noch berichtigt, bekommt er die Berichtigung mit',
+      amFreitag.entwurf?.tage[0].gerichte[0].name === 'Gulasch mit Knoedel', JSON.stringify(amFreitag.entwurf?.tage[0]));
     check('Entwurf: was am Wochenende veroeffentlicht wird, ersetzt ihn - sonst laege die alte Woche weiter im Formular',
       amFreitag.entwurf?.montag === '2027-01-18' && amSonntag.entwurf === null && amSonntag.plan.montag === '2027-01-18' && amSonntag.plan.tage[0].gerichte[0].name === 'Braten',
       JSON.stringify([amFreitag.entwurf?.montag, amSonntag.entwurf?.montag, amSonntag.plan.montag]));
