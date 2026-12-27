@@ -1935,6 +1935,24 @@ const warteAuf = (haus, vorname) => haus.eventWartelisteEintragen(
       ergebnis.ok === true && ziele.filter(ziel => ziel.endsWith('/tresen')).length === 1 && JSON.stringify(lieseEinstellung(db, 'pushHausLetzte')).includes(name), `${JSON.stringify(ergebnis).slice(0, 120)} ${ziele.join()}`);
   }
 }
+{
+  // Die Bestaetigung an den Gast nennt die naechsten Abende. Von 13.09. bis
+  // 27.12.2026 las sie dafuer ein Feld, das es im Programm nicht mehr gab:
+  // unter jedem Abend stand "undefined", und kein Link fuehrte irgendwohin.
+  const programm = JSON.parse(await readFile(new URL('../site/data/events.json', import.meta.url), 'utf8')).events;
+  const erwartet = programm.filter(abend => abend.date >= DIENSTAG && !['cancelled', 'paused'].includes(abend.status)).slice(0, 3)
+    .map(abend => `https://seite.example.org/events#abend=${abend.ticketUrl.split('/').pop()}`);
+  const { haus, fertig } = baueHaus({ ...MIT_VERSAND, GAESTE_SEITE: 'https://seite.example.org/' });
+  const { briefe } = await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
+    await haus.buche({ name: 'Paul Beispiel', date: DIENSTAG, time: '12:00', guests: 2, kontakt: { email: 'paul@example.org' } }, HEUTE, 'https://dienst.example.org');
+    await fertig();
+  } });
+  const { htmlContent: html = '', textContent: text = '' } = JSON.parse(briefe.find(brief => brief.includes('paul@example.org')) || '{}');
+  const links = inhalt => [...inhalt.matchAll(/https:\/\/seite\.example\.org[^"\s]*/g)].map(fund => fund[0]).join();
+  check('Bestaetigung an den Gast: die naechsten Abende fuehren zu ihrer Kachel auf der Gaesteseite',
+    erwartet.length > 0 && links(html) === erwartet.join() && links(text) === erwartet.join(), `${links(html)} | ${links(text)}`);
+  check('Bestaetigung an den Gast: kein "undefined" und kein leerer Link', Boolean(html && text) && !/undefined|href=""/.test(html + text));
+}
 for (const [was, geschieht, erwartet] of [
   ['abgeholt', (haus, id) => haus.takeawayAktion({ art: 'abgeholt', id }), 'abgeholt/ohne'],
   ['entfernt', (haus, id) => haus.takeawayAktion({ art: 'entfernen', id }), 'keine'],
@@ -2901,4 +2919,4 @@ if (fehler) {
   console.error(`Generalprobe-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, Absage eines ganzen Mittags, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug und die ganze Probe ohne Netz geprüft.');
+console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, Absage eines ganzen Mittags, die nächsten Abende in der Bestätigung, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug und die ganze Probe ohne Netz geprüft.');

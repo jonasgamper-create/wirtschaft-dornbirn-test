@@ -77,8 +77,11 @@ const HAUS = 'wirtschaft-dornbirn';
  * Die naechsten Abende nach einem Datum - fuer den Hinweis in der
  * Bestaetigung. Abgesagte und pausierte bleiben draussen: ein Termin, den es
  * nicht gibt, ist in einer Mail schlimmer als kein Termin.
+ *
+ * Der Link fuehrt auf die Gaesteseite, zur Kachel des Abends - denselben Weg
+ * nehmen die alten Adressen der Abende (site/_redirects).
  */
-function naechsteEvents(abDatum, wieViele = 3) {
+function naechsteEvents(abDatum, seite, wieViele = 3) {
   return (eventDaten?.events || [])
     .filter(event => event.date >= abDatum && !['cancelled', 'paused'].includes(event.status))
     .slice(0, wieViele)
@@ -86,7 +89,7 @@ function naechsteEvents(abDatum, wieViele = 3) {
       datum: new Intl.DateTimeFormat('de-AT', { day: '2-digit', month: '2-digit' })
         .format(new Date(`${event.date}T12:00:00Z`)),
       titel: event.title,
-      url: event.officialUrl
+      url: `${seite}/events#abend=${kennungAusLink(event.ticketUrl)}`
     }));
 }
 /**
@@ -1402,7 +1405,7 @@ export class Haus extends DurableObject {
       absageLink: `${basis}/absage?t=${party.token}`,
       telefon: party.kontakt?.telefon || '',
       email: party.kontakt?.email || '',
-      events: stumm ? [] : naechsteEvents(party.date),
+      events: stumm ? [] : naechsteEvents(party.date, String(this.env?.GAESTE_SEITE || '').replace(/\/+$/, '')),
       widerspruchLink: stumm ? '' : `${basis}/termine/aus?t=${party.token}`
     });
     return this.#sende(brevoPaket({
