@@ -18,7 +18,7 @@ import {
   frischeWarteliste, gibAbendHer, nimmAbendAuf, sendeMittagWartelisteAktion,
   holeHinweis, setzeHinweis, sendeAnfrageAktion,
   brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, stelleMailversandUm
-} from './haus-api.js?v=bdcad029';
+} from './haus-api.js?v=99741771';
 import { liesMenueplan, stellePlanWoche, zeichneMenueplan, zeigeTageslage } from './wirt-menueplan.mjs?v=6828d7ee';
 import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=f17ee0d8';
 import { istOffenerTag, mittageZwischen, naechsterOffenerTag, zeitraeume } from './feiertage.mjs?v=e093f2cb';
@@ -2078,7 +2078,7 @@ const PLAN_GRUENDE = {
   kein_montag: 'Das Datum ist kein Montag – bitte den Montag der Woche wählen.',
   preis: 'Bitte den Preis der Mittagsgerichte eintragen, zum Beispiel 15,90.',
   leer: 'Bitte mindestens ein Tagesgericht eintragen.',
-  gelassen: 'Nicht veröffentlicht – auf der Webseite steht der Plan vom anderen Gerät.',
+  gelassen: 'Nicht veröffentlicht – auf der Webseite bleibt alles, wie es ist.',
   token: 'Dieses Gerät ist nicht angemeldet.',
   aus: 'Kein Dienst eingetragen.',
   netz: 'Keine Verbindung – bitte gleich noch einmal.'
@@ -2135,11 +2135,11 @@ function zeigePlan({ plan, entwurf = null }) {
  * bereitgelegt hat. Bis 27.12.2026 standen auf einem Tablet, das uebers
  * Wochenende offen blieb, am Montag die alten Gerichte unter den neuen Daten, und
  * eine Preisaenderung veroeffentlichte sie wieder. Was hier jemand eingetragen
- * hat, bleibt stehen.
+ * oder als Woche gewaehlt hat, bleibt stehen.
  */
 async function ladePlan() {
   const gleich = lage => JSON.stringify([lage.plan, lage.entwurf]);
-  const darf = () => planLage && !document.body.classList.contains('plan-offen');
+  const darf = () => planLage && !document.body.classList.contains('plan-offen') && !byId('planForm').dataset.gewaehlt;
   if (!darf()) return;
   planAbruf += 1;
   const nummer = planAbruf;
@@ -2224,8 +2224,9 @@ function verdrahteFormular(ladeVorschau) {
     if (antwort.grund === 'kein_plan') return sag('planInfo', 'Es gibt noch keinen Plan, den man vorrücken könnte.', 'fehler');
     if (antwort.grund === 'entwurf_liegt_schon') return sag('planInfo', 'Ein Entwurf für die kommende Woche liegt schon bereit.', 'gut');
     sag('planInfo', 'Entwurf für die kommende Woche liegt bereit – bitte prüfen und veröffentlichen.', 'gut');
-    verdrahteMenueplan.neuLaden?.();
-    location.reload();
+    document.body.classList.remove('plan-offen');
+    delete form.dataset.gewaehlt;
+    ladePlan();
   });
 
   byId('planSetzen').addEventListener('click', async () => {
@@ -2676,17 +2677,19 @@ let zuRuheBis = 0;
  * Eins nach dem anderen. In der Liste zaehlt kein zweiter Tipp, solange etwas
  * laeuft, und auch einen Augenblick danach nicht: sie ist dann zusammengerueckt,
  * und unter dem Finger liegt schon der naechste Eintrag. Die Wochentage bleiben
- * stehen - dort stellt sich jeder Tipp hinten an (`warten`).
+ * stehen - dort stellt sich jeder Tipp hinten an (`warten`). Nur derselbe Knopf
+ * ruht auch hier: er heisst jetzt "oeffnen", und ein Doppeltipp naehme alles
+ * zurueck.
  */
 function nacheinander(knopf, tu, warten = false) {
-  if (!warten && (zuOffen || performance.now() < zuRuheBis)) return;
+  if (warten ? performance.now() < knopf.ruhtBis : zuOffen || performance.now() < zuRuheBis) return;
   zuOffen += 1;
   knopf.disabled = true;
   const lauf = zuReihe.then(tu);
   zuReihe = lauf.catch(() => {});
   lauf.finally(() => {
     zuOffen -= 1;
-    zuRuheBis = performance.now() + 600;
+    knopf.ruhtBis = zuRuheBis = performance.now() + 600;
     knopf.disabled = false;
     ladeGeschlossene();
   });
