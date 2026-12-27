@@ -2056,7 +2056,10 @@ export class Haus extends DurableObject {
       liste.add(String(tag));
       this.#schreib('geschlosseneTage', [...liste].sort());
     }
-    const betroffen = this.#amTag(String(tag || '')).filter(party => party.status !== 'storniert');
+    // Wer schon da ist oder war, braucht keine Absage - auch nicht, wenn das
+    // Haus mitten im Mittag zusperren muss.
+    const betroffen = this.#amTag(String(tag || ''))
+      .filter(party => party.status !== 'storniert' && !party.arrived && !party.left);
     const anrufen = [];
     for (const party of betroffen) {
       const storniert = this.#storniere(party, grund);

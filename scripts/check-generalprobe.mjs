@@ -396,6 +396,27 @@ mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEUTE}T09:00:00Z`) });
   check('Nach der Absage: der alte Link sagt die neue Reservierung nicht ab',
     (await haus.gastAbsage(erste.token)).schon === true && reservierungen(db).filter(r => r.status !== 'storniert').length === 1);
 }
+// Das Haus sagt einen ganzen Mittag ab - auch mittendrin, wenn schon wer sitzt.
+{
+  const { haus, db, fertig } = baueHaus();
+  const bucht = (name, kontakt) => haus.buche({ name, date: DIENSTAG, time: '12:00', guests: 2, kontakt }, HEUTE, '');
+  await bucht('Kommt Nochmail', { email: 'kommt@example.org' });
+  await bucht('Kommt Nochruf', { telefon: '0660 1234567' });
+  await bucht('Sitzt Schon', { email: 'sitzt@example.org' });
+  await bucht('War Da', { email: 'war@example.org' });
+  const kennung = name => reservierungen(db).find(party => party.name === name).id;
+  await haus.aktion({ art: 'ankunft', id: kennung('Sitzt Schon'), zeit: '11:40' });
+  await haus.aktion({ art: 'ankunft', id: kennung('War Da'), zeit: '11:30' });
+  await haus.aktion({ art: 'abgang', id: kennung('War Da'), zeit: '11:55' });
+  const absage = await haus.tagAbsage(DIENSTAG, 'Heute bleibt unser Mittag ausnahmsweise geschlossen.');
+  await fertig();
+  const abgesagt = reservierungen(db).filter(party => party.status === 'storniert').map(party => party.name).sort().join();
+  check('Tagesabsage: abgesagt wird, wer noch kommt - nicht, wer schon da ist oder war',
+    absage.abgesagt === 2 && abgesagt === 'Kommt Nochmail,Kommt Nochruf', abgesagt);
+  check('Tagesabsage: wer keine Mailadresse hat, steht auf der Anrufliste',
+    absage.anrufen.length === 1 && absage.anrufen[0].name === 'Kommt Nochruf' && absage.anrufen[0].telefon === '0660 1234567', JSON.stringify(absage.anrufen));
+  check('Tagesabsage: der Tag ist danach zu', (await haus.buche({ name: 'Zu Spaet', date: DIENSTAG, time: '12:30', guests: 2, kontakt: { email: 'spaet@example.org' } }, HEUTE, '')).grund === 'geschlossen');
+}
 
 // ---- 3c. Doppelte Bestellung ------------------------------------------------------
 {
@@ -2880,4 +2901,4 @@ if (fehler) {
   console.error(`Generalprobe-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug und die ganze Probe ohne Netz geprüft.');
+console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, Absage eines ganzen Mittags, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug und die ganze Probe ohne Netz geprüft.');
