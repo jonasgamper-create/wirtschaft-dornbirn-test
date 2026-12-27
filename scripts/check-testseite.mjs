@@ -97,6 +97,17 @@ for (const datei of veroeffentlicht) {
   pruefe(`dist/${datei} zeigt ein Testwort: ${[...new Set(treffer)].join(', ')}`, !treffer);
 }
 
+// ---- probe.js steht auf jeder Seite, und zwar als Erstes ---------------------
+//
+// Fehlte es, spraeche die Testseite dort den echten Dienst an - und niemand
+// saehe es ihr an.
+for (const datei of veroeffentlicht.filter(name => name.endsWith('.html'))) {
+  const text = await readFile(path.join('dist', datei), 'utf8');
+  const erstes = text.match(/<script\b[^>]*\bsrc="([^"?]+)/)?.[1];
+  pruefe(`dist/${datei}: probe.js fehlt oder kommt nicht als Erstes`,
+    (!erstes || erstes === 'probe.js') && (!text.includes('WIRTSCHAFT_HAUS') || text.includes('window.WIRTSCHAFT_PROBE = ')));
+}
+
 // ---- Ohne Testadresse wird kein produktiver Dienst verwendet --------------
 
 const hausApi = (await readFile('site/haus-api.js', 'utf8')).replace(/^export /gm, '');
@@ -164,6 +175,32 @@ for (const [datei, statusId, formId] of [
     pruefe(`${datei}: die Testseite antwortet anders als das Original`, !probemodus ||
       status.textContent.includes(ok ? 'ist bei uns angekommen' : 'nicht geklappt'));
   }
+}
+
+// Und der Bestellweg des Takeaway: antwortet der Dienst nicht oder hat er keinen
+// Plan, oeffnet das Original eine fertige Mail an das Haus. Die Testseite nicht.
+const bestellweg = (await readFile('site/lieferservice.js', 'utf8')).replace(/^import .*$/m, '');
+for (const [probemodus, ok] of [[true, true], [true, false], [false, true], [false, false]]) {
+  const horcht = {};
+  const info = { dataset: {} };
+  const felder = { taJetztInfo: info, taNotweg: null, taZeiten: { querySelector: () => ({ dataset: { abholung: '12:00' } }) } };
+  const fenster = { WIRTSCHAFT_PROBE: probemodus, location: { href: '' } };
+  vm.runInNewContext(bestellweg, {
+    window: fenster, apiAdresse: async () => probeUrl, bestelleTakeaway: async () => ({ ok }),
+    document: {
+      addEventListener: (was, tu) => { horcht[was] = tu; },
+      querySelector: () => null,
+      getElementById: id => (Object.hasOwn(felder, id) ? felder[id] : {
+        value: { taMail: 'gast@example.org', taDatum: '2027-01-15' }[id] || 'TEST', checked: true, addEventListener: (_, tu) => { horcht[id] = tu; }
+      })
+    }
+  });
+  horcht['ta:summe']({ detail: { summe: 12.5, portionen: 1, positionen: [{ id: 'a1', name: 'Burger', preis: 12.5, menge: 1 }] } });
+  horcht.taJetztBestellen();
+  await new Promise(weiter => { setImmediate(weiter); });
+  pruefe('lieferservice.js: falsches Verhalten beim Mail-Rückfall', fenster.location.href.startsWith('mailto:') === (!probemodus && !ok));
+  pruefe(`lieferservice.js: die Bestellung endet ohne Auskunft (${info.textContent})`,
+    info.textContent.includes(ok ? 'liegt in der Küche' : (probemodus ? 'nicht geklappt' : 'E-Mail-Programm')));
 }
 
 // ---- Schranke 2: der echte Dienst weist Testadressen ab ---------------------

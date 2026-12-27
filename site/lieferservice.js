@@ -251,6 +251,16 @@ import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=b6e2da68';
       return;
     }
 
+    // Auf der Testseite kein Mailprogramm: von dort soll nie etwas an echte
+    // Adressen gehen (wie in agentur.js und feste-catering.js).
+    if (window.WIRTSCHAFT_PROBE) {
+      if (info) {
+        info.dataset.art = 'warnung';
+        info.textContent = 'Das hat gerade nicht geklappt. Bitte in ein paar Minuten noch einmal versuchen.';
+      }
+      return;
+    }
+
     if (info) {
       info.dataset.art = 'info';
       info.textContent = 'Dein E-Mail-Programm öffnet mit der fertigen Bestellung – bitte nur noch abschicken. '
