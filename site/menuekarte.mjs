@@ -13,7 +13,7 @@
 // sind absichtlich gleich kurz.
 
 import { istFeiertag, naechsterMittag, tagPlus } from './feiertage.mjs?v=e093f2cb';
-import { holeGeschlossen, holeKarteInfo, holeMenueplan, karteAdresse } from './haus-api.js?v=b6e2da68';
+import { holeGeschlossen, holeKarteInfo, holeMenueplan, karteAdresse } from './haus-api.js?v=bdcad029';
 
 export const WOCHENTAGE = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'];
 const MONATE = ['jänner', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august',
