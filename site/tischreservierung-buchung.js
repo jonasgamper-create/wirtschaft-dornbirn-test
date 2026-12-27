@@ -4,8 +4,8 @@
 // wie bisher und leitet auf den offiziellen Anbieter weiter. Erst wenn der
 // Dienst laeuft, wird aus dem Formular eine echte Buchung.
 
-import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, trageWartelisteEin } from './haus-api.js?v=61f1dccc';
-import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=09e155de';
+import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, neuAnEinemAnderenTag, trageWartelisteEin } from './haus-api.js?v=b6e2da68';
+import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=a850fa1c';
 import { istFeiertag, istOffenerTag, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=894ccb37';
 
 const byId = id => document.getElementById(id);
@@ -146,8 +146,19 @@ async function start() {
   // Urlaub und am Feiertag stand "Heute geöffnet", am Freitag nach dem Mittag
   // "Morgen wieder ab 11:30 Uhr".
 
-  // Die zugesperrten Tage, einmal geholt fuer Status, Ampel und Datumsfeld.
-  const geschlossenVomHaus = holeGeschlossen().then(antwort => (Array.isArray(antwort?.tage) ? antwort.tage : []));
+  // Die zugesperrten Tage, fuer Status, Ampel und Datumsfeld. Sperrt das Haus
+  // heute zu, soll eine offene Seite nicht bis zum Abend "geoeffnet" sagen.
+  // Ohne Antwort gilt die letzte Liste.
+  let geschlosseneTage = [];
+  let geschlossenVomHaus;
+  const holeTage = () => {
+    geschlossenVomHaus = holeGeschlossen().then(antwort => {
+      if (Array.isArray(antwort?.tage)) geschlosseneTage = antwort.tage;
+      return geschlosseneTage;
+    });
+  };
+  holeTage();
+  setInterval(holeTage, 5 * 60 * 1000);
 
   async function zeigeStatus() {
     const name = document.querySelector('[data-status-name]');
@@ -208,7 +219,8 @@ async function start() {
   // wer sein Handy um 11:00 weglegt und um 12:30 draufschaut, sieht sonst
   // eine Ampel von vor anderthalb Stunden.
   setInterval(zeigeAmpel, 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { zeigeStatus(); zeigeAmpel(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { holeTage(); zeigeStatus(); zeigeAmpel(); } });
+  neuAnEinemAnderenTag(() => !byId('bookingDone').hidden || byId('guestName').value !== '');
 
   // Die Unvertraeglichkeit erscheint erst, wenn das Merken angehakt ist -
   // ohne Profil gaebe es nichts, worin sie stehen koennte. Und wer den Haken
@@ -286,7 +298,7 @@ async function start() {
       ? 'An diesem Tag nehmen wir mittags keine Reservierung an. Wähl bitte einen anderen Tag.'
       : freie === 0
       ? `Für ${personen} ${personen === 1 ? 'Person' : 'Personen'} ist an diesem Tag mittags leider alles belegt. Trag dich unten auf die Warteliste ein – wird etwas frei, bekommst du sofort eine Mail. Oder ruf uns an: +43 (0)5572 20 540`
-      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} schon belegt.`;
+      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} nicht mehr frei.`;
     // Voll ist der Moment der Warteliste - vorher waere sie Laerm.
     // ...und an einem Tag ohne Mittagsbetrieb auch keine Warteliste: warten
     // kann man nur auf einen Tisch, den es an dem Tag ueberhaupt gibt.
@@ -299,7 +311,6 @@ async function start() {
   // abgelehnt wird, ist ein verlorener Gast - deshalb sofort sagen. Die
   // Sperrtage kommen vom Dienst; ohne Antwort bleibt nur die Kalenderregel.
   const istWochenende = tag => [0, 6].includes(new Date(`${tag}T12:00:00`).getDay());
-  let geschlosseneTage = [];
 
   /**
    * Warum das Datum gerade gesprungen ist. Der Hinweis muss den nachladenden
@@ -383,7 +394,7 @@ async function start() {
     if (!feld) return;
     const heute = heuteIso();
     feld.min = heute;
-    geschlosseneTage = await geschlossenVomHaus;
+    await geschlossenVomHaus;
     // Aus der Warteliste-Mail kommt der Gast mit ?tag= - dieser Tag hat
     // Vorrang vor dem errechneten Standard. Ist er inzwischen zu, springt er
     // wie jeder andere auf den naechsten offenen, und der Grund steht dabei.
@@ -573,10 +584,12 @@ async function start() {
     knopf.disabled = false;
 
     if (!antwort?.ok) {
+      // Die Seite war laenger offen als die Zeit frei: die Knoepfe nachziehen.
+      if (['voll', 'uhrzeit'].includes(antwort?.grund)) zeigeVerfuegbarkeit();
       const gruende = {
         name: 'Der Name ist zu kurz.',
         datum: 'Das Datum passt nicht.',
-        uhrzeit: 'Die Uhrzeit passt nicht.',
+        uhrzeit: 'Diese Uhrzeit geht nicht mehr – wähl bitte eine andere.',
         personen: 'Die Personenzahl passt nicht.',
         vergangen: 'Dieser Tag liegt in der Vergangenheit.',
         zu_weit: 'So weit im Voraus nehmen wir online noch keine Reservierung an.',

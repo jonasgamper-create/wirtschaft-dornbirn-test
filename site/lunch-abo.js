@@ -4,7 +4,7 @@
 // zurueckkommt. Die Anmeldung nach einer Reservierung und der
 // Dienst-Endpunkt bleiben davon unberuehrt.
 
-import { holeKarteInfo, holeTakeawayKarte, karteAdresse } from './haus-api.js?v=61f1dccc';
+import { holeKarteInfo, holeTakeawayKarte, karteAdresse, neuAnEinemAnderenTag } from './haus-api.js?v=b6e2da68';
 
 // ---- Die aktuelle Mittagskarte vom Haus ------------------------------------
 //
@@ -48,6 +48,9 @@ async function zeigeTagesgericht() {
 
   const antwort = await holeTakeawayKarte().catch(() => null);
   if (!antwort?.ok || !Array.isArray(antwort.gruppen) || !antwort.gruppen.length) return;
+  // Hat der Tag kein eigenes Gericht, faengt die Karte mit der Suppe von
+  // A la carte an - die ist nicht "heute".
+  if (antwort.gruppen[0]?.id === 'alacarte') return;
   const gericht = antwort.gruppen[0]?.gerichte?.[0];
   if (!gericht?.name) return;
 
@@ -81,3 +84,4 @@ function tagesWort(datum) {
   return tag.toLocaleDateString('de-AT', { weekday: 'long', ...(weit ? { day: 'numeric', month: 'long' } : {}) });
 }
 zeigeTagesgericht();
+neuAnEinemAnderenTag();

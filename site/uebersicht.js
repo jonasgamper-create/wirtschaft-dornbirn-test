@@ -6,7 +6,7 @@
 import {
   apiAdresse, bleibVerbunden, hausToken, holeEigeneEvents, holeKarteInfo,
   holeNewsletterZahlen, holeStand, schluesselAusAdresse
-} from './haus-api.js?v=61f1dccc';
+} from './haus-api.js?v=b6e2da68';
 
 const byId = id => document.getElementById(id);
 const pad = zahl => String(zahl).padStart(2, '0');

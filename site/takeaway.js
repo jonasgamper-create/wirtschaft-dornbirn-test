@@ -5,8 +5,8 @@
 import {
   apiAdresse, bestelleTakeaway, holeBestellStatus, holeGeschlossen, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
-  holeKarteAusDatei, meldeMittagskarte,
-} from './haus-api.js?v=61f1dccc';
+  holeKarteAusDatei, meldeMittagskarte, neuAnEinemAnderenTag,
+} from './haus-api.js?v=b6e2da68';
 import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=894ccb37';
 
 const byId = id => document.getElementById(id);
@@ -472,12 +472,15 @@ let vorbestellung = false;
  * leer, bis jemand wirklich etwas anderes will.
  */
 let wunschTag = '';
+/** Der Tag, fuer den Karte und Abholzeiten gerade dastehen - gewaehlt oder vom Dienst. */
+let bestellTag = '';
 /** Karte sichtbar, Bestellung aus - wenn die Gerichte aus der Datei kommen. */
 let nurAnsicht = false;
 /** Die Karte in ihren Gruppen (Wochengerichte, A la carte) wie beim Dienst. */
 let gruppen = [];
 
 start();
+neuAnEinemAnderenTag(() => !byId('taFertig').hidden || posten().length > 0);
 
 async function start() {
   const dienstDa = Boolean(await apiAdresse());
@@ -507,7 +510,7 @@ async function start() {
   // oder am Sonntag nachschaut, will wissen, was es gibt; eine Seite, die
   // dann nur "geschlossen" sagt, verschweigt genau das, wofuer man
   // hergekommen ist. Zu ist nur das Bestellen, nicht die Karte.
-  zeigeTage(antwort.bestelltag, zu?.tage);
+  zeigeTage(antwort, zu?.tage);
   uebernimmKarte(antwort);
   // Das Formular steht immer da - es ist der Bestellweg. Ohne laufenden
   // Hausdienst wird es beim offiziellen Lieferservice abgeschlossen.
@@ -585,6 +588,7 @@ function uebernimmTag(antwort) {
   vorbestellung = typeof antwort.vorbestellung === 'boolean'
     ? antwort.vorbestellung
     : (!werktag || minuten > BESTELLSCHLUSS);
+  bestellTag = antwort.bestelltag || '';
 
   // Der Erklaersatz gilt nur, wenn der Dienst den Tag gewaehlt hat. Hat der
   // Gast selbst uebermorgen eingetragen, waere "Die Kueche ist fuer heute
@@ -915,6 +919,9 @@ function zeigeZeiten(minuten) {
     sofort.dataset.abholung = 'sofort';
     sofort.textContent = 'So bald wie möglich';
     kasten.append(sofort);
+    // Was markiert ist, wird auch bestellt: nach einem Blick auf morgen stand
+    // hier sonst noch dessen Zeit, und die Bestellung ging auf 11:30 Uhr.
+    abholung = 'sofort';
   }
 
   // Vorbestellung: das ganze Fenster ab 11:30 steht offen, die heutige Uhr
@@ -967,7 +974,9 @@ function zeigeZeiten(minuten) {
 function posten() {
   return karte
     .filter(gericht => (mengen.get(gericht.id) || 0) > 0)
-    .map(gericht => ({ id: gericht.id, menge: mengen.get(gericht.id) }));
+    // Name und Preis gehen mit: hat das Haus die Karte inzwischen gewechselt,
+    // merkt es der Dienst und bestellt nichts anderes als das Gezeigte.
+    .map(gericht => ({ id: gericht.id, name: gericht.name, preis: gericht.preis, menge: mengen.get(gericht.id) }));
 }
 
 function zeigeSumme() {
@@ -1108,7 +1117,10 @@ byId('taBestellen')?.addEventListener('click', async () => {
   // "fertig" per Mail. Bisher blieb das Feld auf der Seite liegen und ging
   // nie mit - der Gast tippte es umsonst.
   const email = (byId('taMail')?.value || '').trim();
-  const antwort = await bestelleTakeaway({ name, telefon, email, posten: posten(), abholung, datum: wunschTag });
+  // Immer mit dem Tag, der auf der Seite steht. Bis 27.12.2026 ging nur ein
+  // selbst gewaehlter mit: wer die Karte um 13:40 Uhr oeffnete und um 13:50 Uhr
+  // bestellte, bekam das Gericht von heute fuer morgen.
+  const antwort = await bestelleTakeaway({ name, telefon, email, posten: posten(), abholung, datum: wunschTag || bestellTag });
   knopfSenden.disabled = false;
   if (antwort?.ok) dankeAmKnopf();
   // Das Haekchen fuer die Mittagskarte war bis 22.09. an nichts angeschlossen:
@@ -1133,10 +1145,10 @@ byId('taBestellen')?.addEventListener('click', async () => {
       // Abschicken kann der Wirt zugesperrt oder der Bestellschluss
       // vorbeigezogen sein.
       datum: 'Dieses Abholdatum können wir nicht lesen. Bitte noch einmal wählen.',
-      vergangen: 'Der gewählte Abholtag ist vorbei. Bitte einen kommenden Tag wählen.',
+      vergangen: 'Der gewählte Abholtag ist vorbei. Bitte lade die Seite neu und wähle einen kommenden Tag.',
       zu_weit: 'So weit im Voraus nehmen wir noch keine Bestellungen an. Bitte einen näheren Tag wählen.',
       geschlossen: 'An diesem Tag haben wir zu. Bitte einen anderen Abholtag wählen.',
-      karte: 'Die Karte wird gerade gewechselt. Versuch’ es gleich noch einmal.',
+      karte: 'Die Karte hat sich inzwischen geändert. Bitte lade die Seite neu und wähle noch einmal.',
       zu_viele: 'Gerade kommen sehr viele Bestellungen. Bitte ruf’ uns kurz an.',
       netz: 'Die Verbindung hat nicht geklappt. Bitte ruf’ uns kurz an: +43 (0)5572 20 540.'
     };
@@ -1192,7 +1204,7 @@ byId('taBestellen')?.addEventListener('click', async () => {
  * schon auf die naechste lief. Feiertage und zugesperrte Tage standen mit
  * Gericht und Preis da und sagten erst nach dem Antippen "haben wir zu".
  */
-function zeigeTage(bestelltag, geschlossen = []) {
+function zeigeTage({ bestelltag, spaeteste }, geschlossen = []) {
   const streifen = byId('taTage');
   if (!streifen) return;
   streifen.textContent = '';
@@ -1209,16 +1221,20 @@ function zeigeTage(bestelltag, geschlossen = []) {
     const wert = tagPlus(montag, i);
     const tag = new Date(`${wert}T12:00:00`);
     const zu = wert >= heute && !istOffenerTag(wert, geschlossen);
+    // Nach einem langen Urlaub reicht der Vorlauf nicht bis Freitag. Der Dienst
+    // nennt die Grenze; der Tag, auf den er selbst zeigt, geht immer.
+    const zuWeit = !zu && wert > (spaeteste || wert) && wert !== bestelltag;
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.className = 'ta-tag';
     knopf.dataset.wert = wert;
-    knopf.disabled = wert < heute || zu;
+    knopf.disabled = wert < heute || zu || zuWeit;
     if (zu) knopf.dataset.zu = '';
     const name = document.createElement('b');
     name.textContent = tag.toLocaleDateString('de-AT', { weekday: 'long' });
     const datum = document.createElement('span');
-    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' }) + (zu ? ' · geschlossen' : '');
+    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' })
+      + (zu ? ' · geschlossen' : '') + (zuWeit ? ' · noch nicht bestellbar' : '');
     knopf.append(name, datum);
     knopf.setAttribute('aria-pressed', 'false');
     knopf.addEventListener('click', () => setzeTagAusStreifen(wert));
@@ -1251,8 +1267,7 @@ function zeigeTage(bestelltag, geschlossen = []) {
   // Die Woche als Karte: jedes Tageskaestchen traegt sein Wochengericht mit
   // dem Preis rechts daneben - der Gast sieht die ganze Woche auf einen
   // Blick, nicht nur den gewaehlten Tag. Die Gerichte kommen aus dem
-  // Menueplan des Hauses; passt dessen Woche nicht zum Streifen (z. B. am
-  // Wochenende vor der Veroeffentlichung), bleibt das Kaestchen ehrlich leer.
+  // Menueplan des Hauses.
   zeigeWochengerichte(knoepfe, montag);
 
   // Der Dienst weiss es besser: sagt er "Vorbestellung, Bestelltag X",
@@ -1273,13 +1288,16 @@ function zeigeTage(bestelltag, geschlossen = []) {
 /**
  * Das Wochengericht in jedes Tageskaestchen schreiben: Name links, Preis
  * rechts. Der Menueplan ist dieselbe Quelle wie Mittagskarte und Faltblatt -
- * eine Woche, eine Wahrheit. Ohne veroeffentlichten Plan oder bei einer
- * anderen Woche bleibt der Streifen wie bisher: nur die Tage.
+ * eine Woche, eine Wahrheit. Bis das Haus die neue Woche veroeffentlicht,
+ * gelten die Gerichte der alten weiter: so verkauft sie auch der Dienst. Bis
+ * 27.12.2026 blieben die Kaestchen am Freitagnachmittag leer, waehrend das
+ * Gericht darunter bestellbar war. Ohne Plan, oder wenn er erst ab einer
+ * spaeteren Woche gilt, stehen nur die Tage da.
  */
 async function zeigeWochengerichte(knoepfe, streifenMontag) {
   const antwort = await holeMenueplan().catch(() => null);
   const plan = antwort?.ok ? antwort.plan : null;
-  if (!plan || plan.montag !== streifenMontag || !Array.isArray(plan.tage)) return;
+  if (!plan || plan.montag > streifenMontag || !Array.isArray(plan.tage)) return;
   // Vital und Vegi gelten die ganze Woche - sie stehen als leise Begleiter
   // unter dem Tagesgericht in jedem Kaestchen (Wunsch vom 09.09.).
   const begleiter = (Array.isArray(plan.vital) ? plan.vital : [])

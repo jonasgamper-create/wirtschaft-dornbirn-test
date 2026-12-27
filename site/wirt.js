@@ -18,7 +18,7 @@ import {
   frischeWarteliste, gibAbendHer, nimmAbendAuf, sendeMittagWartelisteAktion,
   holeHinweis, setzeHinweis, sendeAnfrageAktion,
   brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, stelleMailversandUm
-} from './haus-api.js?v=61f1dccc';
+} from './haus-api.js?v=b6e2da68';
 import { liesMenueplan, stellePlanWoche, zeichneMenueplan, zeigeTageslage } from './wirt-menueplan.mjs?v=8f76339f';
 import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=f17ee0d8';
 import { istOffenerTag, mittageZwischen, naechsterOffenerTag, zeitraeume } from './feiertage.mjs?v=894ccb37';

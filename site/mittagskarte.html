@@ -11,8 +11,8 @@
   <title>Mittagskarte · Wirtschaft Dornbirn</title>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-400-normal.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-600-normal.woff2" crossorigin>
-  <link rel="modulepreload" href="menuekarte.mjs?v=09e155de">
-  <link rel="modulepreload" href="haus-api.js?v=61f1dccc">
+  <link rel="modulepreload" href="menuekarte.mjs?v=a850fa1c">
+  <link rel="modulepreload" href="haus-api.js?v=b6e2da68">
   <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:400;font-display:swap;
   src:url("assets/fonts/montserrat-latin-400-normal.woff2") format("woff2")}
@@ -40,6 +40,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   padding:0 18px;border:1px solid var(--paper);border-radius:999px;background:transparent;
   color:var(--paper);font:inherit;font-size:14.5px;text-decoration:none;text-transform:lowercase;cursor:pointer}
 .leiste button{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.leiste button[hidden]{display:none}
 .leiste-wege{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .leiste p{margin:0;font-size:14.5px;max-width:60ch;line-height:1.4}
 .leiste{flex-wrap:wrap;row-gap:8px}
@@ -65,6 +66,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    gewaehlt, dass das Blatt mit oder ohne Rand auf eine Seite passt, und
    der Falz bleibt in der Mitte des Papiers. */
 .blaetter{display:block}
+.blaetter[hidden]{display:none}
+/* Statt der Karte, wenn der Dienst gerade nicht antwortet. */
+.meldung{max-width:46ch;margin:48px auto;padding:0 20px;font-size:17px;line-height:1.55}
+.meldung a{color:inherit;white-space:nowrap}
 /* grid-template-rows:100% - ohne das ist die eine Zeile nur so hoch wie
    ihr Inhalt, und die Haelften (Flex-Spalten mit space-between) haben
    nichts zu verteilen: Adresse, Codes und Fusszeile klebten oben. */
@@ -185,6 +190,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <p class="leiste-druckhinweis" id="druckHinweis" hidden>Im Druckfenster <b>A4, Querformat, Skalierung 100 %</b> wählen – im Hochformat legt der Browser das quer gesetzte Blatt verkleinert auf die Seite. Stehen oben oder unten die Adresse der Seite oder „Seite 1 von 2“, unter „Weitere Einstellungen“ die Kopf- und Fußzeilen abschalten. Einmal eingestellt, bleibt es so.</p>
   </nav>
 
+  <p class="meldung" id="meldung" hidden>Die Mittagskarte lässt sich gerade nicht laden. Bitte versuch es gleich noch einmal oder ruf uns an: <a href="tel:+43557220540">+43 (0)5572 20 540</a>.</p>
+
   <div class="blaetter" id="blaetter">
     <!-- Blatt 1, aussen: links die Rueckseite, rechts die Vorderseite. -->
     <div class="blatt-rahmen"><section class="page aussen" id="aussen">
@@ -228,6 +235,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
        Dienst - der weist eine Testadresse ab, und die Karte zeigte dann nicht
        den Menueplan der Probe, sondern den hinterlegten Stand (22.12.). -->
   <script src="probe.js?v=fb0c8521" defer></script>
-  <script type="module" src="mittagskarte.js?v=ccd9bca9"></script>
+  <script type="module" src="mittagskarte.js?v=e1f01c5d"></script>
 </body>
 </html>

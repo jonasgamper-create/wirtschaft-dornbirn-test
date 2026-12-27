@@ -187,6 +187,18 @@ export async function istOffen() {
   return antwort?.offen === true;
 }
 
+/**
+ * Handys halten offene Seiten tagelang. Kommt der Gast an einem anderen Tag
+ * zurueck, steht "heute" noch fuer damals - dann laedt die Seite neu, ausser er
+ * hat schon etwas angefangen.
+ */
+export function neuAnEinemAnderenTag(angefangen = () => false) {
+  const geladen = new Date().toDateString();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && new Date().toDateString() !== geladen && !angefangen()) location.reload();
+  });
+}
+
 /** Was ist an diesem Tag noch frei? Oeffentlich, ohne Namen. */
 export const holeFrei = (datum, personen) =>
   ruf(`/api/frei?datum=${encodeURIComponent(datum)}&personen=${encodeURIComponent(personen)}`);

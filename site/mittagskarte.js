@@ -8,7 +8,7 @@
 // fertige SVG-Dateien im Repo (scripts/build-qr.mjs) - gedruckt heisst
 // dauerhaft, deshalb haengt hier nichts an einer Bibliothek im Browser.
 
-import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneFussnote, zeichneWoche } from './menuekarte.mjs?v=09e155de';
+import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneFussnote, zeichneWoche } from './menuekarte.mjs?v=a850fa1c';
 
 const byId = id => document.getElementById(id);
 
@@ -66,6 +66,13 @@ fetch('data/qr-ziele.json', { cache: 'no-store' })
 
 (async () => {
   const { plan, quelle } = await ladePlan('', { pdfErlaubt: false });
+  if (quelle === 'datei' && !imHaus) {
+    // Die Beispielwoche ist fuer das Haus. Gaeste lasen sie bis 27.12.2026 als
+    // echte Karte, samt Datum vom August, sobald der Dienst kurz ausfiel.
+    byId('blaetter').hidden = true;
+    byId('meldung').hidden = false;
+    return;
+  }
   if (plan && quelle === 'datei') {
     // Noch kein Plan veroeffentlicht: die Vorschau zeigt die hinterlegte
     // Woche, damit man das Blatt sieht - gedruckt werden sollte sie so nicht.

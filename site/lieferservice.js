@@ -9,7 +9,7 @@
  * prueft, sammelt und uebergibt - abgeschlossen wird beim offiziellen Dienst.
  * Laeuft der Hausdienst, gehoert der Abschluss ihm und dieser Weg tritt ab.
  */
-import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=61f1dccc';
+import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=b6e2da68';
 
 (() => {
   'use strict';
