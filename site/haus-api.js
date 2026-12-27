@@ -190,8 +190,8 @@ export async function istOffen() {
 /**
  * Handys halten offene Seiten tagelang. Kommt der Gast an einem anderen Tag
  * zurueck, steht "heute" noch fuer damals - dann laedt die Seite neu, ausser er
- * hat schon etwas angefangen: getippt (ein Tag allein zaehlt nicht, der ist
- * schnell neu gewaehlt) oder was die Seite selbst nennt.
+ * hat schon etwas angefangen: getippt (ein Tag oder ein Abend aus der Liste allein
+ * zaehlt nicht, der ist schnell neu gewaehlt) oder was die Seite selbst nennt.
  *
  * Ein Handy, das gerade aufwacht, hat oft noch kein Netz. Neu geladen wird
  * deshalb erst, wenn die Seite zu haben ist; sonst stuende statt ihr die
@@ -201,7 +201,7 @@ export function neuAnEinemAnderenTag(angefangen = () => false) {
   const geladen = new Date().toDateString();
   let getippt = false;
   let uhr = 0;
-  document.addEventListener('input', ereignis => { if (ereignis.target.type !== 'date') getippt = true; });
+  document.addEventListener('input', ereignis => { if (!['date', 'select-one'].includes(ereignis.target.type)) getippt = true; });
   const bleibt = () => document.hidden || new Date().toDateString() === geladen || getippt || angefangen();
   const pruefe = async () => {
     clearTimeout(uhr);

@@ -6,7 +6,7 @@ import {
   apiAdresse, bestelleTakeaway, holeBestellStatus, holeGeschlossen, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte, neuAnEinemAnderenTag,
-} from './haus-api.js?v=bdcad029';
+} from './haus-api.js?v=99741771';
 import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
@@ -485,6 +485,14 @@ let gruppen = [];
 
 start();
 neuAnEinemAnderenTag(() => !byId('taFertig').hidden || posten().length > 0);
+// Angefangen und ueber Nacht liegen gelassen: neu geladen wird dann nicht. Aber aus
+// "morgen" ist heute geworden und aus "heute" gestern. Der Tag wird noch einmal
+// gefragt: geht er nicht mehr, steht der Grund da. Name und Telefon bleiben.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || tagWechsel || !bestellTag) return;
+  const vorbei = new Date(`${bestellTag}T23:59:59`) < new Date();
+  if (vorbei || (vorbestellung && tagesName(bestellTag) === 'heute')) tagWechsel = waehleTag(bestellTag);
+});
 
 async function start() {
   const dienstDa = Boolean(await apiAdresse());
@@ -707,7 +715,10 @@ function richteDatumEin(antwort) {
   feld.addEventListener('click', oeffne);
   feld.addEventListener('focus', oeffne);
 
-  feld.addEventListener('change', () => { tagWechsel = waehleTag(feld.value); });
+  feld.addEventListener('change', () => {
+    byId('taErgebnis').hidden = true;
+    tagWechsel = waehleTag(feld.value);
+  });
   byId('taDatumZurueck')?.addEventListener('click', () => { feld.value = ''; tagWechsel = waehleTag(''); });
 }
 
@@ -746,14 +757,16 @@ async function waehleTag(wert) {
   byId('taDatum').value = wunschTag;
 
   const gilt = wunschTag || antwort?.bestelltag || bestellTag;
-  if (gilt !== bestellTag) {
+  const andererTag = gilt !== bestellTag;
+  if (andererTag || (!fehler && antwort.vorbestellung !== vorbestellung)) {
     uebernimmTag(antwort);
     // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
     // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
-    // neuen nicht - die Mengen fangen von vorn an.
-    if (Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
-      mengen.clear();
+    // neuen nicht - die Mengen fangen von vorn an. Geleert wird zuletzt: steht der
+    // Cursor noch in einem Mengenfeld, schreibt es sich beim Verschwinden ein.
+    if (andererTag && Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
       uebernimmKarte(antwort);
+      mengen.clear();
       zeigeSumme();
     }
   }
@@ -1107,8 +1120,12 @@ byId('taBestellen')?.addEventListener('click', async () => {
   // Der neue Abholtag ist noch unterwegs: erst wissen, was fuer ihn gilt.
   // Sonst ging die Bestellung auf den alten.
   if (tagWechsel) {
+    const wahl = tagWahl;
     sag('Einen Moment, der Abholtag wird noch geprüft …');
     while (tagWechsel) await tagWechsel;
+    // Inzwischen einen anderen Tag angetippt: der Druck galt nicht ihm. Oder
+    // zweimal gedrueckt: einer der beiden bestellt schon.
+    if (wahl !== tagWahl || byId('taBestellen').disabled) return;
     const info = byId('taDatumInfo');
     if (info.dataset.art === 'fehler') return sag(info.textContent, 'fehler');
   }
