@@ -112,6 +112,7 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | Der Plan legte Domain und Webseite in verschiedene Cloudflare-Konten. Das geht nicht | `0e2f3b4` | – (Übergabe, Etappen 1, 5 und 6) |
 | Die Umzugsprüfung sah nicht, ob `www`, `http://` und die Schalter bei Cloudflare stimmen | `2dca431` | im Skript selbst |
 | Vor dem Wechsel der Nameserver verglich niemand die Einträge | `cb56bc0` | `check:zone` |
+| GitHub führte #292, #293 und #296 als zusammenhängenden Stapel. Sobald #295 übernommen ist, hätte es verlangt, ihn umzuschreiben, und #293 ist ein Entwurf. Die Verbindung ist seit 27.12. gelöst, #296 zielt direkt auf `main` | – | – (bei GitHub nachgesehen) |
 
 ## 4. Die Gegenprüfungen
 
@@ -278,6 +279,8 @@ Request, und sie stimmen nicht:
   und 94.
 - *„Erst #292, dann #293, dann #296“* (frühere Fassung des Berichts). In dieser
   Reihenfolge entsteht ein Konflikt in `scripts/check-termine-live.mjs`. #296 enthält
-  die anderen jetzt selbst.
+  die anderen jetzt selbst. Bitte die Pull Requests bei GitHub nicht wieder zu einem
+  Stapel verbinden ([Regeln von
+  GitHub](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests)).
 - *„Webmail läuft unter `webmail.wirtschaft-dornbirn.at`“* (frühere Fassungen der
   Übergabe). Dort läuft heute nichts, verschlüsselt antwortet die Adresse gar nicht.
