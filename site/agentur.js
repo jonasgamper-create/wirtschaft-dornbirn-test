@@ -61,17 +61,16 @@
       website: form.querySelector('[name="website"]')?.value || ''
     }) || { ok: false });
     if (knopf) knopf.disabled = false;
-    if (window.WIRTSCHAFT_PROBE && !qaMode) {
-      if (antwort?.ok) form.reset();
-      status.textContent = antwort?.ok
-        ? 'Die Testanfrage ist in der Test-Wirt-Ansicht sichtbar. Es wurde keine E-Mail verschickt.'
-        : 'Die Testanfrage konnte nicht gespeichert werden. Bitte später erneut versuchen.';
-      return;
-    }
     if (antwort?.ok) {
       const an = feld('agMail').value.trim();
       form.reset();
       status.textContent = `Danke! Eure Anfrage ist bei uns angekommen. Ihr bekommt gleich eine Bestätigung an ${an} – wir melden uns persönlich.`;
+      return;
+    }
+    // Auf der Testseite kein Mailprogramm: von dort soll nie etwas an echte
+    // Adressen gehen.
+    if (window.WIRTSCHAFT_PROBE && !qaMode) {
+      status.textContent = 'Das hat gerade nicht geklappt. Bitte in ein paar Minuten noch einmal versuchen.';
       return;
     }
     status.textContent = 'Das Mailprogramm öffnet sich mit der fertigen Anfrage – einfach absenden.';

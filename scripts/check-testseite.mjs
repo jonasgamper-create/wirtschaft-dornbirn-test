@@ -17,11 +17,14 @@
 // (scripts/umstellen.mjs) auf einer Kopie: danach muessen beide Schranken
 // noch stehen, und keine Adresse, die heute erlaubt ist, darf fehlen.
 //
+// Und seit 27.12.2026: der Testseite ist nicht anzusehen, dass sie eine ist
+// (Jonas: "das waere das original"). Kein Band, kein Wort davon, nirgends.
+//
 // Und was nur der Testdienst tut - das Programm aus der hinterlegten Liste der
 // Seite dazunehmen -, darf ihn nicht anders antworten lassen als den echten.
 
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { mock } from 'node:test';
@@ -42,55 +45,57 @@ pruefe('site/probe.js prueft nicht mehr jeden Namensteil',
 //
 // Ein Mustervergleich sagt nur, dass der Abgleich DASTEHT. Hier laeuft die
 // Datei selbst, in einer Minimal-Umgebung, und wir sehen nach, was sie setzt.
+// Ein `document` gibt es darin nicht: wer hier etwas auf die Seite schreiben
+// will, faellt um.
 
-function laufMit(hostname, suche = '') {
-  const bauteil = () => ({ style: {}, dataset: {}, append() {}, appendChild() {},
-    setAttribute() {}, addEventListener() {}, textContent: '', offsetHeight: 40,
-    querySelectorAll: () => [] });
+function laufMit(hostname, suche = '', gemerkt = {}) {
   const fenster = {
-    location: { hostname, search: suche, hash: '', pathname: '/' },
-    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    innerWidth: 1200, addEventListener() {}, setTimeout() {},
-    document: { body: bauteil(), documentElement: { style: { setProperty() {} } },
-      createElement: bauteil, addEventListener() {}, querySelectorAll: () => [] },
-    getComputedStyle: () => ({ position: 'static' })
+    location: { hostname, search: suche, hash: '' },
+    sessionStorage: { getItem: name => gemerkt[name] ?? null, setItem(name, wert) { gemerkt[name] = wert; } }
   };
   fenster.window = fenster;
-  const ktx = vm.createContext(fenster);
-  vm.runInContext(probe, ktx);
-  return { probe: Boolean(fenster.WIRTSCHAFT_PROBE), testseite: Boolean(fenster.WIRTSCHAFT_TESTSEITE) };
+  vm.runInContext(probe, vm.createContext(fenster));
+  return fenster.WIRTSCHAFT_PROBE;
 }
 
 const FAELLE = [
-  ['wirtschaft-dornbirn.at', '', false, false],
-  ['www.wirtschaft-dornbirn.at', '', false, false],
-  ['wirtschaft-dornbirn.pages.dev', '', false, false],
-  ['067146d4.wirtschaft-dornbirn.pages.dev', '', false, false],
-  ['jonasgamper-create.github.io', '', false, false],
-  ['wirtschaft-dornbirn.at', '?probe=1', true, false],
-  ['neu.wirtschaft-dornbirn.at', '', false, false],
-  ['test.wirtschaft-dornbirn.at', '', true, true],
-  ['staging.wirtschaft-dornbirn.at', '', true, true],
-  ['probe-wirtschaft-dornbirn.pages.dev', '', true, true],
-  ['f2afe30d.probe-wirtschaft-dornbirn.pages.dev', '', true, true],
-  ['localhost', '', false, false]
+  ['wirtschaft-dornbirn.at', '', false],
+  ['www.wirtschaft-dornbirn.at', '', false],
+  ['wirtschaft-dornbirn.pages.dev', '', false],
+  ['067146d4.wirtschaft-dornbirn.pages.dev', '', false],
+  ['jonasgamper-create.github.io', '', false],
+  ['wirtschaft-dornbirn.at', '?probe=1', true],
+  ['neu.wirtschaft-dornbirn.at', '', false],
+  ['test.wirtschaft-dornbirn.at', '', true],
+  ['staging.wirtschaft-dornbirn.at', '', true],
+  ['probe-wirtschaft-dornbirn.pages.dev', '', true],
+  ['f2afe30d.probe-wirtschaft-dornbirn.pages.dev', '', true],
+  ['localhost', '', false]
 ];
-for (const [host, suche, erwartetProbe, erwartetTest] of FAELLE) {
+for (const [host, suche, erwartet] of FAELLE) {
   let ergebnis;
   try { ergebnis = laufMit(host, suche); }
   catch (e) { pruefe(`probe.js laeuft nicht fuer ${host}: ${e.message}`, false); continue; }
-  pruefe(`${host}${suche}: Probemodus ist ${ergebnis.probe}, erwartet ${erwartetProbe}`,
-    ergebnis.probe === erwartetProbe);
-  pruefe(`${host}${suche}: Testseite ist ${ergebnis.testseite}, erwartet ${erwartetTest}`,
-    ergebnis.testseite === erwartetTest);
+  pruefe(`${host}${suche}: Probemodus ist ${ergebnis}, erwartet ${erwartet}`, ergebnis === erwartet);
 }
+const tab = {};
+laufMit('wirtschaft-dornbirn.at', '?probe=1', tab);
+pruefe('?probe=1 gilt beim Weiterklicken im selben Tab nicht mehr', laufMit('wirtschaft-dornbirn.at', '', tab) === true);
 
-pruefe('Auf einer Testseite wird kein Band gezeigt',
-  /const BAND_ZEIGEN = istTestseite;/.test(probe));
-pruefe('Die Testseite bekommt einen Ausstieg zum Echtbetrieb - den darf sie nicht haben',
-  /if \(!istTestseite\) band\.append\(raus\);/.test(probe));
-pruefe('Der Probemodus wird auf einer Testseite nicht erzwungen',
-  /const an = istTestseite \|\| ausAdresse\(\) \|\| lies\(\);/.test(probe));
+// ---- Der Testseite ist nichts anzusehen ------------------------------------
+//
+// Gesucht wird im fertigen Bau, ohne die Kommentare. Was mit grossem
+// Anfangsbuchstaben am Wortanfang steht, liest jemand - Kennungen wie
+// `istTestseite` oder 'testumgebung' nicht.
+const TESTWORT = /\b(?:Test-?(?:seite|umgebung|betrieb|anfrage|dienst|steuerung|ansicht)|Test-Wirt|Probe-?(?:modus|betrieb|seite|dienst|umgebung))/g;
+const ohneKommentar = text => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/(^|[\s;{}(),])\/\/[^\n]*/g, '$1');
+const veroeffentlicht = (await readdir('dist', { recursive: true })).filter(datei => /\.(html|js|mjs|json|webmanifest)$/.test(datei));
+pruefe('Der fertige Bau (dist/) ist leer', veroeffentlicht.length > 0);
+for (const datei of veroeffentlicht) {
+  const treffer = ohneKommentar(await readFile(path.join('dist', datei), 'utf8')).match(TESTWORT);
+  pruefe(`dist/${datei} zeigt ein Testwort: ${[...new Set(treffer)].join(', ')}`, !treffer);
+}
 
 // ---- Ohne Testadresse wird kein produktiver Dienst verwendet --------------
 
@@ -156,8 +161,8 @@ for (const [datei, statusId, formId] of [
     pruefe(`${datei}: falsches Verhalten beim Mail-Rückfall`,
       Boolean(fenster.location.href) === (!probemodus && !ok));
     pruefe(`${datei}: falscher Formularzustand nach der Anfrage`, reset === Number(ok));
-    pruefe(`${datei}: falscher Hinweis in der Probe`, !probemodus ||
-      (ok ? status.textContent.includes('keine E-Mail') : status.textContent.includes('nicht gespeichert')));
+    pruefe(`${datei}: die Testseite antwortet anders als das Original`, !probemodus ||
+      status.textContent.includes(ok ? 'ist bei uns angekommen' : 'nicht geklappt'));
   }
 }
 
@@ -363,4 +368,5 @@ if (fehler.length) {
   process.exit(1);
 }
 console.log(`Testseiten-Prüfung OK: ${FAELLE.length} Adressen wirklich durch probe.js geschickt, `
-  + 'Dienstwahl ohne Produktionsrückfall, beide Anfrageformulare, der Umstell-Befehl des Umzugstags und hergegebene Abende im Testdienst geprüft.');
+  + `kein Testwort in ${veroeffentlicht.length} veröffentlichten Dateien, Dienstwahl ohne Produktionsrückfall, beide Anfrageformulare, `
+  + 'der Umstell-Befehl des Umzugstags und hergegebene Abende im Testdienst geprüft.');
