@@ -1,889 +1,799 @@
 # Generalprobe für den Wechsel im Januar 2027
 
-Stand: 22. Dezember 2026. Für Jonas, Hannah, Wolfgang und Sarah.
+Stand: 27. Dezember 2026. Für Jonas, Hannah, Wolfgang und Sarah.
 
-Dieses Blatt hält fest, was vor dem Wechsel der Webseite geprobt wurde, was
-dabei herauskam und was noch jemand entscheiden muss. Es erklärt sich selbst:
-Jeder Fachbegriff steht beim ersten Mal erklärt da. Den Ablauf des Wechsels
-selbst beschreibt [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
-Etappe 6. Hier steht, was die Probe dazu beiträgt.
+Dieses Blatt sagt, was vor dem Wechsel der Webseite geprobt wurde, was dabei
+herauskam und was noch jemand entscheiden muss. Es erklärt sich selbst. Den
+Ablauf des Wechsels beschreibt [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
+Etappe 6. Was jede Person jetzt konkret tut, steht kurz in
+[was-noch-zu-tun-ist.md](was-noch-zu-tun-ist.md). Die technischen Belege stehen in
+einem eigenen Blatt, dem [Prüfprotokoll](generalprobe-januar-2027-pruefprotokoll.md).
+Das braucht nur, wer etwas nachprüfen will.
 
-## 1. Worum es geht
+## 1. Das Wichtigste zuerst
 
-Anfang Januar 2027 soll die neue Webseite die bisherige unter
-`wirtschaft-dornbirn.at` ablösen. Eine Generalprobe heißt: alle Wege, die ein
-Gast geht, werden vorher einmal vollständig durchgespielt, und zwar dort, wo
-nichts kaputtgehen kann.
+**Worum es geht.** Im Januar 2027 soll die neue Webseite die bisherige unter
+`wirtschaft-dornbirn.at` ablösen. Vorgeschlagen ist Donnerstag, der 14. Januar,
+zwischen 8 und 9 Uhr. Warum dieser Tag, steht in Abschnitt 12. Eine Generalprobe
+heißt: Alle Wege, die ein Gast geht, werden vorher einmal vollständig
+durchgespielt, und zwar dort, wo nichts kaputtgehen kann.
 
-**Geprobt wurde nur auf der Testseite.** Die Testseite ist eine zweite Ausgabe
-der neuen Seite unter einer eigenen Adresse:
-`https://probe-wirtschaft-dornbirn.pages.dev`. Sie spricht mit einem eigenen
-Testdienst. Der Dienst ist das Programm im Hintergrund, das Reservierungen,
-Bestellungen und Anfragen annimmt und speichert. Der Testdienst hat eine eigene
-Datenbank und verschickt keine Mails. Was dort gebucht wird, ist nicht echt.
+**Was dabei herauskam.** Auf der Testseite funktioniert alles: 66 von 66
+Prüfpunkten, dazu alle alten Adressen und das ganze Programm. Auf dem Weg
+dorthin kamen viele Fehler ans Licht, einige davon ernst. Sie sind behoben, aber
+**bisher nur auf der Testseite und im Testdienst**. Der echte Betrieb hat die
+Korrekturen noch nicht.
+
+**Was den Wechsel noch aufhält,** sind vier Dinge: ein Handgriff bei Hetzner, das
+schriftliche Ja von Wolfgang, die Korrekturen am echten Dienst und die Übernahme
+der neuen Seite. Die letzten beiden kann Jonas allein und sofort erledigen.
 
 **Die Originaldomain blieb unberührt.** `wirtschaft-dornbirn.at` zeigt weiter
-auf die bisherige WordPress-Seite bei Hetzner. Nachgeprüft am 22.12.2026: Die
-Adresse zeigt auf den alten Server `78.47.8.180`, die Seite antwortet, an der
-Domain wurde kein Eintrag geändert.
+auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
+27.12.2026.
 
-**Was sich durch die Probe geändert hat,** liegt bisher nur auf der Testseite
-und im Testdienst. Der echte Dienst und die echte neue Seite laufen noch mit
-dem alten Stand. Was davon wann live geht, steht in Abschnitt 7.
+**Drei Dinge eilen, auch ohne den Wechsel:**
 
-**Zweimal gegengeprüft.** Nach der Probe hat ein zweites, unabhängiges
-Prüfprogramm alles gelesen, was die Probe geändert hat. Es fand 20 Punkte.
-Eine zweite Runde las nur die Korrekturen und fand weitere 13. Was davon
-behoben ist und was bewusst so bleibt, steht in Abschnitt 5.
+1. **Der Weihnachtsurlaub.** Auf der bisherigen Webseite steht: geschlossen von
+   Samstag, 19. Dezember 2026, bis Sonntag, 10. Januar 2027. Im echten Dienst ist
+   davon nichts eingetragen. Gesetzliche Feiertage kennt er von selbst, einen
+   Urlaub nicht. Wer die neue Seite kennt, kann dort deshalb für acht Tage im
+   Urlaub einen Tisch reservieren und Essen bestellen: 28., 29., 30. und 31.
+   Dezember, 4., 5., 7. und 8. Januar. Bitte jetzt eintragen: Wirt-Ansicht → haus
+   → Zusperren. Zuständig sind Wolfgang und Hannah. Danach bietet das Takeaway als
+   nächsten Tag Montag, den 11. Januar, an. Deshalb gehört Punkt 3 gleich dazu.
+2. **Die Korrekturen am echten Dienst.** Dort sind noch Lücken offen, über die
+   Fremde an Daten einzelner Gäste kommen können. Alte Reservierungen werden
+   nicht zuverlässig gelöscht, und ein gut besuchter Mittag kann die tägliche
+   Gratisgrenze des Anbieters sprengen (Abschnitt 4). Die Korrekturen liegen als
+   Pull Request #295 bereit und brauchen den Wechsel der Webseite nicht.
+   Entscheiden muss Jonas.
+3. **Der Menüplan.** Die neue Seite zeigt seit September dieselben Gerichte,
+   weil niemand einen neuen Plan eingetragen hat. Ginge sie so live, würden
+   Gäste Essen bestellen, das niemand kocht. Gebraucht wird zuerst der Plan für
+   die Woche ab Montag, 11. Januar. Entscheiden muss Wolfgang, wer ihn jede Woche
+   einträgt.
+
+**Wörter, die hier oft vorkommen**
+
+| Wort | Bedeutung |
+| --- | --- |
+| Testseite | Eine zweite Ausgabe der neuen Seite unter einer eigenen Adresse: `https://probe-wirtschaft-dornbirn.pages.dev`. Was dort gebucht wird, ist nicht echt. |
+| Dienst | Das Programm im Hintergrund, das Reservierungen, Bestellungen und Anfragen annimmt und speichert. |
+| echter Dienst, Testdienst | Zweimal dasselbe Programm mit getrennten Daten. Der Testdienst gehört zur Testseite und verschickt keine Mails. |
+| Wirt-Ansicht | Die Seite, auf der das Haus Reservierungen, Karte und Wartelisten sieht und bearbeitet. |
+| Hausschlüssel | Das Passwort der Wirt-Ansicht. |
+| Ticketweg | Eine Art, denselben Abend zu buchen, zum Beispiel „dinner & konzert“ und „konzert only“. |
+| Pull Request | Ein Änderungsvorschlag im Quellcode, der erst nach einem Ja übernommen wird. Hier geht es um zwei: #295 für den Dienst, #296 für die Seite. |
+| Ausrollen | Einen neuen Stand auf den Server bringen. |
+| Nameserver | Die Stelle, die sagt, wohin die Adressen und die Post einer Domain gehen. Heute ist das Hetzner, vor dem Wechsel wird es Cloudflare. |
+| Unterdomain | Eine Adresse mit einem Wort vor der Domain, zum Beispiel `gutscheine.wirtschaft-dornbirn.at`. |
 
 ## 2. Ergebnis auf einen Blick
 
-| Punkt | Ergebnis | Nachweis | Zuständig | Was noch entschieden werden muss |
+| Punkt | Ergebnis | Nachweis vom 27.12.2026 | Zuständig | Was noch entschieden werden muss |
 | --- | --- | --- | --- | --- |
-| 1 · Programm | 27 kommende Abende mit 45 Ticketwegen. Jeder Abend, den die alten Eventseiten verlinken, steht im Dienst und auf der Seite. Eine Falle für den Tag des Wechsels gefunden und behoben. | `npm run check:live` gegen Testdienst und Testseite und gegen den echten Dienst, 22.12. | Hannah für den Inhalt, Jonas für die Technik | Woher kommen neue Abende, wenn es die alten Eventseiten nicht mehr gibt? 32 der 45 Ticketwege findet der Dienst heute nur dort. |
-| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende leiten jede auf genau ihren Abend. Bei den 20 kommenden springt die Seite zur Kachel. | `npm run check:umzug` gegen die Testseite, 22.12. | Jonas | Keine. Am Tag des Wechsels wird die Liste noch einmal mit der alten Seite verglichen. |
-| 3 · Reservierungen und Stornos | 28 von 28 Prüfpunkten bestanden. Zwei Fehler in der Probe gefunden, vier weitere in den beiden Gegenprüfungen. Alle sechs behoben. | `npm run generalprobe`, Teile 1 bis 3 | Jonas für die Technik, Wolfgang für die Abnahme | Gehen die Korrekturen in den echten Dienst? Welches System führt ab dem Wechsel? Schließtage und Obergrenze. |
-| 4 · Bestellungen | 15 von 15 Prüfpunkten bestanden. Ein Fehler in der Probe gefunden, vier weitere in den beiden Gegenprüfungen. Alle fünf behoben. | `npm run generalprobe`, Teil 4 | Jonas für die Technik, Küche und Service für den Inhalt | Wer trägt jede Woche den Menüplan ein? |
-| 5 · Anfragen | 8 von 8 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 5 | Jonas für die Technik, Emma & Eugen als Empfänger | Mailversand über das Konto des Hauses ist für `eugen.family` noch blockiert. |
-| 6 · Rückweg | Daten: Sicherung und Zurückspielen ergeben denselben Bestand. Ein Fehler in der Probe gefunden, vier weitere in den beiden Gegenprüfungen, alle behoben. Domain: der alte Server ist unverändert da. Der Befehl, der am Tag des Wechsels die Adressen umstellt, hätte die Wirt-Ansicht vom Dienst getrennt. Behoben und trocken geprobt. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 6, und DNS-Abfrage vom 22.12. | Jonas für die Technik, Markus für die DNS-Einträge, Hannah für die Geräte des Hauses | Drei Unterdomains brauchen vorher eigene Einträge. Der Weg der Domain zu Cloudflare ist offen. Wann die Geräte des Hauses auf die neue Adresse der Wirt-Ansicht wechseln. |
+| 1 · Programm | 27 kommende Abende mit 45 Ticketwegen. Jeder Abend, den die alten Eventseiten verlinken, steht im Dienst und auf der Seite. | `npm run check:live`: 7 von 7 | Hannah für den Inhalt, Jonas für die Technik | Wer trägt nach dem Wechsel neue Abende ein? 32 der 45 Ticketwege findet der Dienst heute nur auf den alten Eventseiten. |
+| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende führen jede auf genau ihren Abend. | `npm run check:umzug`: 76 von 76 | Jonas | Nichts. |
+| 3 · Reservierungen und Stornos | 28 von 28 Prüfpunkten bestanden. | `npm run generalprobe`, Teile 1 bis 3 | Jonas für die Technik, Wolfgang für die Abnahme | Gehen die Korrekturen jetzt in den echten Dienst? An welchen Tagen ist zu? Welches System führt ab dem Wechsel? Braucht es eine Obergrenze? |
+| 4 · Bestellungen | 15 von 15 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 4 | Jonas für die Technik, Küche und Service für den Inhalt | Wer trägt jede Woche den Menüplan ein? Bleibt der alte Lieferservice daneben offen? Passt der neue Text auf dem Bestellknopf? |
+| 5 · Anfragen | 8 von 8 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 5 | Jonas für die Technik, Emma & Eugen als Empfänger, Sarah für das Mailkonto | Der Mailversand über das Konto des Hauses ist für `eugen.family` noch bei Brevo blockiert. Genügt vorerst der Umweg nur mit `wirtschaft-dornbirn.at`? |
+| 6 · Rückweg | Daten: 13 von 13 Prüfpunkten bestanden, Sichern und Zurückspielen ergeben denselben Bestand. Domain: Der alte Server ist unverändert da. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 6, und Abfrage der Domain | Jonas für die Technik, Sarah oder Markus für die Nameserver, Hannah für die Geräte des Hauses | Ist Wolfgang mit dem Weg für die Domain einverstanden? Wer zieht jede Woche eine Sicherung, und wie lange bleibt sie liegen? |
 
-Zusammen sind das 61 von 61 Prüfpunkten im Testdienst: 28, 15, 8 und 8 in
-den Teilen oben und 2 für das Aufräumen am Ende. Dazu kommen die beiden
-Prüfungen für Programm und alte Adressen. Alle drei liefen zuletzt am 22.12.,
-nachdem die Korrekturen aus beiden Gegenprüfungen im Testdienst und auf der
-Testseite ausgerollt waren.
+Zusammen sind das 66 von 66 Prüfpunkten im Testdienst: 28, 15, 8 und 13 in den
+Teilen oben und 2 für das Aufräumen am Ende.
 
 ## 3. Die sechs Punkte im Einzelnen
+
+„Behoben“ heißt in diesem Abschnitt immer: behoben auf der Testseite und im
+Testdienst. Was davon wann in den echten Betrieb kommt, steht in Abschnitt 9.
 
 ### 3.1 Programm
 
 **Was geprüft wurde.** Drei Stellen wurden miteinander verglichen: die
-Eventseiten der alten Webseite, der Dienst und die veröffentlichte neue Seite.
-Die Fragen dabei: Steht jeder kommende Abend, den die alten Eventseiten beim
-Ticketdienst Ticketist verlinken, im Dienst? Kennt der Dienst jeden Abend, den
-die neue Seite zeigt? Zeigt jeder Ticketlink auf den richtigen Abend?
+Eventseiten der alten Webseite, der Dienst und die neue Seite. Steht jeder
+kommende Abend überall? Zeigt jeder Ticketlink auf den richtigen Abend?
 
-**Nachweis.** `npm run check:live` am 22.12.2026, einmal gegen Testdienst und
-Testseite und einmal gegen den echten Dienst. Beide Male dasselbe Ergebnis:
+**Nachweis.** `npm run check:live` am 27.12.2026, gegen Testdienst und Testseite
+und ein zweites Mal gegen den echten Dienst. Beide Male grün. Die alten
+Eventseiten verlinken 33 Ticketwege, und jeder kommende davon steht im Dienst.
+Jeder Ticketlink zeigt auf seinen eigenen Abend.
 
-- Die alten Eventseiten verlinken 33 Ticketwege. Jeder kommende davon steht im
-  Dienst.
-- Der Dienst liefert 31 Abende mit 53 Ticketwegen. Davon kommen 27 Abende mit
-  45 Ticketwegen noch, 4 Abende sind gerade vorbei.
-- Jeden der 45 kommenden Ticketwege der Testseite kennt der Dienst.
-- Jeder Ticketlink zeigt auf seinen eigenen Abend.
+**Was gefunden und behoben wurde.**
 
-Ein Ticketweg ist eine Art, denselben Abend zu buchen, zum Beispiel „dinner &
-konzert“ und „konzert only“.
+- *Die tägliche Prüfung wäre nach dem Wechsel blind gewesen.* GitHub vergleicht
+  das Programm jeden Morgen von selbst und schickt eine Mail, wenn ein Abend
+  fehlt. Nach dem Wechsel führt die alte Adresse der Eventseite auf die neue
+  Seite. Die zeigt aber nur, was der Dienst ihr geliefert hat. Die Prüfung hätte
+  den Dienst also mit sich selbst verglichen und immer „alles da“ gemeldet.
+  Jetzt meldet sie in diesem Fall einen Fehler und sagt, was zu tun ist.
+- *Ein Abend, den das Haus aus dem Programm nahm, kam von selbst zurück,*
+  solange ihn eine eigene Eventseite noch verlinkte. Jetzt bleibt er weg, bis
+  jemand seinen Link wieder einfügt.
+- *Ein einziger kaputter Eintrag konnte das ganze Programm verdrängen.* Jetzt
+  zeigt die Seite in diesem Fall die Liste, die sie selbst mitbringt.
+- *Kam gar nichts an, stand auf der Seite „kein Termin“.* Jetzt steht dort, dass
+  die Termine gerade nicht geladen werden konnten, und die Telefonnummer.
 
-**Eine Falle, die die Probe gefunden hat.** GitHub führt diese Prüfung jeden
-Morgen von selbst aus (im Winter um 06:30, im Sommer um 07:30) und schickt
-eine Mail, wenn ein Abend fehlt.
-Nach dem Wechsel hätte sie immer „alles da“ gemeldet, auch wenn ein Abend
-fehlt. Der Grund: Die alte Adresse `/event/` leitet dann auf die neue
-Events-Seite weiter. Die neue Seite verlinkt nur Abende, die der Dienst ihr
-geliefert hat. Die Prüfung hätte den Dienst also mit sich selbst verglichen.
+**Was so bleibt.** Der Dienst liest jede Unterseite der alten Eventseiten nur
+einmal. Antwortet sie genau in diesem Augenblick nicht, kommt der Abend nicht
+von selbst ins Programm. Die tägliche Prüfung meldet das, und jemand trägt den
+Abend von Hand ein. Umgebaut wurde das nicht, weil diese Quelle mit dem Wechsel
+ohnehin wegfällt.
 
-Nachgestellt am 22.12., ohne die Domain anzufassen: Vor der Korrektur meldete
-die Prüfung grün mit 26 Ticketwegen. Nach der Korrektur meldet sie rot und
-sagt dazu, was zu tun ist. Eine Quelle zählt jetzt nur noch, solange die
-Antwort wirklich von der alten Eventseite kommt: vom selben Haus und aus
-demselben Ordner. Die Korrektur liegt im Prüfskript, am Dienst ändert sie
-nichts.
-
-Seit der Gegenprüfung sagt die Prüfung außerdem dazu, wenn sie eine einzelne
-Unterseite nicht lesen konnte. Deren Ticketlinks fehlen dann im Vergleich.
-Das ist ein Hinweis, kein Fehlschlag: Eine einzelne langsame Seite soll nicht
-jeden Morgen eine Mail auslösen.
-
-Seit der zweiten Runde gilt eine Quelle erst als gelesen, wenn ihr Inhalt
-ganz angekommen ist. Vorher reichte der Anfang der Antwort. Brach der Rest
-ab, meldete die Prüfung trotzdem grün, sobald die andere Quelle antwortete.
-Nachgestellt am 22.12.: Die alte Fassung meldete in diesem Fall grün ohne
-jeden Hinweis. Die neue meldet rot und nennt die Quelle.
-
-**Eine Schwäche im Dienst, die bleibt.** Der Dienst merkt sich jede
-Unterseite der Eventseiten, die er einmal aufgerufen hat, und ruft sie nicht
-wieder auf. Das gilt auch dann, wenn der Aufruf fehlschlug. Antwortet die
-Unterseite eines neuen Abends genau in diesem Augenblick nicht, kommt der
-Abend nie von selbst ins Programm. Das wurde bewusst nicht umgebaut. Die
-wichtigste Quelle fällt mit dem Wechsel weg, und der Dienst liest je
-Durchgang nur zwei neue Unterseiten: Eine Seite, die dauernd ausfällt, würde
-bei einfachem Wiederholen alle anderen aufhalten. Die Absicherung ist die
-tägliche Prüfung. Sie liest die Eventseiten selbst und meldet per Mail jeden
-Abend, der dem Dienst fehlt. Der Abend wird dann von Hand eingetragen
-(Punkt 1 unten).
-
-Dieselbe Selbstbestätigung zeigt nach dem Wechsel die Zeile über den Abenden
-in der Wirt-Ansicht. Sie sagt dann nichts mehr aus, bis die Quelle umgestellt
-ist (Punkt 2 unten).
-
-**Zuständig.** Hannah gibt die Liste der Abende frei. Jonas hält den Abgleich
-am Laufen.
+**Zuständig.** Hannah gibt die Liste der Abende frei. Jonas hält den Abgleich am
+Laufen.
 
 **Was noch entschieden werden muss.**
 
-1. *Woher kommen neue Abende nach dem Wechsel?* Heute findet der Dienst neue
-   Abende, indem er zweimal am Tag die Eventseiten der alten WordPress-Seite
-   liest. Von den 45 kommenden Ticketwegen stehen 32 nur dort und einer nur
-   auf `eugen.family`. 12 stehen heute auf keiner der beiden Seiten: Vier
-   sind fest im Dienst hinterlegt, acht kamen früher herein. Nach dem Wechsel
-   gibt es die alten Eventseiten unter der Domain nicht mehr. Was im Programm
-   steht, bleibt stehen. Neue Abende kommen aber nicht mehr von selbst dazu.
-   Die drei Wege stehen in
-   [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Abschnitt 5.
-   Empfehlung: Bis Ticketist eine Liste aller Abende liefert, trägt das Haus
-   jeden neuen Abend selbst ein (Wirt-Ansicht → warteliste → „Neuen Abend
-   aufnehmen“ → Link von Ticketist einfügen). Das dauert zehn Sekunden je
-   Abend. Entscheiden muss Hannah, wer das im Haus macht.
-2. *Die Quelle am Tag des Wechsels umstellen.* In `server/src/ticketist.mjs`
-   die alte Adresse aus der Liste `QUELLSEITEN` nehmen und den Dienst
-   ausrollen. Am einfachsten geht das im selben Pull Request, der am Tag des
-   Wechsels ohnehin alle Adressen umstellt. Wird es vergessen, meldet die
-   tägliche Prüfung rot. Das ist gewollt, sie erinnert daran. Zuständig ist
-   Jonas.
-3. *Die Startseite braucht am Tag des Wechsels einen frischen Stand.* Die
-   Startseite trägt eine feste Liste der nächsten Abende im Quelltext, damit
-   sie auch ohne Dienst etwas zeigt. Diese Liste wird beim Veröffentlichen
-   erzeugt. Am Tag des Wechsels also neu veröffentlichen, nicht einen alten
-   Stand übernehmen.
+1. *Wer trägt neue Abende ein?* Heute findet der Dienst neue Abende, indem er
+   zweimal am Tag die Eventseiten der alten Webseite liest. Nach dem Wechsel gibt
+   es sie unter der Domain nicht mehr. Was im Programm steht, bleibt stehen. Neue
+   Abende kommen aber nicht mehr von selbst dazu. Empfehlung: Das Haus trägt
+   jeden neuen Abend selbst ein, bis Ticketist eine Liste aller Abende liefert.
+   Das geht in der Wirt-Ansicht → warteliste → „Neuen Abend aufnehmen“, dauert
+   zehn Sekunden und braucht nur den Link von Ticketist. Entscheiden muss Hannah,
+   wer das macht.
 
 ### 3.2 Alte Eventlinks
 
-**Was geprüft wurde.** Jede Adresse, die es auf der alten Seite gibt, wurde
-auf der Testseite aufgerufen. Sie muss auf einer sinnvollen neuen Seite landen.
-Das betrifft Links in Suchmaschinen, in alten Mails, in sozialen Netzwerken
-und auf Drucksachen.
+**Was geprüft wurde.** Jede Adresse der alten Seite wurde auf der Testseite
+aufgerufen. Sie muss auf einer passenden neuen Seite landen. Das betrifft Links
+in Suchmaschinen, alten Mails, sozialen Netzwerken und auf Drucksachen.
 
-**Was neu ist.** Bisher landete jede alte Adresse eines einzelnen Abends, zum
-Beispiel `/event/tobiasgnacke-2027/`, am Anfang des ganzen Programms. Der Gast
-musste seinen Abend unter 27 Kacheln suchen. Jetzt landet er bei der Kachel
-dieses Abends. Die Kachel steht in der Mitte des Bildschirms und trägt eine
-goldene Linie.
+**Nachweis.** `npm run check:umzug` am 27.12.2026: 54 alte Adressen, alle landen
+richtig. 34 davon gehören zu einem einzelnen Abend. 20 dieser Abende kommen
+noch: Dort springt die Seite zur Kachel des Abends und markiert sie. Bei den 14
+vergangenen zeigt sie das Programm von oben. Am Telefon und am Rechner im
+Browser nachgesehen.
 
-**Nachweis.** `SEITE=<Testseite> npm run check:umzug` am 22.12.2026:
-
-- 54 alte Adressen, alle landen auf einer vorhandenen Seite.
-- 34 davon sind Adressen einzelner Abende. Alle 34 leiten dauerhaft auf
-  genau ihren Abend.
-- 20 davon sind kommende Abende. Dort springt die Seite zur Kachel.
-- 2 sind gerade vorbei. Sie stehen noch eine Woche unten unter „schon
-  gelaufen“. Dorthin springt die Seite nicht, sie zeigt das Programm von oben.
-- 12 sind länger vorbei. Auch dort zeigt die Seite das Programm von oben. Das
-  ist richtig so.
-- Zwei Abende heißen beim Ticketdienst anders als auf der alten Seite
-  (Genussroute, Stefan Vögel). Sie sind einzeln eingetragen.
-
-Im Browser nachgeprüft am Telefon und am Rechner: Die Kachel wird gefunden,
-steht im sichtbaren Bereich und ist markiert.
-
-Seit der Gegenprüfung verlangt die Prüfung je Adresse genau ihren Abend.
-Vorher genügte ihr, dass irgendein Abend in der Zieladresse stand. Eine
-Weiterleitung auf den falschen Abend wäre durchgegangen. Gegengeprobt mit
-fünf absichtlich verfälschten Weiterleitungen: Alle fünf meldet sie jetzt.
-Seit der zweiten Runde zählt sie eine falsche Weiterleitung auch nicht mehr
-als kommenden Abend mit. Liefert der Dienst kein Programm, sagt sie das,
-statt alle 34 Abende als „nicht mehr im Programm“ zu melden.
+**Was neu ist.** Bisher landete jede alte Eventadresse am Anfang des Programms.
+Der Gast musste seinen Abend unter 27 Kacheln suchen.
 
 **Zuständig.** Jonas.
 
-**Was noch entschieden werden muss.** Nichts Grundsätzliches. Zwei Dinge
-gehören auf die Liste für den Tag des Wechsels:
-
-1. Die Liste der alten Adressen stammt aus der Sitemap der alten Seite. Seit
-   Oktober kamen zwei neue Abende dazu, sie sind ergänzt. Kurz vor dem Wechsel
-   noch einmal vergleichen. Neue Abende werden auch ohne Eintrag richtig
-   weitergeleitet, solange sie beim Ticketdienst gleich heißen.
-2. Die zwei QR-Codes auf der gedruckten Faltkarte zeigen auf
-   `wirtschaft-dornbirn.pages.dev`. Diese Adresse muss nach dem Wechsel
-   weiterlaufen. Das Projekt bei Cloudflare darf also nicht gelöscht werden,
-   solange Karten mit diesen Codes im Umlauf sind.
+**Was noch entschieden werden muss.** Nichts. Zwei Dinge gehören auf die Liste
+für den Wechsel. Kurz vorher wird noch einmal nachgesehen, ob die alte Seite neue
+Adressen bekommen hat. Und das Projekt `wirtschaft-dornbirn.pages.dev` darf nach
+dem Wechsel nicht gelöscht werden, solange Faltkarten im Umlauf sind: Ihre
+QR-Codes zeigen dorthin.
 
 ### 3.3 Reservierungen und Stornos
 
-**Was geprüft wurde.** Ein Skript hat im Testdienst alles durchgespielt, was
-ein Gast und das Haus mit einer Mittagsreservierung tun können. Jeder Eintrag
-hieß „TEST Generalprobe“ und wurde am Ende wieder entfernt.
+**Was geprüft wurde.** Ein Skript hat im Testdienst durchgespielt, was ein Gast
+und das Haus mit einer Mittagsreservierung tun können. Jeder Eintrag hieß „TEST
+Generalprobe“ und wurde am Ende wieder entfernt.
 
 | Teil | Was durchgespielt wurde | Ergebnis |
 | --- | --- | --- |
-| Reservierung | Freie Zeiten, Buchung, Doppelklick, ein Fremder mit demselben Namen, neun Fälle, die abgelehnt werden müssen (Wochenende, Abend, Feiertag, zu viele Personen, zu weit voraus und weitere) | 16 von 16 |
-| Absage und Storno | Der Link aus der Mail fragt erst nach und sagt dann ab. Dafür braucht der Gast nur seinen eigenen Link. Ein zweiter Klick ändert nichts. Ein falscher Link wird abgewiesen. Dieselbe Zeit lässt sich danach wieder buchen. Das Haus entfernt eine Reservierung, und das geht nur mit Hausschlüssel. | 8 von 8 |
+| Reservierung | Freie Zeiten, Buchung, Doppelklick, ein Fremder mit demselben Namen, neun Fälle, die abgelehnt werden müssen (Wochenende, Abend, Feiertag, zu viele Personen und weitere) | 16 von 16 |
+| Absage und Storno | Der Link aus der Mail fragt erst nach und sagt dann ab. Ein zweiter Klick ändert nichts, ein falscher Link wird abgewiesen. Dieselbe Zeit lässt sich danach wieder buchen. Das Haus entfernt eine Reservierung, und das geht nur mit Hausschlüssel. | 8 von 8 |
 | Voller Tag und gesperrte Zeit | Das Haus meldet einen Tag voll, online kommt nichts mehr an. Eine gesperrte halbe Stunde wird abgelehnt, die Zeit danach geht. | 4 von 4 |
 
-**Zwei Fehler, die die Probe gefunden hat.** Beide sind behoben, bisher nur im
-Testdienst.
+**Was gefunden und behoben wurde.** Die ersten drei Punkte betreffen Gästedaten
+und sind **im echten Dienst noch offen**, bis Pull Request #295 dort ausgerollt
+ist.
 
-1. *Fremde konnten Daten eines Gastes abrufen.* Wer Name, Tag und Uhrzeit
-   einer bestehenden Reservierung kannte und dieselben Angaben noch einmal
-   abschickte, bekam die gespeicherte Reservierung zurück. Darin standen
-   Mailadresse, Telefonnummer, Wunsch des Gastes und der Schlüssel für die
-   Absage. Jetzt gilt eine Buchung nur dann als doppelt, wenn auch der Kontakt
-   derselbe ist. Die Antwort nennt nur noch Name, Tag, Zeit und Personenzahl.
-   Folge: Zwei Gäste mit demselben Namen zur selben Zeit bekommen beide ihre
-   Reservierung.
-2. *Nach einer Absage ließ sich dieselbe Zeit nicht mehr buchen.* Der Gast
-   bekam „haben wir schon“, obwohl nur die abgesagte Reservierung da war.
-   Jetzt zählen abgesagte Reservierungen nicht mehr als doppelt.
+- *Fremde konnten an die Daten einer Reservierung kommen,* auch an Mailadresse
+  und Telefonnummer. Jetzt nennt die Antwort des Dienstes nur noch Name, Tag, Zeit
+  und Personenzahl.
+- *Ein vergessener Weg gab Gästeprofile heraus.* Im August konnte sich ein Gast
+  kurz merken lassen, auf Wunsch mit einer Unverträglichkeit. Die Seite bietet
+  das nicht mehr an, im Dienst blieb der Weg aber offen, ohne Passwort. Jetzt ist
+  die Antwort immer dieselbe, ob es ein Profil gibt oder nicht.
+- *Eine Buchung konnte ein fremdes Profil ändern.* Auch das geht nicht mehr. Ob im
+  echten Dienst überhaupt Profile liegen, hat die Probe nicht nachgesehen, weil
+  dafür echte Gästedaten gelesen werden müssten.
+- *Nach einer Absage ließ sich dieselbe Zeit nicht mehr buchen.* Der Gast las
+  „haben wir schon“.
+- *Absagen konnten wieder verschwinden.* Sagte jemand ab, während der Dienst
+  gerade eine Mail verschickte, schrieb der Dienst danach den alten Stand zurück.
+- *Auf der Warteliste für den Mittag blieb man hängen.* Wer schon einmal
+  verständigt war und sich wieder eintrug, hörte nie mehr etwas. Und ging die Mail
+  „ein Tisch ist frei“ gar nicht hinaus, galt der Gast trotzdem als verständigt.
 
-**Zwei weitere Fehler aus der Gegenprüfung.** Auch sie sind behoben, bisher
-nur im Testdienst.
-
-3. *Ein vergessener öffentlicher Weg gab Gästeprofile heraus.* Im August gab
-   es kurz die Möglichkeit, sich als Gast merken zu lassen, auf Wunsch mit
-   einer Unverträglichkeit. Seit 23.08. fragt die Seite das nicht mehr ab. Im
-   Dienst blieb aber ein Weg offen: Wer dort die Mailadresse oder
-   Telefonnummer eines Gastes nannte, bekam dessen Besuchszahl und die
-   gespeicherte Unverträglichkeit zurück. Das ist ein Gesundheitsdatum. Ein
-   Passwort brauchte es nicht. Jetzt dient der Weg nur noch dem Widerruf, und
-   die Antwort ist immer dieselbe, ob es ein Profil gibt oder nicht.
-   **Im echten Dienst ist der Weg noch offen, bis Pull Request #295
-   eingespielt ist.** Ob dort Profile liegen, hat die Probe nicht nachgesehen,
-   weil dafür Gästedaten gelesen werden müssten.
-4. *Zwei Buchungen im selben Augenblick konnten einander übersehen.* Das
-   betraf nur Buchungen mit Profilwunsch, also einen Weg, den die Seite seit
-   August nicht mehr anbietet. In der Prüfung bekamen beide denselben Tisch.
-   Ob das im laufenden Dienst wirklich so eintreten kann, ist nicht belegt.
-   Der Dienst hängt jetzt nicht mehr davon ab. Die zweite Runde fand eine
-   Lücke in der ersten Korrektur: Meldete das Haus den Tag genau in diesem
-   Augenblick voll, ging die Buchung noch durch. Jetzt liegt zwischen Prüfen
-   und Speichern keine Wartezeit mehr.
-
-**Zwei weitere Fehler aus der zweiten Runde.** Auch sie sind behoben, bisher
-nur im Testdienst.
-
-5. *Eine Buchung konnte ohne Nachweis ein Gästeprofil anlegen oder ändern.*
-   Die Seite schickt den Profilwunsch seit August nicht mehr mit. Der Dienst
-   nahm ihn aber weiter an, wenn jemand ihn von Hand mitschickte. Wer die
-   Mailadresse oder Telefonnummer eines Gastes kannte, konnte mit einer
-   Buchung unter diesem Kontakt dessen gespeicherte Unverträglichkeit
-   überschreiben. Jetzt legt eine Buchung kein Profil mehr an und ändert
-   keines. Außerdem enthielt die Antwort auf eine solche Buchung einen
-   Schlüssel, den der Dienst aus dem Kontakt des Gastes errechnet. Er
-   verlässt den Dienst jetzt nicht mehr.
-6. *Im offenen Testbetrieb wären Profile ohne Hausschlüssel sichtbar
-   gewesen.* Der Dienst kennt einen Schalter für Testphasen, der die
-   Wirt-Ansicht ohne Hausschlüssel öffnet. Er steht im echten Dienst und im
-   Testdienst auf „aus“. Stünde er auf „an“, hätte jeder zu einer
-   Reservierung auch die gespeicherte Unverträglichkeit gesehen. Jetzt zeigt
-   der Dienst in diesem Betrieb keine Profile.
-
-**Nachweis.** `npm run generalprobe` am 22.12.2026: 61 von 61 Punkten, davon
-28 in diesen drei Teilen. Der letzte Lauf fand statt, nachdem alle
-Korrekturen im Testdienst ausgerollt waren. Alle sechs Fehler sind zusätzlich
-als feste Beispiele in `npm run check:generalprobe` hinterlegt. Diese Prüfung
-läuft bei jeder Änderung mit. Sie schlägt an, wenn jemand eine Korrektur
-zurücknimmt. Gegengeprobt nach der ersten Runde: Gegen den Stand davor
-schlugen die neuen Beispiele an 36 Stellen an, 28 davon im Dienst und 8 in
-der Probe selbst. Gegengeprobt nach der zweiten Runde: Gegen den Dienst
-davor schlagen die neu dazugekommenen Beispiele an 28 Stellen an.
-
-**Was die Probe nicht zeigen kann.** Der Testdienst verschickt keine Mails.
-Ob die Bestätigung mit dem Absage-Link im Postfach des Gastes ankommt, zeigt
-erst eine echte Reservierung im echten Dienst.
+**Nachweis.** `npm run generalprobe` am 27.12.2026, Teile 1 bis 3. Jede Korrektur
+steht außerdem als festes Beispiel in den Prüfungen, die bei jeder Änderung von
+selbst mitlaufen.
 
 **Zuständig.** Jonas für die Technik. Wolfgang nimmt ab, Hannah klickt den Weg
 einmal am Telefon durch.
 
 **Was noch entschieden werden muss.**
 
-1. *Gehen die Korrekturen in den echten Dienst?* Sie liegen als Pull Request
-   #295 bereit. Empfehlung: ja, und zwar bald und nicht erst zum Wechsel. Die
-   Fehler 1, 3 und 5 betreffen Gästedaten und sind im echten Dienst noch
-   offen. Dieses Blatt und der Pull Request beschreiben sie, und das
-   Repository ist öffentlich lesbar. Entscheiden muss Jonas.
-2. *Welches System führt ab dem Wechsel?* Die alte Seite bucht bis zum Wechsel
-   in ihr eigenes System. Reservierungen, die dort für Tage nach dem Wechsel
-   stehen, kennt der neue Dienst nicht. Jemand muss sie am Tag des Wechsels
-   übertragen oder beide Listen eine Zeit lang nebeneinander ansehen.
-   Entscheiden müssen Wolfgang und Hannah.
-3. *Schließtage im Januar.* Im echten Dienst ist kein einziger Schließtag
-   eingetragen. Gesetzliche Feiertage kennt der Dienst von selbst,
-   Betriebsurlaub nicht. Vor dem Wechsel in der Wirt-Ansicht eintragen.
-   Zuständig ist das Haus.
-4. *Obergrenze.* Die Tischautomatik ist ausgeschaltet, im echten Dienst wie
-   im Testdienst. Solange das so ist, nimmt der Dienst jede
-   Onlinereservierung an, bis das Haus den Tag voll meldet. Das war so
-   gewollt. Es verlangt, dass jemand die Wirt-Ansicht im Blick hat. Mit
-   eingeschalteter Automatik lehnt der Dienst ab, sobald kein Tisch mehr frei
-   ist. Die Alternative steht in
-   [umzug-domain-plan.md](umzug-domain-plan.md), Abschnitt 6. Entscheiden muss
-   Wolfgang.
-5. *Testeinträge im echten Dienst.* Am 23.09. wurden auf Wunsch
-   Beispieleinträge mit dem Namen „TEST“ in den echten Dienst gelegt. Ob sie
-   noch da sind, wurde in dieser Probe nicht nachgesehen, weil dafür der echte
-   Gästebestand gelesen werden müsste. Vor dem Wechsel in der Wirt-Ansicht
-   nachsehen und entfernen.
-6. *Bleibt der Baustein für Gästeprofile im Dienst?* Die Seite nutzt ihn seit
-   August nicht mehr. Mit den Korrekturen nimmt der Dienst keine neuen
-   Profile an und ändert keine bestehenden. Zwei Dinge bleiben. Erstens
-   bleiben Profile liegen, die schon gespeichert sind. Sie fallen zwei Jahre
-   nach dem letzten gezählten Besuch von selbst weg. Ob im echten Dienst
-   welche liegen, hat die Probe nicht nachgesehen. Zweitens kann jeder mit
-   einer Mailadresse oder Telefonnummer das zugehörige Profil löschen lassen,
-   ohne Nachweis. Das ist als einfacher Widerruf gedacht und verrät nichts,
-   weil die Antwort immer dieselbe ist. Es heißt aber auch: Ein Fremder kann
-   das Profil eines Gastes löschen. Ob das so genügt, ist eine Frage des
-   Datenschutzes und keine der Technik. Wer den Baustein nicht mehr will,
-   lässt ihn samt den gespeicherten Profilen entfernen. Entscheiden muss
-   Hannah als Verantwortliche.
+1. *Gehen die Korrekturen in den echten Dienst?* Empfehlung: ja, und zwar bald und
+   nicht erst zum Wechsel. Dieses Blatt und der Pull Request beschreiben die
+   Lücken, und das Repository, also der Ordner mit dem Quellcode, ist öffentlich
+   lesbar. Entscheiden muss Jonas.
+2. *An welchen Tagen ist zu?* Der Weihnachtsurlaub bis 10. Januar fehlt im echten
+   Dienst (Abschnitt 1), ebenso jeder spätere Schließtag. Eintragen kann das das
+   Haus in der Wirt-Ansicht.
+3. *Welches System führt ab dem Wechsel?* Die alte Seite bucht bis dahin in ihr
+   eigenes System. Reservierungen, die dort für Tage nach dem Wechsel stehen,
+   kennt der neue Dienst nicht. Empfehlung: Ab diesem Tag gilt nur das neue. Das
+   alte Formular wird geschlossen, und das Haus liest die alte Liste weiter, bis die
+   letzte Reservierung darin vorbei ist. Entscheiden müssen Wolfgang und Hannah.
+4. *Braucht es eine Obergrenze?* Die Tischautomatik ist ausgeschaltet. Solange das
+   so ist, nimmt der Dienst jede Onlinereservierung an, bis das Haus den Tag voll
+   meldet. Das war so gewollt, verlangt aber, dass jemand die Wirt-Ansicht im
+   Blick hat. Mit eingeschalteter Automatik lehnt der Dienst ab, sobald kein Tisch
+   mehr frei ist. Entscheiden muss Wolfgang.
+5. *Sind die Testeinträge aus dem echten Dienst weg?* Am 23.09. wurden auf Wunsch
+   Beispieleinträge mit dem Namen „TEST“ hineingelegt. Vor dem Wechsel in der
+   Wirt-Ansicht nachsehen und entfernen. Zuständig ist Hannah.
+6. *Bleibt der Baustein für Gästeprofile?* Die Seite nutzt ihn nicht mehr, und
+   der Dienst legt keine neuen Profile an. Alte Profile bleiben bis zwei Jahre
+   nach dem letzten Besuch liegen. Außerdem kann jeder, der die Mailadresse oder
+   Telefonnummer eines Gastes kennt, dessen Profil löschen lassen. Er erfährt
+   dabei nichts, aber gelöscht ist es. Wer den Baustein nicht mehr will, lässt ihn
+   samt den Profilen entfernen. Entscheiden muss Hannah als Verantwortliche.
 
 ### 3.4 Bestellungen zum Mitnehmen
 
 **Was geprüft wurde.** Vorbestellung für einen kommenden Tag, Summe und
-Bestellnummer, Doppelklick, sechs Fälle, die abgelehnt werden müssen (ohne
-Telefonnummer, elf Portionen, Wochenende, falsche Abholzeit und weitere), die
+Bestellnummer, Doppelklick, sechs Fälle, die abgelehnt werden müssen, die
 Statusseite des Gastes, „Essen fertig“ und „abgeholt“ durch das Haus.
 
-**Ein Fehler, den die Probe gefunden hat.** Ein Doppelklick auf „bestellen“
-legte bei einer Vorbestellung zwei Bestellungen an. Der Dienst verglich mit
-dem heutigen Tag statt mit dem Abholtag. Behoben, bisher nur im Testdienst.
+**Nachweis.** `npm run generalprobe` am 27.12.2026, Teil 4: 15 von 15.
 
-**Zwei weitere Fehler aus der Gegenprüfung.** Beide betreffen dieselbe
-Stelle, die erkennt, ob jemand zweimal gedrückt hat. Behoben, bisher nur im
-Testdienst.
+**Was gefunden und behoben wurde.**
 
-1. *Eine zweite, echte Bestellung wurde verschluckt.* Der Dienst verglich
-   Name, Telefonnummer und Summe. Zwei Gerichte kosten oft gleich viel. Wer
-   nach dem ersten ein anderes zum selben Preis bestellte, las „haben wir
-   schon“ und bekam es nie. Jetzt vergleicht der Dienst die Gerichte selbst.
-   Hat der Gast eine Abholzeit genannt, gehört auch sie dazu.
-2. *Der zweite Klick auf eine volle Viertelstunde.* Füllte die erste
-   Bestellung die Viertelstunde, bekam der Gast beim zweiten Klick „die Küche
-   ist ausgelastet, wähl eine andere Zeit“. Wer dem folgte, bestellte ein
-   zweites Mal. Jetzt erkennt der Dienst zuerst den Doppelklick.
-
-**Zwei Rückschritte, die die zweite Runde fand.** Beide entstanden durch die
-Korrektur oben. Behoben, bisher nur im Testdienst.
-
-3. *Die Küche verschiebt, der Gast drückt noch einmal.* Verschob die Küche
-   eine Bestellung von 12:30 auf 12:45 und schickte der Gast dieselbe
-   Bestellung für 12:30 noch einmal ab, legte der Dienst eine zweite an.
-   Jetzt vergleicht er mit der Zeit, die der Gast genannt hat.
-4. *Dieselben Gerichte in anderer Reihenfolge.* Der Dienst hielt das für
-   eine neue Bestellung. Die Seite schickt die Gerichte immer in derselben
-   Reihenfolge, ein Doppelklick war also nicht betroffen. Jetzt spielt die
-   Reihenfolge keine Rolle mehr.
-
-Was bleibt: Wer am selben Tag ohne Wunschzeit dasselbe noch einmal bestellt,
-solange die erste Bestellung offen ist, liest „haben wir schon“. Das ist die
-Absicht hinter der Regel. Wer wirklich zweimal dasselbe will, nennt eine
-Abholzeit oder ruft an.
-
-**Nachweis.** `npm run generalprobe` am 22.12.2026, Teil 4: 15 von 15 Punkten.
-Die fünf Fehler stehen als feste Beispiele in `npm run check:generalprobe`.
-
-**Was die Probe nicht zeigen kann.** Die Meldung jeder Bestellung per Mail an
-den Service und die SMS „Essen fertig“ gibt es im Testdienst nicht.
+- *Ein Doppelklick auf „bestellen“ legte bei einer Vorbestellung zwei
+  Bestellungen an.*
+- *Eine zweite, echte Bestellung wurde verschluckt,* wenn sie gleich viel kostete
+  wie die erste. Der Gast las „haben wir schon“ und bekam sie nie. Jetzt
+  vergleicht der Dienst die Gerichte.
+- *Der zweite Klick auf eine Abholzeit, die gerade voll wurde,* führte zu „wähl
+  eine andere Zeit“. Wer dem folgte, bestellte ein zweites Mal.
+- *Die Küche bekam mehr, als sie zeigt:* bei jeder Änderung auch Telefonnummern
+  und Anfragen aller Gäste. Jetzt bekommt sie nur ihre Bestellungen.
+- *Der letzte Knopf hieß „Bestellung aufgeben“.* Jetzt steht dort „Zahlungspflichtig
+  bestellen“. Das Gesetz verlangt bei kostenpflichtigen Bestellungen im Internet
+  einen so eindeutigen Text
+  ([§ 8 Abs. 2 FAGG](https://www.jusline.at/gesetz/fagg/paragraf/8)). Sonst ist der
+  Gast an seine Bestellung nicht gebunden. Dass das auch gilt, wenn erst beim
+  Abholen bezahlt wird, ist unsere Lesart und keine Rechtsauskunft.
 
 **Zuständig.** Jonas für die Technik. Küche und Service für Karte und Ablauf.
 
 **Was noch entschieden werden muss.**
 
-1. *Wer trägt jede Woche den Menüplan ein?* Der Menüplan ist die eine Quelle
-   für das Mitnehmen, die Mittagskarte und die Faltkarte. Im echten Dienst
-   wurde er zuletzt am 12.09.2026 gespeichert, für die Woche ab 07.09. Seither
-   schreibt der Dienst ihn von selbst Woche für Woche fort. Die neue Seite
-   zeigt also heute die Gerichte vom September als Karte dieser Woche. Geht
-   die Seite so live, bestellen Gäste Gerichte, die niemand kocht. Vor dem
-   Wechsel muss der Plan der ersten Woche stehen, und jemand muss ihn danach
-   jede Woche pflegen. Entscheiden muss Wolfgang, wer das ist.
-2. *Bestellungen laufen nur noch über den neuen Dienst?* Der alte
-   Lieferservice unter `lieferservice.wirtschaft-dornbirn.at` läuft weiter.
-   Wenn beide Wege offen bleiben, kommen Bestellungen an zwei Stellen an.
-   Entscheiden müssen Wolfgang und Hannah.
+1. *Wer trägt jede Woche den Menüplan ein?* Er ist die eine Quelle für das
+   Mitnehmen, die Mittagskarte und die Faltkarte. Im echten Dienst wurde er zuletzt
+   am 12.09.2026 gespeichert. Seither schreibt der Dienst ihn Woche für Woche
+   fort. Vor dem Wechsel muss der Plan der ersten Woche stehen. Entscheiden muss
+   Wolfgang.
+2. *Bleibt der alte Lieferservice offen?* Er läuft unter
+   `lieferservice.wirtschaft-dornbirn.at` weiter. Bleiben beide Wege offen, kommen
+   Bestellungen an zwei Stellen an. Entscheiden müssen Wolfgang und Hannah.
+3. *Passt der Knopf „Zahlungspflichtig bestellen“?* Entscheiden muss Wolfgang.
 
 ### 3.5 Anfragen
 
-**Was geprüft wurde.** Beide Formulare, „Feste & Catering“ und „Agentur“:
-Die Anfrage wird gespeichert und steht in der Wirt-Ansicht. Ein Spam-Eintrag
-wird still verworfen. Ohne Einwilligung und ohne gültige Mailadresse wird
-nichts angenommen. Das Haus hakt eine Anfrage ab.
+**Was geprüft wurde.** Beide Formulare, „Feste & Catering“ und „Agentur“: Die
+Anfrage wird gespeichert und steht in der Wirt-Ansicht. Ein Spam-Eintrag wird
+still verworfen. Ohne Einwilligung und ohne gültige Mailadresse wird nichts
+angenommen. Das Haus hakt eine Anfrage ab.
 
-**Nachweis.** `npm run generalprobe` am 22.12.2026, Teil 5: 8 von 8 Punkten.
+**Nachweis.** `npm run generalprobe` am 27.12.2026, Teil 5: 8 von 8. Am Weg
+selbst fand die Probe keinen Fehler.
 
-**Was die Probe nicht zeigen kann.** Im echten Dienst geht jede Anfrage als
-Mail an Emma & Eugen, und der Gast bekommt eine Bestätigung. Der Testdienst
-verschickt beides nicht.
-
-**Zuständig.** Jonas für die Technik. Emma & Eugen empfangen die Anfragen
-(Hausentscheid vom 03.11.2026). Sarah für das Mailkonto des Hauses.
+**Zuständig.** Jonas für die Technik. Emma & Eugen empfangen die Anfragen. Sarah
+für das Mailkonto des Hauses.
 
 **Was noch entschieden werden muss.**
 
-1. *Mailversand über das Konto des Hauses.* Für `wirtschaft-dornbirn.at` sind
-   die Einträge bei Brevo vollständig (geprüft am 22.12.). Für `eugen.family`
-   fehlen bei Brevo selbst die beiden Gegenstücke zur Signatur. Die Einträge
-   bei Hetzner stimmen. Das kann nur Brevo beheben. Sarah fragt beim Support
-   von Brevo nach. Solange das offen ist, stellt der Dienst nicht um und
-   verschickt weiter über das bisherige Konto. Das hält den Wechsel der
-   Webseite nicht auf.
-2. *Eine echte Probe-Anfrage am Tag des Wechsels.* Eine Anfrage über das
-   Formular abschicken und nachsehen, ob beide Mails ankommen.
+1. *Mailversand über das Konto des Hauses.* Für `wirtschaft-dornbirn.at` ist bei
+   Brevo, dem Anbieter für den Mailversand, alles vollständig. Für `eugen.family`
+   fehlen bei Brevo selbst zwei Gegenstücke zur Signatur, am 27.12. noch immer. Die
+   Einträge bei Hetzner stimmen. Beheben kann das nur Brevo, Sarah fragt dort beim
+   Support nach. Bis dahin verschickt der Dienst weiter über das bisherige Konto.
+   Technisch hält das den Wechsel nicht auf. Empfehlung: trotzdem vorher lösen.
+   Heute kommen die Mails von einer privaten Adresse. Deren Anbieter verlangt, Mails
+   abzuweisen, die ein fremder Dienst in ihrem Namen verschickt. Bei Gmail, GMX und
+   Outlook kommen sie deshalb oft nicht an. Es gibt einen Umweg ohne `eugen.family`:
+   Zuerst wird nur `wirtschaft-dornbirn.at` umgestellt. Er steht in
+   [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 4, und braucht Sarah
+   und Jonas eine halbe Stunde am selben Bildschirm. Ob er gegangen wird, falls Brevo
+   bis 8. Januar nicht antwortet, entscheiden Sarah und Jonas.
+2. *Kommen Anfragen wirklich bei `uri@eugen.family` an?* Dafür gibt es noch keinen
+   Nachweis. Hannah schickt eine mit „TEST“ über die neue Seite und sieht im Postfach
+   nach.
 
 ### 3.6 Rückweg
 
-Der Rückweg hat fünf Teile. Jeder beantwortet eine andere Frage.
+**a) Kommt die alte Seite zurück, wenn etwas schiefgeht?** Ja. Sie wird beim
+Wechsel nicht angefasst und bleibt auf dem Server bei Hetzner. Der Wechsel ändert
+nur, wohin der Name `wirtschaft-dornbirn.at` zeigt.
 
-**a) Kommt die alte Seite zurück, wenn etwas schiefgeht?** Ja. Die alte
-WordPress-Seite wird beim Wechsel nicht angefasst. Sie bleibt auf dem Server
-bei Hetzner liegen. Der Wechsel ändert nur, wohin die Domain zeigt.
-Nachgeprüft am 22.12.: Die Domain zeigt auf `78.47.8.180`, die DNS-Verwaltung
-liegt bei Hetzner. DNS ist das Adressbuch des Internets: Es sagt, auf welchen
-Server ein Name zeigt.
+**b) Wie schnell geht das?** Das hängt davon ab, wer die Einträge der Domain
+verwaltet. Heute ist es Hetzner, und fremde Rechner merken sich die Antwort 24
+Stunden lang. So lange kann der Rückweg dann dauern. Liegt die Verwaltung vorher
+bei Cloudflare, sind es Minuten. Ein Datum gehört dazu: Das Zertifikat der alten
+Seite, also ihr Ausweis für die verschlüsselte Verbindung, gilt bis 3. März 2027.
+Nach dem Wechsel kann Hetzner es nicht mehr von selbst verlängern. Ein Rückweg nach
+diesem Tag braucht zuerst ein neues.
 
-**b) Wie schnell ist der Rückweg?** Das hängt an einer Zahl. Die Einträge der
-Domain tragen heute eine Haltbarkeit von 24 Stunden. So lange merken sich
-fremde Rechner die alte Antwort. Wird der Eintrag direkt bei Hetzner
-umgestellt, dauert der Wechsel und auch der Rückweg bis zu einem Tag. Liegt
-die DNS-Verwaltung vorher bei Cloudflare, sind es Minuten. Das ist Teil B der
-Etappe 6.
+**c) Gehen Daten verloren?** Nein, wenn vorher gesichert wird. Sichern, einen
+Eintrag dazulegen, zurückspielen: Danach war der Bestand Zeile für Zeile derselbe,
+und der spätere Eintrag war weg. Dazu vier Dinge, die man wissen muss:
 
-**c) Gehen Daten verloren?** Nein, wenn vorher gesichert wird. Die Sicherung
-des Dienstes enthält jetzt alle neun Tabellen. Geprobt im Testdienst:
-sichern, einen Eintrag dazulegen, zurückspielen. Danach war der Bestand Zeile
-für Zeile derselbe, und der spätere Eintrag war weg. Eine Ausnahme ist ein
-interner Zähler, der jede Änderung mitzählt. Er zählt auch das Zurückspielen
-selbst und ist vom Vergleich ausgenommen.
+- *Zurückspielen ersetzt alles.* Was zwischen dem Sichern und dem Zurückspielen
+  eingeht, ist danach weg. Auch was ein Gast in dieser Zeit selbst abgesagt oder
+  gelöscht hat, steht wieder da. Deshalb immer die jüngste Datei nehmen.
+- *Eine Ausnahme:* Wer sich vom Newsletter abgemeldet hat, bleibt abgemeldet. Bis
+  zur Probe holte eine ältere Datei solche Leute zurück auf die Liste.
+- *Jede Sicherung trägt eine Prüfsumme.* Das ist eine Art Siegel über den Inhalt.
+  Hat jemand die Datei verändert, spielt der Dienst sie nicht ein. Vorher konnte
+  eine von Hand bearbeitete Datei den Dienst lahmlegen.
+- *Eine Sicherung enthält Gästedaten.* Sie gehört nicht ins Repository, nicht in
+  eine Mail und nicht in einen Chat, und nach Gebrauch wird sie gelöscht.
 
-*Das heißt auch:* Zurückspielen ersetzt alles. Was zwischen dem Sichern und
-dem Zurückspielen eingeht, ist danach weg. Zurückgespielt wird deshalb nur in
-einen leeren Dienst oder dann, wenn der Zwischenstand verworfen werden soll.
+**d) Was ist mit Buchungen aus der Zwischenzeit?** Sie stehen im neuen Dienst und
+gehen nicht verloren, auch wenn die Domain auf die alte Seite zurückgeht. Das Haus
+sieht sie weiter in der Wirt-Ansicht. Die alte Seite kennt sie nicht.
 
-*Ein Fehler, den die Probe gefunden hat:* Die Sicherung ließ bisher zwei
-Tabellen aus, nämlich die Gästeprofile und die Widersprüche gegen
-Terminhinweise. Bei einem Umzug des Dienstes in ein anderes Konto wären sie
-verloren gegangen. Behoben, bisher nur im Testdienst. Ältere Sicherungen
-lassen sich weiter einspielen.
+**e) Was hängt außer der Domain am Wechsel?** Zwei Einstellungen im Dienst. Am Tag
+des Wechsels setzt sie ein Befehl. Dieser Befehl hatte einen Fehler: Er hätte die
+Wirt-Ansicht auf den Geräten des Hauses vom Dienst getrennt und die gedruckten
+QR-Codes gleich mit. Der Fehler fiel in einem Trockenlauf auf und ist behoben. Die
+zweite Einstellung bestimmt, wohin die Links in den Mails zeigen. Nach einem
+Rückweg muss sie zurückgestellt werden, das eilt aber nicht.
 
-*Drei weitere Fehler aus der Gegenprüfung,* behoben, bisher nur im
-Testdienst:
+**Nachweis.** `npm run generalprobe -- --mit-wiederherstellung` am 27.12.2026,
+Teil 6: 13 von 13. Domain und alte Seite am selben Tag abgefragt.
 
-1. Eine Sicherungsdatei mit einer unlesbaren Zeile wurde eingespielt und
-   festgeschrieben. Danach scheiterte jeder Aufruf, der diese Tabelle las,
-   und der alte Bestand war weg. So eine Datei entsteht nicht von selbst,
-   aber leicht, wenn jemand sie von Hand bearbeitet. Jetzt prüft der Dienst
-   jede Zeile, bevor er etwas ersetzt.
-2. Die Sicherung verlangt den Hausschlüssel jetzt immer. Bisher hätte ein
-   Schalter für Testphasen, der die Wirt-Ansicht ohne Schlüssel öffnet, auch
-   die Sicherung geöffnet. Der Schalter steht im echten Dienst und im
-   Testdienst auf „aus“.
-3. Nach dem Einspielen stellt der Dienst seinen Wecker für das tägliche
-   Aufräumen neu. Ohne Wecker wären die Löschfristen in einem frisch
-   umgezogenen Dienst erst wieder angelaufen, wenn jemand bucht.
-
-*Ein vierter Fehler aus der zweiten Runde,* behoben, bisher nur im
-Testdienst: Die erste Korrektur prüfte nur, ob jede Zeile lesbar ist. Eine
-Datei, in der eine Einstellung die falsche Form hatte, wurde trotzdem
-eingespielt und festgeschrieben. Ein Beispiel: Wo der Dienst eine Liste
-erwartet, stand etwas anderes. Danach scheiterten die Wirt-Ansicht und jede
-neue Buchung. Jetzt prüft der Dienst in zwei Schritten. Zuerst die Form:
-Jede Einstellung muss von der Art sein, die der Dienst erwartet. Dann liest
-er den eingespielten Bestand einmal zur Probe, so wie es Wirt-Ansicht,
-Bildschirm und Küche tun. Scheitert das, nimmt er alles zurück, und der alte
-Bestand bleibt. Die Ablehnung nennt den Grund, zum Beispiel
-`einstellungen_3_wert_liste` oder `bestand_unlesbar`. Gegengeprobt mit der
-echten Sicherung des Testdienstes: Sie besteht beide Schritte.
-
-*Wichtig:* Eine Sicherungsdatei enthält Gästedaten, seit dieser Korrektur
-auch freiwillig angegebene Unverträglichkeiten. Sie gehört nie ins
-Repository, nicht in eine Mail und nicht in einen Chat. Nur lokal ablegen und
-nach Gebrauch löschen.
-
-**d) Was ist mit Buchungen aus der Zwischenzeit?** Reservierungen und
-Bestellungen, die auf der neuen Seite eingehen, stehen im neuen Dienst. Geht
-die Domain zurück auf die alte Seite, bleiben sie dort stehen und gehen nicht
-verloren. Die alte Seite kennt sie aber nicht. Das Haus sieht sie weiter in
-der Wirt-Ansicht und im Tageszettel.
-
-**e) Was hängt außer der Domain noch am Wechsel?** Zwei Einstellungen im
-Dienst. Am Tag des Wechsels setzt sie der Befehl `npm run umstellen`.
-
-- *Wer den Dienst ansprechen darf.* Der Dienst antwortet nur Seiten, deren
-  Adresse auf seiner Liste steht. Bisher ersetzte der Befehl diese Liste:
-  Danach stand nur noch die Domain darauf. Die Wirt-Ansicht auf den Geräten
-  des Hauses läuft aber unter `wirtschaft-dornbirn.pages.dev`, und dorthin
-  zeigen auch die gedruckten QR-Codes. Wäre das so ausgerollt worden, hätten
-  beide keine Antwort mehr vom Dienst bekommen. Die Prüfung `npm run ci`
-  hätte den Fehler allerdings mit Rot gemeldet. Der Wechsel wäre dann mitten
-  am Vormittag steckengeblieben. Gefunden am 22.12. in einem Trockenlauf:
-  Der Befehl wurde in einer Kopie des Repositorys wirklich ausgeführt. Jetzt
-  ergänzt er die Liste nur noch. Was darauf steht, bleibt. Alte Adressen
-  nimmt später ein Mensch von Hand heraus (Etappe 7).
-- *Wohin die Links in den Mails zeigen.* Bestellbestätigung, Warteliste und
-  Wochenkarte verlinken auf die Seite. Nach dem Umstellen zeigen diese Links
-  auf die Domain. Geht die Domain zurück auf die alte Seite, laufen sie ins
-  Leere. Der Rückweg hat deshalb einen zweiten Schritt: die Umstellung im
-  Repository zurücknehmen und den Dienst neu ausrollen. Das eilt nicht.
-  Reservierung, Absage und Wirt-Ansicht hängen nicht daran.
-
-**Nachweis.** `npm run generalprobe -- --mit-wiederherstellung` am
-22.12.2026, Teil 6: 8 von 8 Punkten. DNS-Abfrage und Aufruf der alten Seite
-am 22.12. `npm run check:unterdomains` am 22.12.: 3 von 3 Unterdomains haben
-noch keinen eigenen Eintrag. Trockenlauf des Umstell-Befehls am 22.12. in
-einer Kopie des Repositorys: Die Domain steht schon auf der Liste, der Befehl
-ändert deshalb nur noch die Links in den Mails und die Ziele der QR-Codes.
-`npm run ci` ist danach grün, ein zweiter Aufruf ändert nichts. Der
-Trockenlauf steht als festes Beispiel in `npm run check:testseite`.
-
-**Zuständig.** Jonas für Sicherung und Umschalten. Markus für die Einträge
-bei Hetzner. Sarah für das Cloudflare-Konto des Hauses. Hannah für die
-Geräte des Hauses.
+**Zuständig.** Jonas für Sicherung und Umschalten. Sarah oder Markus für den
+Handgriff bei Hetzner. Hannah für die Geräte des Hauses.
 
 **Was noch entschieden werden muss.**
 
 1. *Drei Unterdomains absichern.* `gutscheine.`, `lieferservice.` und
-   `tischreservierung.` haben keinen eigenen Eintrag. Sie hängen an einem
-   Platzhalter, der jeden Namen auf `www` leitet. Zieht `www` um, ziehen sie
-   unbemerkt mit und sind kaputt. Vorher braucht jede einen eigenen Eintrag
-   auf den alten Server. Das ist Teil A der Etappe 6. Zuständig ist Markus.
-   Erledigt ist es, wenn `npm run check:unterdomains` drei eigene Einträge
-   meldet.
-2. *Welchen Weg nimmt die Domain?* Die Hauptadresse ohne `www` kann nur dann
-   auf die neue Seite zeigen, wenn Cloudflare die DNS-Verwaltung übernimmt.
-   Dafür braucht es ein Cloudflare-Konto des Hauses und ein bis zwei Tage
-   Vorlauf. Empfehlung: diesen Weg gehen, weil dann auch der Rückweg nur
-   Minuten dauert. Entscheiden müssen Jonas und Sarah. Bleibt die Verwaltung
-   bei Hetzner, muss die Haltbarkeit der Einträge mindestens einen Tag vor dem
-   Wechsel von 24 Stunden auf fünf Minuten gesenkt werden.
-3. *Bleibt der Dienst im Januar, wo er ist?* Empfehlung: ja. Im Januar
-   wechselt nur die Webseite. Der Umzug des Dienstes in das Konto des Hauses
-   ist ein eigener Schritt danach. Zwei Umzüge am selben Tag machen jeden
-   Fehler schwerer zu finden. Dazu kommt: Die Absage-Links in schon
-   verschickten Mails zeigen auf die heutige Adresse des Dienstes. Entscheiden
-   muss Jonas.
-4. *Wann wechseln die Geräte des Hauses auf die neue Adresse der
-   Wirt-Ansicht?* Nach dem Wechsel gibt es die Wirt-Ansicht unter zwei
-   Adressen: wie bisher unter `wirtschaft-dornbirn.pages.dev` und neu unter
-   der Domain. Die bisherige läuft weiter, es eilt also nicht. Beim Wechsel
-   gibt jedes Gerät den Hausschlüssel neu ein und erlaubt Mitteilungen neu,
-   denn beides gilt je Adresse. Erst wenn alle Geräte gewechselt haben und
-   keine Faltkarte mit altem QR-Code mehr ausliegt, kommt die bisherige
-   Adresse von der Liste. Das ist Etappe 7. Entscheiden muss Hannah.
+   `tischreservierung.` haben keinen eigenen Eintrag. Sie folgen der Hauptadresse
+   und wären nach dem Wechsel kaputt. Jede braucht vorher einen eigenen Eintrag auf
+   den alten Server. Stand 27.12.: 0 von 3 erledigt. Das ist eine Aufgabe und keine
+   Entscheidung: Jonas legt die Einträge gleich in der neuen Verwaltung bei Cloudflare
+   an, bevor die Domain dorthin zeigt. Dann bleibt bei Hetzner ein einziger Schritt. Ein
+   neuer Befehl vergleicht vorher beide Seiten Eintrag für Eintrag, damit weder die
+   Post noch eine der drei Adressen verlorengeht (`npm run check:zone`). Ihre
+   Zertifikate verlängert Hetzner weiter, solange die Einträge auf den alten Server
+   zeigen.
+2. *Welchen Weg nimmt die Domain?* Empfehlung: Cloudflare übernimmt die
+   Verwaltung der Einträge. Nur so kann auch die Adresse ohne `www` auf die neue
+   Seite zeigen, und der Rückweg dauert Minuten. Cloudflare verlangt dafür, dass
+   die Domain und das Projekt der Webseite **im selben Konto** liegen. Heute liegt
+   das Projekt im Konto von Jonas. Deshalb braucht das Haus ein eigenes Konto, in dem
+   die Domainverwaltung und ein zweites Projekt mit derselben Seite entstehen. Am
+   schnellsten geht es so: Jonas legt dieses Konto in seiner Anmeldung kostenlos an
+   und lädt das Haus sofort als gleichberechtigten Inhaber ein. Nach der Übergabe
+   tritt er aus. Bis dahin hängt die Domain auch an ihm. Deshalb muss Wolfgang vorher
+   schriftlich Ja sagen. Das bisherige Projekt läuft weiter, weil die gedruckten
+   QR-Codes dorthin zeigen.
+3. *Bleibt der Dienst im Januar, wo er ist?* Empfehlung: ja. Im Januar wechselt nur
+   die Webseite. Zwei Umzüge am selben Tag machen jeden Fehler schwerer zu finden.
+   Entscheiden muss Jonas.
+4. *Wer zieht jede Woche eine Sicherung, und wie lange bleibt sie liegen?* Eine
+   Sicherung hält fest, was der Dienst danach löscht. Die Datenschutzseite sagt
+   von solchen Kopien bisher nichts. Sie sagt auch nicht, dass der Anbieter
+   Cloudflare selbst einen Verlauf von 30 Tagen führt. Empfehlung: einmal in der
+   Woche sichern, nur die neueste Datei behalten und beides auf der
+   Datenschutzseite nennen. Entscheiden müssen Hannah und Wolfgang.
+5. *Wann wechseln die Geräte des Hauses auf die neue Adresse der Wirt-Ansicht?* Die
+   bisherige Adresse läuft weiter, es eilt also nicht. Beim Wechsel gibt jedes
+   Gerät den Hausschlüssel neu ein. Entscheiden muss Hannah.
 
-## 4. Was die Probe an der Seite gefunden hat
+## 4. Was im Hintergrund aufgefallen ist
 
-Neben den Fehlern im Dienst hat die Probe die Seite selbst gemessen:
-Wie schnell steht das Wichtige da, und springt etwas? Gemessen wurde mit
-Lighthouse, dem Prüfwerkzeug von Google. Es stellt ein Mittelklasse-Telefon
-mit langsamem Mobilfunk nach.
+Diese Punkte sieht auf der Seite niemand. Für den Betrieb und den Datenschutz sind
+sie die wichtigsten Funde. Alle sind behoben, und alle gelten **im echten Dienst
+noch**, bis Pull Request #295 dort ausgerollt ist.
 
-| Seite | Befund | Vorher | Nachher |
+### 4.1 Alte Daten wurden kaum gelöscht
+
+Die Datenschutzseite verspricht: Reservierungen und Bestellungen sind spätestens
+30 Tage nach dem Termin gelöscht. Der Dienst hat dafür einen Wecker, der einmal am
+Tag zum Aufräumen klingelt. Jede Buchung stellte ihn aber neu auf „in 24
+Stunden“. Solange an jedem Tag jemand bucht, klingelt er nie. In den Listen fällt
+das nicht auf, weil sie Altes ausblenden. Gespeichert bleibt es.
+
+Jetzt klingelt der Wecker jede Nacht um vier Uhr, im Sommer um fünf, egal wie viel
+los ist. Nach dem Ausrollen löscht der erste Lauf auf einmal alles, was über der
+Frist liegt. Vorher gehört deshalb eine Sicherung gezogen. Wie viel im echten
+Dienst liegt, hat die Probe nicht nachgesehen, weil dafür echte Gästedaten gelesen
+werden müssten.
+
+### 4.2 Ein voller Mittag hätte die tägliche Gratisgrenze gesprengt
+
+Der Dienst läuft bei Cloudflare in der kostenlosen Stufe. Dort ist an jedem Tag
+nur eine feste Menge erlaubt: 100.000 geschriebene und 5 Millionen gelesene Zeilen
+in der Datenbank. Ist sie verbraucht, können weitere Buchungen bis ein Uhr nachts
+scheitern.
+
+Bisher schrieb der Dienst bei jedem Tipp auf „Da“ oder „Fertig“ alle gespeicherten
+Reservierungen neu. Jetzt schreibt er nur die eine.
+
+| Ein Tag mit | Geschrieben, vorher | Geschrieben, jetzt | Gelesen, vorher | Gelesen, jetzt |
+| --- | --- | --- | --- | --- |
+| 30 Reservierungen, 20 Bestellungen | 174.655 (175 % der Grenze) | 1.735 (2 %) | 2,0 Millionen (40 %) | 0,5 Millionen (10 %) |
+| 60 Reservierungen, 50 Bestellungen | 667.120 (667 %) | 4.480 (4 %) | 11,1 Millionen (222 %) | 2,2 Millionen (44 %) |
+
+Gemessen ist, was jeder einzelne Aufruf kostet. Wie viele Gäste und Seitenbesuche
+an einem Tag zusammenkommen, ist angenommen und nicht gezählt. Nach der ersten
+vollen Woche lohnt ein Blick in die Übersicht bei Cloudflare. Wird es je knapp,
+kostet die nächste Stufe mindestens 5 US-Dollar im Monat.
+
+### 4.3 Wer sich abmeldet, bleibt abgemeldet
+
+- Wer die Mittagskarte per Mail bekam und sich zusätzlich für die Termine eintrug,
+  verlor die Mittagskarte. Jetzt gelten beide Anmeldungen nebeneinander.
+- Meldete sich jemand ab, während gerade die Wochenkarte hinausging, konnte die
+  Abmeldung verlorengehen. Jetzt sieht der Dienst vor jeder einzelnen Mail noch
+  einmal nach.
+- Links in den Wartelisten-Mails wirkten schon beim bloßen Öffnen. Viele
+  Mailprogramme öffnen Links von selbst, um sie zu prüfen. So konnte ein Gast als
+  „hat gebucht“ gelten, ohne etwas getan zu haben. Jetzt fragt jede dieser Seiten
+  erst nach.
+
+### 4.4 Bildschirme bekamen mehr, als sie zeigen
+
+Der Bildschirm am Eingang zeigt Namen und Tische. Geschickt bekam er auch die
+Wünsche der Gäste und die Reservierungen der letzten 30 Tage. Die Küche bekam
+zusätzlich Telefonnummern und Anfragen. Zu sehen war das nicht, im Speicher des
+Geräts lag es trotzdem. Jetzt bekommt jedes Gerät nur, was es zeigt.
+
+### 4.5 Die Datenschutzseite stimmte an fünf Stellen nicht
+
+Der Text ist auf der Testseite berichtigt. Es ist ein Rechtstext, deshalb **muss
+ihn das Haus freigeben**, samt dem Datum darüber:
+
+1. Bei der Bestellung zum Mitnehmen wird auch eine Mailadresse verlangt. Der Text
+   sagte das Gegenteil.
+2. Dorthin geht die Bestätigung, verschickt über Brevo. Das fehlte.
+3. Die Frist von 30 Tagen zählt ab dem Termin, nicht ab der Buchung.
+4. Die Rückmeldung aus der Wartelisten-Mail braucht jetzt zwei Klicks. Der Text
+   sprach von einem.
+5. Eine strenge Regel, welche Skripte laufen dürfen, versprach der Text für die ganze
+   Seite. Es gibt sie auf den Seiten für Events, Anfragen und Recht. So steht es jetzt
+   da. Die übrigen Seiten bekommen sie nach dem Wechsel.
+
+Zwei Sätze auf den Rechtsseiten waren an das Haus gerichtet und nicht an Gäste. Sie
+sind dort weg und stehen jetzt hier, weil sie weiter gelten: Das Haus muss die
+**Verträge zur Auftragsverarbeitung** mit Cloudflare, Brevo und Hetzner ablegen. Und es
+muss belegen können, dass es die **Fotos und Marken** auf der Seite verwenden darf.
+
+Offen sind vier weitere Stellen, über die das Haus entscheidet:
+
+- Die Seite nennt neben Cloudflare noch GitHub als Anbieter. Nach dem Wechsel ist zu
+  klären, ob es die Kopie dort noch gibt.
+- Sie sagt nichts über Sicherungen (Abschnitt 3.6, Entscheidung 4).
+- Sie kündigt SMS an. Der Dienst verschickt keine, solange das niemand einschaltet.
+  Bleibt es dabei, gehört der Absatz heraus.
+- Die alten Seiten für Gutscheine, Lieferservice und Tischreservierung verlinken auf
+  die Datenschutzseite der Hauptadresse. Nach dem Wechsel steht dort der neue Text,
+  und der beschreibt diese drei nicht. Solange sie laufen, braucht er einen Absatz
+  dazu.
+
+## 5. Tempo, Bedienung und Google
+
+Gemessen wurde mit Lighthouse, dem Prüfwerkzeug von Google. Es stellt ein
+Mittelklasse-Telefon mit langsamem Mobilfunk nach und vergibt 0 bis 100 Punkte. Ab
+90 gilt eine Seite als schnell.
+
+| Seite | Punkte vorher | Punkte nachher | Was sich geändert hat |
 | --- | --- | --- | --- |
-| Startseite | Überschrift und die zwei Hauptknöpfe blieben unsichtbar, bis ein Skript geladen war. Fiel das Skript aus, kamen sie gar nicht. | Überschrift nach 4,7 Sekunden, knapp eine Sekunde nach dem ersten Bild | Überschrift nach 3,5 Sekunden mit dem ersten Bild, auch ohne Skript |
-| Events | Die Kacheln kamen nach drei Abrufen hintereinander. Bis dahin standen Hinweis und Anmeldung im Bild und sprangen dann weg. | Layoutsprung 0,58 | Layoutsprung 0,03. Die hinterlegte Liste und die Adresse des Dienstes laden gleichzeitig, die Frage an den Dienst folgt direkt darauf. |
-| Events | Telefone luden die schwere Bildfassung. | 2,9 MB für das ganze Programm | 1,0 MB |
-| Mittagskarte | Das Blatt stand am Telefon zuerst groß da und sprang dann zusammen. | Layoutsprung 0,48 | 0 |
-| Mittagskarte | Drei Programmteile luden nacheinander statt gleichzeitig. Erst danach kamen die Speisen. | Speisen nach 4,7 Sekunden | Speisen nach 3,1 Sekunden |
-| Mittagskarte | Auf der Testseite fragte die Karte den echten Dienst und wurde abgewiesen. | Fehler in der Konsole, hinterlegte Karte | Karte kommt vom Testdienst |
-| Alle Seiten mit Instagram-Streifen | Die sechs Bilder des Streifens luden sofort mit, obwohl er ganz unten steht. Am Telefon auch die drei, die dort gar nicht gezeigt werden. | 6 Abrufe, 140 KB, ohne Scrollen | 0 Abrufe ohne Scrollen. Beim Hinscrollen 3 am Telefon, 6 am Rechner. |
-| Events | Für Abende unter „schon gelaufen“ gab es kein Ersatzbild, wenn das Eventbild fehlt. | leeres Bild | Ersatzbild wie bei den kommenden Abenden |
-| Events | Antwortet der Dienst nicht, gilt nach sechs Sekunden die hinterlegte Liste. Auf älteren Telefonen (vor iOS 16) gab es diese Frist nicht. Für die Dateien der Seite selbst gab es gar keine. | Warten ohne Ende | sechs Sekunden auf jedem Gerät, für den Dienst und für jede Datei |
-| Events | Lieferte der Dienst einen einzigen Abend in falscher Form, zum Beispiel mit unlesbarem Datum, zeigte die Seite statt des Programms nur „Die Termine konnten gerade nicht geladen werden“. | kein Programm | Die Seite prüft jeden Abend und baut das Programm einmal zur Probe. Geht das schief, zeigt sie die hinterlegte Liste. |
+| Startseite | 71 | 83 | Die Überschrift steht nach 3,5 statt 4,7 Sekunden da, auch wenn ein Skript ausfällt. |
+| Events | 57 | 94 | Beim Laden springt nichts mehr weg. Telefone laden 1,0 statt 2,9 Megabyte Bilder. |
+| Mittagskarte | 92 | 92 | Die Punktzahl ist gleich. Die Speisen stehen aber nach 3,4 statt 4,7 Sekunden da, und das Blatt springt beim Laden nicht mehr zusammen. |
+| Tischreservierung | 96 | 96 | nichts gefunden |
+| Takeaway | 96 | 96 | nichts gefunden |
 
-Ein Layoutsprung misst, wie stark sich der Inhalt beim Laden verschiebt. Unter
-0,1 gilt als gut.
+Die Startseite bleibt unter 90, weil sie erst eine große Gestaltungsdatei laden
+muss. Diese Datei aufzuteilen wäre ein eigener Umbau und gehört nicht in die Woche
+vor dem Wechsel.
 
-**Die Messwerte.** Lighthouse vergibt für das Tempo eine Punktzahl von 0 bis
-100. Ab 90 gilt eine Seite als schnell. Gemessen am 22.12.2026 auf der
-Testseite, mit wirklich gebremster Leitung und gebremstem Prozessor. Vorher je
-ein Lauf, nachher der mittlere von drei Läufen.
+Alle Seiten für Gäste wurden am 27.12. auf der Testseite in Telefon- und
+Rechnerbreite geöffnet: keine Fehlermeldung, nichts ragt über den Rand. Dabei fiel
+auf, dass der Rückweg zur Startseite am Telefon nur „← zur“ hieß. Jetzt steht dort
+„← start“.
 
-| Seite | Punktzahl vorher | Punktzahl nachher | Was dahintersteht |
-| --- | --- | --- | --- |
-| Startseite | 71 | 83 | Überschrift 4,7 → 3,5 Sekunden |
-| Events | 57 | 94 bis 95 | Layoutsprung 0,58 → 0,03 |
-| Mittagskarte | 92 | 94 | Speisen 4,7 → 3,1 Sekunden |
-| Tischreservierung | 96 | unverändert | nichts gefunden |
-| Takeaway | 96 | unverändert | nichts gefunden |
+**Damit Google die neue Seite findet.** Bis zum Wechsel ist sie für Google
+gesperrt, das soll so sein. Für den Tag danach fehlten drei Dinge, sie sind jetzt
+vorbereitet:
 
-Vier Hinweise zum Lesen:
+- Die Liste der Seiten, die Google bekommt, nannte vier von neun. Es fehlten
+  Events, Tischreservierung, Takeaway, Mittagskarte und Agentur.
+- Dieselbe Seite wäre unter zwei Adressen aufgetaucht, unter der Domain und unter
+  `wirtschaft-dornbirn.pages.dev`. Jetzt bleibt die zweite gesperrt.
+- Die Sperre aufzuheben war ein eigener Handgriff, bei jeder Veröffentlichung neu.
+  Wer ihn einmal vergisst, verschwindet nach und nach aus Google. Jetzt macht das
+  der Befehl zum Veröffentlichen von selbst.
 
-- *Zwei Messreihen für die Events-Seite.* Am Vormittag des 22.12. ergaben
-  drei Läufe 95, 95 und 95. Nach der letzten Korrektur am Nachmittag ergaben
-  drei Läufe 94, 95 und 94. Die Rechenzeit der Seite war in beiden Reihen
-  gleich. Was schwankte, war die Zeit bis zum ersten Bild: zwischen 2,1 und
-  2,3 Sekunden. Ein Punkt Unterschied liegt also in der Streuung der Messung.
-- *Zwei Messarten.* Lighthouse rechnet die langsame Leitung normalerweise nur
-  hoch. Diese Rechnung übersah den Sprung auf der Events-Seite ganz (98 von
-  100 Punkten) und überschätzte den Abstand auf der Startseite. Deshalb
-  gelten hier die Läufe mit wirklich gebremster Leitung. Eine Ausnahme: Der
-  Sprung der Mittagskarte (0,48) wurde ohne Bremse beobachtet, also wie im
-  WLAN. Mit Bremse kam er nur, wenn das Skript nach dem ersten Bild eintraf.
-- *Die Mittagskarte.* Die 4,7 Sekunden gelten für die echte neue Seite mit dem
-  alten Stand. Auf der Testseite waren es vor der Korrektur 6,1 Sekunden, weil
-  die Karte dort erst abgewiesen wurde.
-- *Die Startseite bleibt unter 90.* Was ihr fehlt, ist die Zeit bis zum ersten
-  Bild. Davor muss die Gestaltungsdatei der ganzen Seite geladen sein, und
-  sie ist mit 59 Kilobyte groß. Sie zu teilen oder beim Veröffentlichen zu
-  verkleinern wäre ein eigener Umbau und gehört nicht in die Woche vor dem
-  Wechsel.
+**Bewusst nicht geändert, weil es Geschmack ist.** Entscheiden muss Jonas.
 
-**Ausprobiert und wieder verworfen.** Das gleichzeitige Laden der
-Programmteile wurde auch auf der Tischreservierung und beim Takeaway
-ausprobiert. Dort brachte es nichts Messbares, also ist es wieder draußen.
+1. *Der Auftritt der Überschrift am Rechner* blendet weiter gut eine Sekunde lang
+   ein. Am Telefon steht sie sofort da.
+2. *Die scharfe Bildfassung am Rechner* bleibt, wie am 24.09. gewünscht. Ein
+   sichtbarer Unterschied ist an den kleinen Kacheln nicht zu erwarten.
+3. *Die Mittagskarte am Telefon* ist ein verkleinertes A4-Blatt mit sehr kleiner
+   Schrift. Eine eigene Ansicht fürs Telefon wäre eine Gestaltungsaufgabe.
+4. *Einige kleine Texte haben wenig Kontrast.* Am wichtigsten sind die Kürzel für
+   Allergene beim Takeaway. Dunkler machen ist schnell getan, ändert aber Farben.
 
-**Bewusst nicht geändert, weil es Geschmack ist:**
+## 6. Wie gründlich geprüft wurde
 
-1. *Der Auftritt der Überschrift am Rechner.* Am Rechner blendet der Text im
-   Kopfbild weiter gestaffelt ein. Das dauert gut eine Sekunde. Am Telefon
-   steht er sofort da. Wer es auch am Rechner sofort will: eine Zeile.
-2. *Die scharfe Bildfassung am Rechner.* Am breiten Bildschirm mit doppelter
-   Pixeldichte lädt die Events-Seite weiter die scharfe Fassung, wie am 24.09.
-   gewünscht. Eine Kachel ist dort rund 300 Punkte breit. Die leichte Fassung
-   hat dafür schon doppelt so viele Pixel wie nötig. Ein sichtbarer
-   Unterschied ist nicht zu erwarten.
-3. *Die Mittagskarte am Telefon.* Die Karte ist ein A4-Blatt zum Drucken. Am
-   Telefon wird es auf 45 Prozent verkleinert. Die Schrift ist dann knapp 6
-   Pixel hoch, üblich sind 16. Lesen kann man das nur mit Aufziehen. Eine
-   eigene Ansicht für das Telefon wäre eine Gestaltungsaufgabe.
-4. *Kleine Texte mit schwachem Kontrast.* Auf sechs Seiten sind einzelne
-   kleine Texte heller, als die Regel für gute Lesbarkeit verlangt. Die Regel
-   heißt: Schrift und Hintergrund sollen sich im Verhältnis 4,5 zu 1
-   unterscheiden. Am wichtigsten sind die Allergen-Kürzel beim Takeaway mit
-   3,5 zu 1. Dazu kommen das Datum auf den Event-Kacheln (3,6), die Hinweise
-   unter Uhrzeit und Abholzeit (4,0), die Wochenzeile der Mittagskarte in
-   Gold auf Weiß (2,6) sowie der Hinweis unter den Instagram-Bildern und die
-   Zeile im Fuß (2,4 bis 4,1). Die Startseite ist ohne Befund. Dunkler machen
-   ist schnell getan, ändert aber Farben der Gestaltung. Entscheiden muss
-   Jonas.
+Nach der Probe haben unabhängige Prüfprogramme zweier Hersteller alles gelesen, was
+sich geändert hat, zuletzt den ganzen Dienst. Sie bekamen weder Schlüssel noch
+Gästedaten. Jeder Fund wurde am Code nachgeprüft, bevor sich etwas änderte.
 
-## 5. Die Gegenprüfung
-
-Nach der Probe hat ein zweites Prüfprogramm eines anderen Herstellers alles
-gelesen, was die Probe geändert hat. Es bekam die Änderungen, aber nicht
-meine Begründungen dazu, und weder Schlüssel noch Gästedaten. Jeder Punkt
-wurde am Code nachgeprüft, bevor etwas geändert wurde.
-
-Es gab zwei Runden und einen Trockenlauf.
-
-- **Runde 1** las alles und fand 20 Punkte. 17 sind behoben, 3 bleiben
-  bewusst, wie sie sind.
-- **Runde 2** las nur die Korrekturen der ersten Runde. Sie bestätigte die
-  17 Korrekturen am Code, zum Teil mit Einschränkung, und fand 13 neue
-  Punkte. Acht Korrekturen ließen eine Lücke. Zwei hatten an anderer Stelle
-  etwas verschlechtert. Drei Punkte betrafen neu geschriebene Zeilen. Alle
-  13 sind bearbeitet.
-- **Der Trockenlauf** für den Tag des Wechsels fand danach einen Fehler, den
-  keine der beiden Runden sehen konnte. Er lag nicht in den geänderten
-  Zeilen (Abschnitt 3.6 e).
-
-### 5.1 Was behoben ist
-
-| Wo | Was | Gefunden in | Steht in |
-| --- | --- | --- | --- |
-| Dienst | Öffentlicher Weg gab Gästeprofile heraus | Runde 1 | 3.3, Fehler 3 |
-| Dienst | Zwei Buchungen im selben Augenblick | Runde 1, Lücke in Runde 2 | 3.3, Fehler 4 |
-| Dienst | Eine Buchung konnte ein Gästeprofil anlegen oder ändern | Runde 2 | 3.3, Fehler 5 |
-| Dienst | Profile im offenen Testbetrieb sichtbar | Runde 2 | 3.3, Fehler 6 |
-| Dienst | Zweite Bestellung verschluckt, zweiter Klick auf volle Viertelstunde | Runde 1 | 3.4 |
-| Dienst | Doppelte Bestellung nach „dauert länger“ und bei anderer Reihenfolge der Gerichte | Runde 2 | 3.4 |
-| Dienst | Unlesbare Sicherungsdatei, Sicherung ohne Schlüssel, Wecker nach dem Einspielen | Runde 1 | 3.6 c |
-| Dienst | Sicherungsdatei mit Einstellungen in falscher Form | Runde 2 | 3.6 c |
-| Probe | Das Ziel der Probe ließ sich beim Aufruf frei wählen. Jede Adresse mit „probe“ oder „test“ im Namen hätte den Hausschlüssel bekommen. Jetzt steht das Ziel fest in der Einstellungsdatei. | Runde 1 | 10 |
-| Probe | Das Aufräumen meldete „alles entfernt“, auch wenn der Testdienst gar nicht geantwortet hatte. Jetzt bricht es dann ab. Zusätzlich prüft es, dass kein Probetag voll gemeldet oder gesperrt bleibt. | Runde 1 | 10 |
-| Probe | Eine Weiterleitung oder ein Bestand ohne Inhalt konnte als bestanden durchgehen. Jetzt bricht die Probe bei jeder Weiterleitung ab und verlangt einen vollständigen Bestand. | Runde 2 | 10 |
-| Prüfung alte Adressen | Verlangt je Adresse genau ihren Abend | Runde 1 | 3.2 |
-| Prüfung alte Adressen | Zählte eine falsche Weiterleitung als kommenden Abend mit und las ein fehlendes Programm als „nicht mehr im Programm“ | Runde 2 | 3.2 |
-| Tägliche Programmprüfung | Prüft auch das Haus, von dem die Antwort kommt, und nennt unlesbare Unterseiten | Runde 1 | 3.1 |
-| Tägliche Programmprüfung | Eine Quelle gilt erst als gelesen, wenn ihr Inhalt ganz da ist | Runde 2 | 3.1 |
-| Seite | Ersatzbild für gelaufene Abende, Frist auf älteren Telefonen, Druckbild der Mittagskarte auf der Testseite | Runde 1 | 4 |
-| Seite | Ein kaputter Abend vom Dienst verdrängt das Programm nicht mehr. Die Frist gilt auch für die Dateien der Seite. | Runde 2 | 4 |
-| Umstell-Befehl | Ersetzte die Liste der Adressen, die den Dienst ansprechen dürfen | Trockenlauf | 3.6 e |
-| Feste Beispiele | Drei Beispiele prüften nicht, was ihr Name versprach | Runde 2 | 5.2 |
-| Dieses Blatt | Acht Aussagen waren zu grob und sind berichtigt, darunter die Zahl der Abende mit Kachel (20, nicht 22) und die Uhrzeit der täglichen Prüfung | Runde 1 | 3.1, 3.2, 3.3, 3.6, 4, 6, 10 |
-| Dieses Blatt | Dieser Abschnitt trennte nicht zwischen Prüfungen, die immer mitlaufen, und einmaligen Nachweisen. Die Entscheidung zu den Gästeprofilen nannte nur das Löschen, nicht das Ändern. Es fehlte, was nach dem Aufräumen der Probe zurückbleibt. | Runde 2 | 3.3, 5.2, 10 |
-
-### 5.2 Womit das belegt ist
-
-Es gibt zwei Arten von Nachweis. Der Unterschied zählt.
-
-**Läuft bei jeder Änderung von selbst mit.** Diese vier Prüfungen sind Teil
-von `npm run ci`. Sie brauchen kein Netz und keine echten Daten. Jede
-besteht aus festen Beispielen. Ein festes Beispiel ist ein durchgespielter
-Fall mit bekanntem Ergebnis. Nimmt jemand eine Korrektur zurück, schlägt es
-an.
-
-| Prüfung | Was sie festhält |
-| --- | --- |
-| `npm run check:generalprobe` | Alle Korrekturen im Dienst aus 3.3, 3.4 und 3.6 c. Dazu die Schranken der Probe selbst. |
-| `npm run check:sicherung` | Form und Vollständigkeit der Sicherung mit allen neun Tabellen. Ältere Sicherungen bleiben lesbar. |
-| `npm run check:eventseite` | 77 Beispiele für die Events-Seite: Ausfall des Dienstes, kaputte Abende, Fristen |
-| `npm run check:testseite` | Der Umstell-Befehl, ausgeführt an einer Kopie: Keine erlaubte Adresse geht verloren, ein zweiter Lauf ändert nichts. |
-
-Gegengeprobt wurde, dass die Beispiele wirklich anschlagen. Dafür liefen sie
-gegen den Stand vor der jeweiligen Korrektur.
-
-| Die Beispiele liefen gegen | Anschläge |
-| --- | --- |
-| den Stand vor Runde 1, Dienst und Probe | 36 |
-| den Dienst vor Runde 2 | 28 |
-| die Probe vor Runde 2 | 4 |
-| den Dienst ohne die Formprüfung der Sicherung | 17. Sieben von 13 Dateien mit falscher Form wären eingespielt worden. |
-| den Umstell-Befehl vor der Korrektur | 7 |
-| die Events-Seite vor Runde 2 | 1. Außerdem endet der Lauf nie: Die Seite wartete ohne Ende auf eine hängende Datei. |
-
-**Einmal nachgewiesen, läuft nicht von selbst mit.** Diese Nachweise
-brauchen das Netz, einen Browser oder den Testdienst. Sie stehen mit Datum
-in diesem Blatt und lassen sich wiederholen. Bei einer Änderung am Code
-laufen sie aber nicht von selbst.
-
-- Die Generalprobe gegen den Testdienst: 61 von 61, zuletzt am 22.12. nach
-  dem Ausrollen aller Korrekturen.
-- Die Prüfung der alten Adressen und die Programmprüfung gegen die
-  Testseite, zuletzt am 22.12. Die Programmprüfung läuft außerdem jeden
-  Morgen bei GitHub.
-- Die Gegenproben dieser beiden Prüfungen: fünf verfälschte Weiterleitungen
-  (3.2), eine Quelle, deren Inhalt nie ankommt (3.1), und ein Dienst, der
-  statt des Programms einen Fehler liefert.
-- Alles, was im Browser nachgesehen wurde: die Kachel beim alten Eventlink,
-  das Ersatzbild, das Druckbild der Mittagskarte, der Instagram-Streifen.
-  Auf der Testseite nachgestellt am 22.12.: kaputte Abende vom Dienst, ein
-  gesperrter Dienst und zwei hängende Dateien. Jedes Mal standen alle 31
-  Kacheln da.
-- Die Messwerte von Lighthouse (Abschnitt 4).
-- Die Berichtigungen an diesem Blatt.
-
-### 5.3 Bewusst nicht geändert
-
-1. *Gleicher Name und gleiche Telefonnummer gelten als derselbe Gast,* auch
-   wenn die Mailadresse eine andere ist. Die Antwort „haben wir schon“ nennt
-   dann die gespeicherte Personenzahl. Wer Name, Tag, Uhrzeit und
-   Telefonnummer eines Gastes kennt, erfährt also, für wie viele Personen
-   reserviert ist. Mehr nicht. Die Regel strenger zu machen hieße, dass ein
-   Doppelklick mit leicht anderer Eingabe zwei Reservierungen anlegt.
-2. *Warteliste und Newsletter sagen „schon eingetragen“.* Wer eine fremde
-   Mailadresse eingibt, erfährt so, ob sie auf der Liste steht. Beim
-   Newsletter gilt das nur für eine bestätigte Anmeldung zu genau dieser
-   Liste. Die Alternative wäre, immer „danke“ zu sagen. Dann wüsste aber
-   auch ein Gast nicht mehr, ob er schon draufsteht. Entscheiden kann das
-   Hannah.
-3. *Schriften bleiben ein Jahr im Browser gespeichert.* Das spart bei jedem
-   Besuch Ladezeit. Die Kehrseite: Wird eine Schriftdatei je ausgetauscht,
-   braucht sie einen neuen Dateinamen, sonst sehen Stammgäste ein Jahr lang
-   die alte.
-
-### 5.4 Was offen bleibt
-
-- *Der Widerruf eines Gästeprofils ohne Nachweis.* Das ist eine Entscheidung
-  und kein Fehler (Abschnitt 3.3, Entscheidung 6).
-- *Die Schwäche des Dienstes beim Merken von Unterseiten* (Abschnitt 3.1).
-  Sie ist durch die tägliche Prüfung abgesichert.
-- *Der laufende Betrieb bei Cloudflare.* Die festen Beispiele spielen den
-  Dienst nach. Echte Gleichzeitigkeit, den Wecker für das tägliche Aufräumen
-  und die Zustellung von Mails konnte keine der beiden Runden prüfen.
-
-## 6. Was die Probe nicht abdeckt
-
-Eine Probe im Testdienst kann nicht alles zeigen. Diese Dinge bleiben für den
-Tag des Wechsels oder für einen eigenen Test:
-
-- **Mails, SMS und Push-Meldungen.** Belegt ist: Der Testdienst sagt selbst,
-  dass er keine Mails verschicken darf, und meldet bei jeder Anfrage „keine
-  Mail verschickt“. Bei „Essen fertig“ ging keine SMS hinaus. Nicht geprüft
-  sind Push-Meldungen. Ist an der Wirt-Ansicht der Testseite ein Gerät dafür
-  angemeldet, bekommt es während der Probe Meldungen mit „TEST Generalprobe“.
-- **Der Ticketkauf selbst.** Er findet bei Ticketist statt. Geprüft sind die
-  Links dorthin, nicht der Kauf.
-- **Das Umschalten der Domain.** Es lässt sich nicht proben, ohne die Domain
-  anzufassen. Geprüft ist alles davor und alles danach.
-- **Der echte Bestand.** Die Probe hat keine echten Gästedaten gelesen.
-- **Echte Geräte.** Gemessen wurde im Browser ohne Fenster. Das Drucken der
-  Mittagskarte vom iPhone und die Wirt-Ansicht am Tablet des Hauses sind
-  davon nicht erfasst.
-- **Der laufende Betrieb bei Cloudflare.** Zwei Buchungen im selben
-  Augenblick und der Wecker für das tägliche Aufräumen sind mit einem Nachbau
-  des Dienstes geprüft, nicht auf der Plattform selbst.
-
-## 7. Was jetzt wo liegt
-
-| Änderung | Testdienst und Testseite | Echter Dienst und echte Seite |
+| Durchgang | Was gelesen wurde | Funde |
 | --- | --- | --- |
-| 17 Korrekturen im Dienst: vier aus der Probe, sieben aus der ersten und sechs aus der zweiten Runde der Gegenprüfung (Pull Request #295) | ausgerollt und geprüft, zuletzt am 22.12. | noch der alte Stand. **Der öffentliche Weg zu den Gästeprofilen ist dort noch offen.** |
-| Korrekturen an Startseite, Events, Mittagskarte, Instagram-Streifen und alten Eventlinks (Pull Request #296, Branch `generalprobe-januar`) | ausgerollt und geprüft, zuletzt am 22.12. | noch der alte Stand |
-| Korrektur der täglichen Programmprüfung (Branch `generalprobe-januar`) | mit der Welt nach dem Wechsel nachgestellt | greift, sobald der Branch in `main` liegt. GitHub führt die Prüfung von dort aus. |
-| Umstell-Befehl für den Tag des Wechsels (Branch `generalprobe-januar`) | an einer Kopie des Repositorys trocken geprobt, `npm run ci` danach grün | greift, sobald der Branch in `main` liegt. Ausgeführt wird der Befehl erst am Tag des Wechsels. |
+| Runde 1 | alles, was die Probe geändert hatte | 20 |
+| Runde 2 | nur die Korrekturen aus Runde 1 | 13 |
+| Trockenlauf | der Befehl für den Tag des Wechsels | 1 |
+| Runde 3 | nur die Korrekturen aus Runde 2 | 13 |
+| Runde 4 | nur der Dienst | 9 |
+| Eigene Bestandsaufnahme | was der Dienst speichert, löscht und verschickt | die Punkte aus 4.1, 4.4 und 4.5 |
+| Runde 5 | der ganze Dienst, zwei Prüfer unabhängig voneinander | 18 und 28 |
+| Kontrolle von Runde 5 | nur die Korrekturen aus Runde 5, vier Prüfer | 22, davon rund 18 verschiedene |
+
+Alle Funde sind bearbeitet. Drei aus der letzten Kontrolle waren Rückschritte, die
+erst durch die Korrekturen selbst entstanden waren. Sie standen nur im Testdienst,
+nie im echten Betrieb.
+
+**Was das bedeutet.** Fünf Runden waren von Anfang an die Obergrenze, danach ist
+Schluss. Die letzte Runde fand mehr als die davor, weil sie zum ersten Mal den
+ganzen Dienst las und nicht nur die Änderungen. Der Dienst ist deutlich
+zuverlässiger als vor der Probe. Fehlerfrei ist er damit nicht. Was bekannt und
+nicht behoben ist, steht in Abschnitt 7.
+
+**Damit nichts zurückkommt,** laufen bei jeder Änderung von selbst rund dreißig
+Prüfungen mit. Die ganze Generalprobe ist jetzt eine davon, ohne Netz und ohne
+echte Daten. Ob diese Prüfungen wirklich anschlagen, wurde ausprobiert: 237
+absichtlich eingebaute Fehler im Dienst, alle gefunden. Weil am Tag des Wechsels
+niemand über eine Prüfung stolpern soll, die nur im Dezember grün ist, lief alles
+auch mit vorgestellter Uhr: die Generalprobe an 259 Zeitpunkten bis Januar 2028,
+alle Prüfungen zusammen an sechs Tagen bis Januar 2028.
+
+## 7. Was bekannt ist und offen bleibt
+
+Nichts davon hält den Wechsel auf.
+
+**Dafür fehlt in der Wirt-Ansicht noch ein Knopf:**
+
+- eine einzelne Bestellung löschen. Bis dahin geht es nur mit einem Befehl, der im
+  Betriebshandbuch steht.
+- eine einzelne Newsletter-Anmeldung löschen. Bis dahin geht es nur über den
+  Abmeldelink in jeder Mail.
+- einen Widerspruch eintragen, den ein Gast am Telefon sagt.
+- eine einzelne Reservierung löschen. Das geht, aber nur in der Profi-Ansicht.
+
+**Das kann im Betrieb auffallen:**
+
+- Verschiebt sich ein Abend auf ein späteres Datum, fallen die Wartenden trotzdem
+  am Tag nach dem alten Datum von der Liste.
+- Eine Tischbuchung für heute zu einer Uhrzeit, die schon vorbei ist, nimmt der
+  Dienst an.
+- Der Link, mit dem ein Gast Terminhinweisen widerspricht, wirkt nur, bis seine
+  Reservierung gelöscht ist.
+- Die Vorschau für die Küche und die Zahlen je Gericht rechnen nur noch mit 30
+  Tagen, weil Älteres jetzt wirklich gelöscht wird. Die Monatszahlen bleiben.
+
+**Das betrifft nur die Technik** und steht im Prüfprotokoll, Abschnitt 5.
+
+## 8. Was die Probe nicht zeigen kann
+
+- **Mails, SMS und Push-Meldungen.** Der Testdienst verschickt nichts. Ob eine
+  Bestätigung im Postfach ankommt, zeigt erst eine echte Reservierung im echten
+  Dienst.
+- **Das Umschalten der Domain.** Es lässt sich nicht proben, ohne sie anzufassen.
+  Was danach geprüft wird, lief gegen eine Kopie auf dem eigenen Rechner, als läge
+  die Seite schon unter der Domain: 77 von 77. Fünf absichtlich falsche Zustände hat
+  die Prüfung dabei erkannt. Den Handgriff selbst übt Jonas vorher mit der Adresse
+  `neu.wirtschaft-dornbirn.at`.
+- **Der Ticketkauf.** Er findet bei Ticketist statt. Geprüft sind die Links dorthin.
+- **Der echte Bestand.** Die Probe hat keine echten Gästedaten gelesen.
+- **Echte Geräte.** Geprüft wurde mit Chrome in Telefon- und Rechnergröße. Ein
+  echtes iPhone und das Tablet des Hauses waren nicht dabei.
+- **Der erste nächtliche Lauf im echten Dienst.** Er lässt sich erst nach dem
+  Ausrollen beobachten.
+
+## 9. Was jetzt wo liegt
+
+| Änderung | Testdienst und Testseite | Echter Dienst und echte neue Seite |
+| --- | --- | --- |
+| Korrekturen am Dienst, Pull Request #295 | ausgerollt am 24.12., geprüft am 27.12. | **noch der alte Stand, mit den Lücken aus 3.3 und Abschnitt 4** |
+| Korrekturen an der Seite, Pull Request #296: Startseite, Events, Mittagskarte, alte Eventlinks, Küche, Bestellknopf, Rechtsseiten | ausgerollt und geprüft am 27.12. | noch der alte Stand |
+| Werkzeuge für den Wechsel, ebenfalls #296: tägliche Programmprüfung, Umstell-Befehl, Vergleich der Domain-Einträge | an Kopien geprüft | gelten, sobald #296 übernommen ist |
 | Originaldomain `wirtschaft-dornbirn.at` | nicht betroffen | unverändert die alte WordPress-Seite |
 
-Live geht nichts von selbst. Jeder Schritt in den echten Dienst und auf die
-echte Seite braucht ein ausdrückliches Ja von Jonas.
+Dienst und neue Seite gehen nicht von selbst live. Jeder Schritt in den echten Betrieb
+braucht ein ausdrückliches Ja von Jonas. Eine Ausnahme gibt es: Sobald er einen Pull
+Request übernimmt, erneuert GitHub von selbst seine eigene Kopie der Seite
+(`jonasgamper-create.github.io/…`). Sie ist für Google gesperrt.
 
-## 8. Vor dem Wechsel: die Ja-oder-Nein-Liste
+**Es bleiben zwei Klicks auf GitHub.** #296 enthält jetzt auch die älteren Pull
+Requests #290, #291, #292 und #293. Die Reihenfolge ist wichtig: **zuerst #295, dann
+#296, beide mit „Create a merge commit“.** Bisher wurde hier meist „Squash and merge“
+gewählt. Bei #295 darf das diesmal nicht sein: Danach meldet GitHub bei #296 Konflikte
+in vier Dateien. #290, #291 und #292 gelten anschließend von selbst als übernommen,
+#293 schließt Jonas von Hand.
 
-Der Wechsel findet nur statt, wenn jede Zeile ein Ja hat.
+**Wenn #295 ausgerollt wird,** gehören fünf Handgriffe dazu:
+
+1. Unmittelbar vorher eine Sicherung des echten Dienstes ziehen.
+2. Ausrollen. In der Ausgabe müssen fünf Zeilen mit `schedule` stehen.
+3. Nachsehen, dass die Geheimnisse noch da sind: `npx wrangler@4 secret list` zeigt
+   `HAUS_TOKEN`, `BREVO_KEY`, `BREVO_ABSENDER` und `VAPID_PRIVAT`, nur die Namen.
+4. Den Speicher einmal wecken: `https://<Dienst>/api/hinweis` aufrufen. Erst dann
+   stellt der Dienst seinen Wecker.
+5. Am nächsten Morgen eine neue Sicherung ziehen und die Zeilenzahlen vergleichen.
+   Es sind weniger, weil der erste Lauf Altes löscht. Danach beide Dateien löschen.
+
+**Wenn #296 übernommen ist** und das Haus Datenschutztext und Bestellknopf
+freigegeben hat, wird die neue Seite mit `npm run deploy:seite` veröffentlicht. Das
+geht schon vor dem Wechsel: Gäste der alten Seite sehen davon nichts, und die
+Wirt-Ansicht des Hauses bekommt die Korrekturen gleich.
+
+## 10. Vor dem Wechsel: die Ja-oder-Nein-Liste
+
+Durchgegangen wird sie am Vortag um 14 Uhr. Der Wechsel findet nur statt, wenn jede
+Zeile ein Ja hat.
 
 | Nr. | Frage | Wer sagt Ja | Womit geprüft |
 | --- | --- | --- | --- |
-| 1 | Sind die Korrekturen im echten Dienst? | Jonas | Pull Request #295 zusammengeführt, Dienst ausgerollt, fünf Zeitpläne in der Ausgabe |
-| 2 | Liegen die Korrekturen an der Seite und an der Programmprüfung in `main`? | Jonas | Branch `generalprobe-januar` zusammengeführt, `npm run ci` grün |
-| 3 | Haben die drei Unterdomains eigene Einträge? | Markus | `npm run check:unterdomains` meldet 3 von 3 |
-| 4 | Liegt die DNS-Verwaltung bei Cloudflare, oder ist die Haltbarkeit gesenkt? | Jonas, Sarah | DNS-Abfrage |
-| 5 | Steht der Menüplan der ersten Woche? | Wolfgang | Mittagskarte der neuen Seite zeigt die richtigen Gerichte |
-| 6 | Sind die Schließtage eingetragen? | Hannah | Wirt-Ansicht |
-| 7 | Sind die Testeinträge aus dem echten Dienst entfernt? | Hannah | Wirt-Ansicht |
-| 8 | Ist klar, welches System ab dem Wechsel führt? | Wolfgang | Absprache, schriftlich |
-| 9 | Ist klar, wer neue Abende einträgt? | Hannah | Absprache, schriftlich |
-| 10 | Gibt es eine frische Sicherung des echten Dienstes? | Jonas | Datei lokal, nach dem Wechsel löschen |
-| 11 | Ist die Generalprobe am Vortag noch einmal grün? | Jonas | die drei Befehle aus Abschnitt 10 und `npm run ci`. Darin läuft der Umstell-Befehl an einer Kopie mit. |
+| 1 | Sind die Korrekturen im echten Dienst? | Jonas | #295 übernommen, Dienst ausgerollt, fünf Zeitpläne in der Ausgabe |
+| 2 | Sind die Korrekturen an der Seite übernommen und veröffentlicht? | Jonas | #296 übernommen, `npm run ci` grün |
+| 3 | Hat eine zweite Person beide Pull Requests angesehen? | Jonas | Der Name steht im Pull Request, oder Jonas hat ausdrücklich ohne sie freigegeben |
+| 4 | Liegt das Ja vom Haus vor: Termin, Weg der Domain, führendes System, Datenschutztext, Bestellknopf? | Wolfgang | eine schriftliche Nachricht |
+| 5 | Liegt die Verwaltung der Domain bei Cloudflare, mit gültigem Zertifikat? | Jonas, Sarah | `npm run check:zone` war vor dem Wechsel der Nameserver grün, bei Cloudflare steht *Active* |
+| 6 | Haben die drei Unterdomains eigene Einträge? | Jonas | `npm run check:unterdomains` meldet 3 von 3 |
+| 7 | Kommt die Post des Hauses weiter an, und geht sie hinaus? | Sarah | eine Mail in jede Richtung nach dem Wechsel der Nameserver |
+| 8 | Stehen die Schalter bei Cloudflare richtig? | Jonas | [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 6, Teil B |
+| 9 | Sind Umschalten und Rückweg mit `neu.` einmal geübt? | Jonas | ebendort, Etappe 5 |
+| 10 | Ist entschieden, von welcher Adresse die Bestätigungen kommen? | Sarah, Jonas | eine Testreservierung mit einem Postfach bei Gmail |
+| 11 | Steht der Menüplan der Woche ab 11. Januar? | Hannah | Die Mittagskarte der neuen Seite zeigt die richtigen Gerichte |
+| 12 | Sind die Schließtage eingetragen und die Testeinträge entfernt? | Hannah | Wirt-Ansicht |
+| 13 | Ist klar, wer mittags in die Wirt-Ansicht sieht, wer in der Küche steht und wer neue Abende einträgt? Sind die Geräte angemeldet? | Hannah | zwei Namen, jedes Gerät einmal geöffnet |
+| 14 | Gibt es eine frische Sicherung des echten Dienstes? | Jonas | Datei nur lokal, nach dem Wechsel löschen |
+| 15 | Ist die Generalprobe noch einmal grün? | Jonas | die Befehle aus Abschnitt 13 und `npm run ci` |
 
-## 9. Am Tag des Wechsels
+## 11. Am Tag des Wechsels
 
-Die Reihenfolge steht in [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
-Etappe 6, Teil C. Aus der Probe kommen diese Punkte dazu:
+Jeder Handgriff steht in [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 6,
+Teil C. Hier steht die Reihenfolge und was aus der Probe dazukommt. **Erst die Seite,
+dann die Domain, der Dienst ganz zuletzt:** So bleibt der Rückweg bis zum letzten
+Schritt ein einziger Handgriff.
 
-1. **Ganz am Anfang, vor jeder Änderung, das Programm ein letztes Mal
-   vergleichen:** `npm run check:live`. Solange die alte Seite noch unter der
-   Domain liegt, ist das der letzte Vergleich mit ihren Eventseiten. Er muss
-   grün sein.
-2. **Die Programmquelle mit umstellen.** Teil C beginnt mit
-   `npm run umstellen`. Der Befehl stellt um, wohin die Links in den Mails
-   und die QR-Codes zeigen. Die Liste der Adressen, die den Dienst
-   ansprechen dürfen, ergänzt er nur (Abschnitt 3.6 e). In denselben Pull
-   Request gehört eine Zeile mehr: in
-   `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/`
-   aus `QUELLSEITEN` nehmen. Die Änderung geht dann mit demselben Ausrollen
-   des Dienstes mit. Ab jetzt trägt das Haus neue Abende selbst ein
-   (Abschnitt 3.1).
-3. **Die Seite mit dem richtigen Schalter veröffentlichen.** Die neue Seite
-   trägt überall den Vermerk „nicht in Suchmaschinen aufnehmen“. Aufgehoben
-   wird er nur so: `PUBLIC_ENV=production npm run deploy:seite`. Ohne diesen
-   Schalter geht die Seite live und ist für Google unsichtbar.
-4. **Nach dem Umschalten prüfen:**
-   `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`. Die Prüfung
-   meldet, ob alle alten Adressen landen, ob der Dienst die Domain annimmt
-   und ob Google die Seite sehen darf. Danach
-   `SEITE=https://wirtschaft-dornbirn.at npm run check:live`. Meldet sie rot
-   mit dem Hinweis auf `QUELLSEITEN`, fehlt Schritt 2.
-5. **Den Stand der Übergabe ansehen:** `npm run check:uebergabe`. Drei
-   Punkte dürfen offen bleiben, weil sie bewusst später kommen: die zwei zum
-   Konto des Dienstes und die bisherigen Adressen auf der Liste. Alles andere
-   muss erledigt sein.
-6. **Eine echte Reservierung** mit einer eigenen Mailadresse anlegen. Die
-   Bestätigung muss ankommen. Über den Link in der Mail absagen.
-7. **Eine echte Bestellung** zum Mitnehmen und **eine echte Anfrage**
-   abschicken. Beide Mails müssen beim Haus ankommen. Danach in der
-   Wirt-Ansicht entfernen.
-8. **Die Wirt-Ansicht auf einem Gerät des Hauses öffnen,** so wie sie dort
-   eingerichtet ist. Sie muss die Reservierung von eben zeigen.
-9. **Unterdomains ansehen:** Gutscheine, Lieferservice und Webmail öffnen.
+1. **Am Vortag ein letztes Mal mit der alten Seite vergleichen.** Das Programm prüft
+   `npm run check:live`, es muss grün sein. Ob neue Adressen dazugekommen sind, zeigt
+   ihre eigene Liste unter `https://wirtschaft-dornbirn.at/sitemap_index.xml`. Am
+   27.12. war keine neue dabei.
+2. **Am Vortag den Pull Request vorbereiten:** `npm run umstellen`, und dazu in
+   `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/` aus
+   `QUELLSEITEN` nehmen. Ab dem Wechsel trägt das Haus neue Abende selbst ein.
+   Übernommen wird er erst am Tag selbst.
+3. **Den Pull Request übernehmen und die Seite veröffentlichen,** in beide Projekte,
+   und zwar nur mit `npm run deploy:seite`. Der Befehl hebt die Sperre für Google auf.
+   Wer die Dateien von Hand hochlädt, lädt den Testbau hoch: Er sieht gleich aus,
+   bleibt für Google aber gesperrt.
+4. **Die Domain umschalten:** im Projekt des Hauses die Adresse mit und ohne `www`
+   hinzufügen.
+5. **Eine Minute warten, dann prüfen:**
+   `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug`, danach
+   `SEITE=https://wirtschaft-dornbirn.at npm run check:live`. Gleich nach dem
+   Veröffentlichen liefert Cloudflare noch kurz den alten Stand aus. Meldet der
+   zweite Befehl einen Fehler mit dem Hinweis auf `QUELLSEITEN`, fehlt Schritt 2.
+6. **Eine echte Reservierung** mit einer eigenen Mailadresse anlegen. Die Bestätigung
+   muss ankommen. Über den Link in der Mail absagen.
+7. **Eine echte Bestellung** und **eine echte Anfrage** abschicken. Beide Mails müssen
+   beim Haus ankommen, und die Wirt-Ansicht muss alles zeigen.
+8. **Erst jetzt den Dienst ausrollen.** Ab da führen auch die Links in den Mails zur
+   Domain.
+9. **Das alte Reservierungsformular schließen** und den Link im Google-Profil der
+   Wirtschaft umstellen. Sonst landen Reservierungen dort, wo niemand mehr nachsieht.
+10. **Gutscheine und Lieferservice öffnen.** Beide müssen gehen wie vorher.
+11. **Den Stand der Übergabe ansehen:** `npm run check:uebergabe`. Drei Punkte dürfen
+    offen bleiben, weil sie später kommen: die zwei zum Konto des Dienstes und die
+    bisherigen Adressen auf der Liste.
 
-**Zurück, wenn etwas nicht stimmt.** In Cloudflare die beiden Adressen der
-Domain vom Projekt lösen und die Einträge für die Hauptadresse und `www`
-wieder auf `78.47.8.180` stellen. Die alte Seite ist dann wieder da. Die
-Entscheidung dafür trifft Jonas. Faustregel: Wenn Reservierung oder Bestellung
-nach einer halben Stunde nicht funktionieren, geht es zurück. Danach, ohne
-Eile, die Umstellung im Repository zurücknehmen und den Dienst neu ausrollen.
-Sonst zeigen die Links in den Mails weiter auf die Domain (Abschnitt 3.6 e).
+**Zurück, wenn etwas nicht stimmt.** In Cloudflare zuerst die Einträge für die
+Hauptadresse und `www` wieder auf `78.47.8.180` stellen, danach die beiden Adressen vom
+Projekt lösen. Dann ist die alte Seite wieder da. Funktionieren Reservierung oder
+Bestellung nach einer halben Stunde nicht, geht es ohne Diskussion zurück. War der
+Dienst schon ausgerollt, wird danach ohne Eile auch die Umstellung im Repository
+zurückgenommen und der Dienst neu ausgerollt. Sonst zeigen die Links in den Mails
+weiter auf die Domain.
 
-## 10. Die Generalprobe wiederholen
+## 12. Zugänge, Mailadressen und Zeitplan
 
-Drei Befehle. Keiner schreibt in den echten Dienst oder auf die echte Seite.
-Was sie außer Testseite und Testdienst noch anfassen, ist nur Lesen: Der
-erste liest die öffentlichen Eventseiten der alten Webseite und fragt beim
-Ticketdienst nach. Der zweite fragt den echten Dienst genau einmal, ob er die
-Testseite abweist. Das soll er. Der dritte braucht den Hausschlüssel des
-Testdienstes. Der Hausschlüssel ist das Passwort der Wirt-Ansicht. Er steht
-nie in einer Datei des Repositorys.
+### 12.1 Welche Zugänge es braucht
+
+| Zugang | Wofür | Bei wem | Stand am 27.12. |
+| --- | --- | --- | --- |
+| Cloudflare, Konto von Jonas | Neue Seite und Dienst laufen heute dort | Jonas | vorhanden |
+| Cloudflare, Konto des Hauses | Verwaltung der Domain und Projekt der Webseite. Beides muss im selben Konto liegen. | legt Jonas an, das Haus wird gleichberechtigter Inhaber | **fehlt noch,** rund eine halbe Stunde |
+| GitHub, Konto von Jonas | die zwei Pull Requests übernehmen | Jonas | vorhanden |
+| Hausschlüssel | Wirt-Ansicht: Schließtage, Menüplan, Reservierungen | Haus und Jonas | vorhanden |
+| Hetzner Console | die Liste aller Einträge der Domain kopieren | Sarah, Markus | vorhanden |
+| konsoleH bei Hetzner | die Nameserver umstellen, das geht nur dort | Sarah oder Markus | **noch nicht ausprobiert** |
+| Brevo, Konto des Hauses | Mails vom Haus statt von einer privaten Adresse | Sarah | vorhanden, `eugen.family` wartet auf Brevo |
+| Brevo, Konto von Jonas | verschickt heute alle Mails und ist der Rückweg | Jonas | vorhanden, erst kündigen, wenn das Haus selbst verschickt |
+| Altes Reservierungssystem | am Tag des Wechsels das Formular schließen, alte Buchungen lesen | **nicht bekannt,** Hannah fragt nach | offen |
+| Alter Lieferservice | schließen oder weiter betreuen | nicht bekannt, Hannah fragt nach | offen |
+| Google-Profil der Wirtschaft | den Link zum Reservieren umstellen | nicht bekannt, Hannah fragt nach | offen |
+
+**Jonas braucht keinen eigenen Zugang** zu Hetzner, zum Brevo-Konto des Hauses und zu
+den Postfächern. Diese Handgriffe macht das Haus selbst. Für den Wechsel auch nicht
+nötig sind Zugänge zu Ticketist und zur alten WordPress-Seite. Passwörter gehören in
+den Passwortmanager des Hauses, nie in eine Nachricht.
+
+### 12.2 Welche Mailadressen eine Rolle spielen
+
+| Adresse | Aufgabe | Kommt dort nachweislich Post an? |
+| --- | --- | --- |
+| `veranstaltungen@wirtschaft-dornbirn.at` | Konten des Hauses, Anmeldecodes, Tageszettel, Wochenbericht | ja |
+| `service@wirtschaft-dornbirn.at` | jede Bestellung zum Mitnehmen, später auch Absender | noch nicht nachgewiesen |
+| `willkommen@wirtschaft-dornbirn.at` | öffentliche Kontaktadresse, später Hauptabsender | noch nicht nachgewiesen |
+| `uri@eugen.family` | alle Anfragen | noch nicht nachgewiesen, dafür ist die Testanfrage da |
+| `tickets@eugen.family` | später Absender für Abende im Kulturhaus | noch nicht nachgewiesen |
+
+Dazu kommt ein Postfach bei einem anderen Anbieter, zum Beispiel Gmail. Nur dort sieht
+man, ob eine Bestätigung bei Gästen wirklich ankommt.
+
+### 12.3 Der Zeitplan
+
+Das ist ein Vorschlag. Festlegen müssen ihn Wolfgang und Jonas.
+
+| Bis wann | Was | Wer |
+| --- | --- | --- |
+| sofort | die acht Urlaubstage im echten Dienst sperren | Jonas nach einem Ja, sonst Hannah |
+| sofort, spätestens Freitag, 8. Januar | #295 übernehmen und den Dienst ausrollen, danach #296 übernehmen | Jonas |
+| Montag, 4. Januar | fünf Antworten, darunter der Termin und das Ja zum Weg der Domain | Wolfgang |
+| nach Wolfgangs Ja zu den Texten, spätestens Freitag, 8. Januar | die neue Seite veröffentlichen, noch ohne die Domain | Jonas |
+| Montag, 4. Januar | Liste der Einträge schicken, konsoleH ausprobieren, Inhaberdaten der Domain ansehen, Brevo schreiben | Sarah |
+| Montag, 4. Januar | Konto des Hauses anlegen, Domain und Projekt darin vorbereiten, beide Seiten vergleichen | Jonas |
+| Dienstag, 5. Januar, 9 Uhr; spätestens Montag, 11. Januar, 9 Uhr | die Nameserver umstellen | Sarah oder Markus |
+| Freitag, 8. Januar | Menüplan für 11. bis 15. Januar, Testanfrage, zwei Personen nennen | Hannah |
+| nach den Nameservern | neue Seite unter `neu.` ansehen, Umschalten und Rückweg üben | Jonas, dann Hannah und Wolfgang |
+| 11. bis 13. Januar | auf der Testseite üben: reservieren, bestellen, absagen | Service und Küche |
+| Mittwoch, 13. Januar, 14 Uhr | die Liste aus Abschnitt 10 durchgehen | Wolfgang, Jonas |
+| **Donnerstag, 14. Januar, 8 bis 9 Uhr** | **der Wechsel** | Jonas |
+| Dienstag, 19. Januar | Ausweichtag | Jonas |
+
+**Warum der 14. Januar.** Bis 10. Januar hat das Haus Urlaub. Am 12. und 13. Januar
+sind Abende, danach ist bis 2. Februar keiner. Service und Küche haben vorher drei
+Arbeitstage zum Üben. Der 7. Januar ginge nur, wenn schon am 30. Dezember alle Zugänge
+ausprobiert wären und Wolfgangs Ja da wäre.
+
+### 12.4 Was nach dem Wechsel dran ist
+
+Nichts davon hält den Wechsel auf, aber jemand muss es im Blick behalten:
+
+- Nach der ersten vollen Woche die Zahlen bei Cloudflare ansehen (Abschnitt 4.2).
+- Die Links in den Mails an Gäste, zum Beispiel zum Absagen, zeigen weiter auf die
+  technische Adresse des Dienstes. Das geht, sieht aber fremd aus.
+- Fällt der Dienst aus, meldet das heute nur die tägliche Programmprüfung. GitHub
+  schaltet sie ab, wenn 60 Tage lang nichts am Quellcode geändert wird
+  ([Quelle](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)).
+  Eine Überwachung von außen, die alle paar Minuten nachsieht, wäre schnell
+  eingerichtet.
+- Der Streifen „zuletzt bei uns“ auf der Startseite zeigt Bilder von Ende August.
+- Die alte Seite hatte eine Sponsorenseite und eine Stellenanzeige. Auf der neuen gibt
+  es beide nicht, ihre Adressen führen zur Startseite. Hannah entscheidet, ob sie
+  fehlen.
+- Für Bestellungen und Buchungen im Internet gelten Pflichten zur Barrierefreiheit.
+  Ausgenommen sind Betriebe mit weniger als zehn Beschäftigten und höchstens 2
+  Millionen Euro Umsatz oder Bilanzsumme
+  ([WKO](https://www.wko.at/internetrecht/barrierefreiheitsgesetz-e-commerce)). Ob
+  das Haus darunterfällt, muss Wolfgang sagen.
+- Der Dienst selbst zieht später in ein Konto des Hauses um
+  ([uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 3).
+
+## 13. Die Generalprobe wiederholen
+
+Drei Befehle. Keiner schreibt in den echten Dienst oder auf die echte Seite. Der
+dritte braucht den Hausschlüssel des Testdienstes. Er steht nie in einer Datei des
+Repositorys.
 
 ```bash
 # 1 · Programm: Ticketdienst, Dienst und Seite stimmen überein
@@ -898,17 +808,8 @@ HAUS_TOKEN_DATEI=<Datei mit dem Hausschlüssel des Testdienstes> \
 npm run generalprobe -- --mit-wiederherstellung
 ```
 
-Der dritte Befehl läuft nur gegen den Testdienst, der in
-`site/data/haus.json` unter „probe“ eingetragen ist. Sein Ziel lässt sich
-beim Aufruf nicht umstellen. Steht dort je die Adresse des echten Dienstes,
-bricht er ab, bevor er etwas abschickt. Er bricht auch ab, wenn der
-Testdienst mit einer Weiterleitung antwortet oder keinen vollständigen
-Bestand liefert. Diese Schranken sind selbst geprüft
-(`npm run check:generalprobe`).
-
-**Was nach der Probe zurückbleibt.** Am Ende entfernt die Probe ihre
-Einträge wieder: Reservierungen, Bestellungen und Anfragen mit dem Namen
-„TEST Generalprobe“, dazu ihre Sperren und Voll-Meldungen. Zähler des
-Testdienstes nimmt sie nicht zurück. Die Monatszahlen, die Stundenbremse
-gegen zu viele Buchungen und die laufenden Bestellnummern haben die Probe
-mitgezählt. Die Probe sagt das am Ende selbst dazu.
+Der dritte Befehl läuft nur gegen den Testdienst. Sein Ziel lässt sich beim Aufruf
+nicht umstellen, und er bricht ab, wenn dort je die Adresse des echten Dienstes
+stehen sollte. Am Ende entfernt er seine Einträge wieder. Zähler nimmt er nicht
+zurück: Monatszahlen, laufende Bestellnummern und die Bremse gegen zu viele
+Buchungen haben die Probe mitgezählt.

@@ -716,6 +716,9 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 | Dokument | Inhalt |
 |---|---|
 | **`uebergabe-wirtschaft.md`** | **Die Übergabe für Hannah und Wolfgang: Konten, sieben Etappen mit Rückweg, Domainumzug, Änderungen ohne KI** |
+| **`was-noch-zu-tun-ist.md`** | **Wer bis wann was erledigt, damit die neue Seite im Januar 2027 unter der Domain erscheint** |
+| **`generalprobe-januar-2027.md`** | **Ergebnis der Generalprobe, offene Entscheidungen, Ja-oder-Nein-Liste, Zugänge, Mailadressen, Zeitplan** |
+| `generalprobe-januar-2027-pruefprotokoll.md` | Die technischen Belege dazu: Stände, Befehle, Funde, Reste |
 | **`handbuch-haus.md`** | **Für Wolfgang und das Team: was das Haus selbst ändert, was automatisch passiert** |
 | **`mail-domain-hosting-plan.md`** | **Welche Mailadresse wo hinterlegt ist, was bei einer Anfrage automatisch passiert, Domain, Hosting-Top-3, Plan für die nächsten Jahre** |
 | **`mailadressen-uebersicht.md`** | **Welche Adresse wo hinterlegt ist, alle Mail-Szenarien (Absender, Antwort-an, Empfänger), Änderungsliste mit Ort/heute/neu, Datenhaltung** |
@@ -729,6 +732,6 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 | `abschaltung-alte-seiten.md` | Was an den alten Seiten hing, Weiterleitungen |
 | `floorplan-model.md` | Tischplan-Datenmodell |
 | `event-data.md` | Termine-Daten und Status |
-| `launch-checklist.md` | Abhakliste für den Starttag |
+| `launch-checklist.md` | Allgemeine Abhakliste; für Januar 2027 gilt die Liste in `generalprobe-januar-2027.md`, Abschnitt 10 |
 | `docs/pdf/` | die Dokumente als PDF – neu bauen mit `node scripts/build-doku-pdf.mjs docs/<datei>.md docs/pdf/<Name>.pdf` (braucht nur Chrome) |
 | **veraltet, nur Historie:** `README.md`, `onboarding-kollege.md`, `final-cloud-handoff.md`, `host-cockpit-architecture.md`, `claude-*.md` | Stand August, vor Dienst und Wirt-Ansicht |

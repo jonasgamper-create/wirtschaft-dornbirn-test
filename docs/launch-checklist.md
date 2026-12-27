@@ -1,7 +1,9 @@
 # Go-live-Checkliste Wirtschaft Dornbirn
 
 Die laufende Uebersicht steht in [projektstand.md](projektstand.md); hier bleibt
-nur die Abhakliste fuer den Tag des Scharfschaltens.
+nur die Abhakliste fuer den Tag des Scharfschaltens. Fuer den Wechsel im Januar
+2027 gilt die Ja-oder-Nein-Liste in
+[generalprobe-januar-2027.md](generalprobe-januar-2027.md), Abschnitt 10.
 
 ## Inhalt und Marke
 

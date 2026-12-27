@@ -1,6 +1,7 @@
 # Programm und Vorbereitung für Januar 2027
 
-Stand der Prüfung: 22. Dezember 2026.
+Stand der Prüfung: 22. Dezember 2026. Was davon heute noch offen ist, steht in
+[generalprobe-januar-2027.md](generalprobe-januar-2027.md), Abschnitte 10 und 12.
 
 ## Programm prüfen
 

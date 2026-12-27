@@ -96,6 +96,8 @@ mehr, sie gehören dann zu Cloudflare. eugen.family bleibt bei Hetzner.
   offen? Beides steht auf der Seite. Wer hat den Zugang zum alten
   Reservierungssystem? Wer verwaltet euren Eintrag bei Google? Dort führt der
   Knopf zum Reservieren vermutlich noch ins alte System.
+- [ ] **Einträge mit dem Namen „TEST“ entfernen,** falls in der Wirt-Ansicht noch
+  welche stehen, auch bei den Wartelisten.
 - [ ] **Bestätigen, dass das Passwort bei Hetzner seit November geändert ist.**
 - [ ] **Von 11. bis 13. Jänner üben,** am Handy und am Tablet: reservieren,
   bestellen, absagen, in der Wirt-Ansicht nachsehen. Das geht ohne Folgen auf

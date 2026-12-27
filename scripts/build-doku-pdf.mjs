@@ -31,7 +31,8 @@ function inline(t) {
   s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+    // Verweise auf andere Dokumente fuehrten im PDF in einen Ordner dieses Rechners.
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, ziel) => (/^(https?|mailto):/.test(ziel) ? `<a href="${ziel}">${text}</a>` : text))
     .replace(/(^|\s)- \[ \]/g, '$1☐')
     .replace(/ – /g, ' – ');
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
@@ -147,6 +148,7 @@ const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>
   p{margin:0 0 2.6mm}
   hr{border:0; border-top:1px solid var(--linie); margin:6mm 0}
   ul,ol{margin:0 0 3mm; padding-left:5mm}
+  ol{padding-left:6.5mm} /* ab Punkt 10 war die erste Ziffer abgeschnitten */
   li{margin:0 0 1.2mm}
   li.haken{list-style:none; margin-left:-5mm; padding-left:6.5mm; position:relative}
   li.haken .kasten{position:absolute; left:0; top:.9mm; width:3.4mm; height:3.4mm; border:1.2px solid var(--ink); border-radius:.6mm; background:#fff}
