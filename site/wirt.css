@@ -117,6 +117,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .haus-liste .wer{display:grid;gap:2px;min-width:0}
 .haus-liste .wer b{font-size:17px;font-weight:700;line-height:1.3}
 .haus-liste .wer span{color:var(--muted);font-size:13px}
+.lauf-ergebnis+.haus-liste{margin-top:12px}
 .haus-liste .leer{border-style:dashed;background:transparent;color:var(--muted);justify-content:flex-start;font-size:14.5px}
 
 .knopf{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid var(--green);border-radius:999px;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:lowercase;text-decoration:none;cursor:pointer}
@@ -286,7 +287,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 
 /* Textlinks in Hinweisen und im Fuss: unsichtbar vergroesserte Tippflaeche.
    16 Pixel Zeilenhoehe treffen Finger nicht - 44 schon. */
-.hinweis a,.fuss a,.model-note a{padding:13px 0;margin:-13px 0}
+.hinweis a,.fuss a,.model-note a,.wer a{padding:13px 0;margin:-13px 0}
 
 /* ---- Einrichten-Seite ------------------------------------------------------ */
 .einrichten-lead{max-width:56ch}
@@ -311,9 +312,9 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .betrieb-zeilen select{min-height:52px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px;font-weight:400;letter-spacing:0;text-transform:none}
 
 /* ---- Zusperren ------------------------------------------------------------- */
-.zu-form{display:flex;align-items:end;gap:10px;margin:0 0 12px}
-.zu-form label{display:grid;gap:5px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:lowercase}
-.zu-form input{min-height:46px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px}
+.zu-form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:0 0 12px}
+.zu-form label{flex:1 1 140px;min-width:0;display:grid;gap:5px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:lowercase}
+.zu-form input{width:100%;min-width:0;min-height:46px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px}
 .zu-liste{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .zu-liste li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px dashed #11110f3d;border-radius:10px;background:#11110f05;color:#57524a}
 .zu-liste li.leer{border-style:solid;border-color:#11110f1f;background:#fff;color:var(--leise)}
@@ -324,7 +325,6 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 /* Der Absage-Knopf ist ROT: er schickt Mails hinaus, das ist keine
    Umsortierung. Wein ist der Ton des Hauses fuer "Achtung". */
 .knopf.warn{background:var(--wine);border-color:var(--wine);color:#fff}
-.zu-absage{display:grid;gap:8px;margin:0 0 8px}
 
 /* ---- Laptop und Bildschirm ------------------------------------------------
  *
@@ -371,6 +371,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
      Reichweite. */
   .wirt-seite .wirt-bloecke>[data-block="zahlen"],
   .wirt-seite .wirt-bloecke>[data-block="planKasten"],
+  .wirt-seite .wirt-bloecke>[data-block="zuKasten"],
   /* Der Tag traegt selbst schon zwei Spalten - in einer halben Rasterspalte
      waeren daraus vier schmale Streifen geworden. */
   .wirt-seite .wirt-bloecke>[data-block="heute"],
@@ -515,12 +516,20 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 
 /* Der heutige Tag ist markiert: der Wirt sieht beim Hinschauen, was gerade
    auf dem Teller liegt - ohne im Kalender nachzuzaehlen. */
-.plan-tag-heute>h3{color:var(--green)}
+.plan-tag-heute h3{color:var(--green)}
 .plan-heute{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;
   background:var(--green);color:#fff;font-size:11px;font-weight:700;letter-spacing:.1em}
+.plan-heute[hidden]{display:none}
 .plan-tag-heute{position:relative}
 .plan-tag-heute::before{content:"";position:absolute;left:-12px;top:2px;bottom:2px;width:3px;
   border-radius:2px;background:var(--green)}
+
+/* Kopf eines Wochentags: links Tag und Datum, rechts "kein mittag". Ist der
+   Tag zu, stehen die Gerichte niemandem im Weg - sie bleiben aber im Formular
+   und sind in der naechsten Woche wieder die Vorlage. */
+.plan-tag-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plan-datum{margin-left:8px;color:var(--muted);font-weight:400}
+.plan-tag-zu>.plan-liste,.plan-tag-zu>.knopf{display:none}
 
 /* Die mitlaufende Leiste. Sie deckt nichts zu, was man zum Tippen braucht:
    sie sitzt unten und ist so hoch wie ein Knopf. */
@@ -883,7 +892,6 @@ body.ohne-schluessel main{padding-bottom:64px}
 
 /* Hinweis auf der Startseite und Anfragen (01.10.) */
 .hinweis-form .hinweis-text{flex:1 1 260px}
-.hinweis-form .hinweis-text input{width:100%}
 .anfrage-liste{display:grid;gap:10px}
 .anfrage{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--linie);border-radius:14px;background:#fffdf8}
 .anfrage[data-status="erledigt"]{opacity:.6}

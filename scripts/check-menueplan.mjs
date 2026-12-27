@@ -5,7 +5,9 @@
 
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { istFeiertag, naechsterMittag, tagPlus } from '../site/feiertage.mjs';
 import {
   allergenCodes, alsZahl, datumPlus, fortgeschrieben, normalisiereMenueplan, tagIndex, takeawayAusPlan, wochenText
 } from '../server/src/menueplan.mjs';
@@ -215,8 +217,46 @@ for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/men
   check('Ohne Plan kommt nichts', fortgeschrieben(null, '2026-09-18') === null);
 }
 
+// ---- An geschlossenen Tagen steht kein Gericht (27.12.2026) ----------------
+// Die Karte, wie sie der Gast sieht: der echte Zeichner aus site/menuekarte.mjs
+// auf einem Blatt, das nur den Text behaelt. Montag, 28.12.2026, 9 Uhr; Freitag
+// der Woche ist Neujahr.
+{
+  const blatt = () => ({
+    zeilen: [], append(...neu) { this.zeilen.push(...neu); },
+    set textContent(text) { this.zeilen = text ? [text] : []; },
+    get textContent() { return this.zeilen.map(z => z.textContent ?? z).join(' '); }
+  });
+  const quelle = (await readFile(path.join(root, 'site/menuekarte.mjs'), 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const { zeichneWoche } = new Function('istFeiertag', 'naechsterMittag', 'tagPlus', 'document', `${quelle}; return { zeichneWoche };`)(
+    istFeiertag, naechsterMittag, tagPlus, { createElement: blatt });
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-28T09:00:00+01:00') });
+  const karte = geschlossen => {
+    const ziel = blatt();
+    zeichneWoche(ziel, { ...plan, montag: '2026-12-28', geschlossen });
+    return ziel.textContent;
+  };
+  const normal = karte([]);
+  check('Am Feiertag steht kein Gericht', normal.includes('freitag:  mittags geschlossen') && !normal.includes('Rindsstreifen'), normal);
+  check('An den anderen Tagen steht es', normal.includes('Cordon bleu') && normal.includes('Kalbsleber') && normal.includes('Lachsschnitte'));
+  const einTag = karte(['2026-12-29']);
+  check('Am zugesperrten Tag steht keines', einTag.includes('dienstag:  mittags geschlossen') && !/Kalbsleber|Käshörnle/.test(einTag) && einTag.includes('Cordon bleu'), einTag);
+  const urlaub = karte(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-07', '2027-01-08']);
+  check('Im Urlaub steht nur, wann es weitergeht', urlaub.endsWith('mittags geschlossen ab montag, 11. jänner, kochen wir wieder.') && !urlaub.includes('€'), urlaub);
+  check('Die hinterlegte Ersatzwoche bleibt, wie sie ist', karte(undefined).includes('Rindsstreifen'));
+  mock.timers.reset();
+}
+
+// Bis 27.12.2026 kannte das Formular die Vorschau nicht: nach dem
+// Veroeffentlichen stand fuer immer "Wird veröffentlicht …" da.
+{
+  const wirt = await readFile(path.join(root, 'site/wirt.js'), 'utf8');
+  check('Das Formular bekommt die Vorschau mit, die es danach neu laedt',
+    /function verdrahteFormular\(ladeVorschau\)/.test(wirt) && !/verdrahteFormular\(\)/.test(wirt));
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Woche, Ersatzwoche, Fortschreibung und QR-Ziele geprüft (${kennungen.length} Kennungen).`);
+console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Woche, Ersatzwoche, Fortschreibung, geschlossene Tage und QR-Ziele geprüft (${kennungen.length} Kennungen).`);

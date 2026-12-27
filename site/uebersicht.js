@@ -46,9 +46,13 @@ async function start() {
   zeigeRanddaten();
 }
 
+/** Wer heute kommt - ohne die, die abgesagt haben. */
+const heutigeGruppen = () => (stand?.parties || [])
+  .filter(party => party.date === heuteIso() && !party.nichtDa && party.status !== 'storniert');
+
 function male() {
   const heute = heuteIso();
-  const parties = (stand?.parties || []).filter(party => party.date === heute && !party.nichtDa);
+  const parties = heutigeGruppen();
   const personen = parties.reduce((summe, party) => summe + (Number(party.guests) || 0), 0);
   byId('zahlReservierungen').textContent = String(parties.length);
   byId('subReservierungen').textContent = parties.length ? `${personen} Personen` : 'noch frei';
@@ -136,7 +140,7 @@ function zeigeAufgaben() {
     aufgaben.push({ text: `${wartend.length} fertige Bestellungen warten am Tresen.`, wohin: 'kueche.html', wo: 'Küche öffnen' });
   }
 
-  const unzugeteilt = (stand?.parties || []).filter(party => party.date === heute && !party.nichtDa && !(party.tableIds || []).length);
+  const unzugeteilt = heutigeGruppen().filter(party => !(party.tableIds || []).length);
   if (unzugeteilt.length) {
     aufgaben.push({ text: `${unzugeteilt.length} Reservierung(en) heute ohne Tisch.`, wohin: 'wirt.html', wo: 'Einteilen' });
   }

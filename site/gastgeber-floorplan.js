@@ -1544,10 +1544,7 @@ async function start() {
         ? 'Der Hausschlüssel stimmt nicht mehr. Bitte neu eintragen.'
         : 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
     }
-    if (Array.isArray(antwort.stand?.parties)) {
-      store.setParties(antwort.stand.parties);
-      paint();
-    }
+    uebernimm(antwort.stand);
     const anrufen = antwort.anrufen || [];
     sagen(`${antwort.abgesagt} Reservierung(en) abgesagt.`
       + (anrufen.length
@@ -1821,13 +1818,15 @@ async function start() {
       dienst.etage = buildFloorplan(current()).levels.find(l => l.id === stand.standardEtage)?.name || null;
     }
     if (!Array.isArray(stand?.parties)) return;
+    // Abgesagte bleiben draussen: ohne Tisch stuenden sie sonst als "offen" da.
+    const kommende = stand.parties.filter(party => party.status !== 'storniert');
     const state = store.load();
     const vorher = JSON.stringify(state.parties || []);
-    const nachher = JSON.stringify(stand.parties);
+    const nachher = JSON.stringify(kommende);
     if (vorher === nachher) return;
-    const neueOnline = stand.parties.filter(party => party.quelle === 'online'
+    const neueOnline = kommende.filter(party => party.quelle === 'online'
       && !(state.parties || []).some(alt => alt.id === party.id));
-    store.setParties(stand.parties);
+    store.setParties(kommende);
     paint();
     if (neueOnline.length) {
       const namen = neueOnline.map(party => `${party.name} (${party.guests}P, ${party.time})`).join(', ');
@@ -2003,7 +2002,7 @@ async function start() {
     hinweis.hidden = !dienst.offen;
     hinweis.textContent = 'Offener Betrieb: Diese Seite verlangt kein Passwort. '
       + 'Wer die Adresse kennt, sieht die Reservierungen mit Namen und kann einteilen. '
-      + 'Für den Testbetrieb so gewollt – vor echten Gästedaten bitte zusperren.';
+      + 'Vor echten Gästedaten bitte zusperren.';
 
     if (!dienst.offen && !hausToken()) {
       return dienstInfo('Dienst gefunden. Bitte einmal das Passwort eintragen, dann kommen Onlinebuchungen hier an.');

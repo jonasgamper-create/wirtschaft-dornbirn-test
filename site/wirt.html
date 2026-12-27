@@ -16,10 +16,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Wirt">
   <link rel="apple-touch-icon" href="assets/icons/favicon-180.png">
-  <link rel="stylesheet" href="wirt.css?v=6f79cb5f">
+  <link rel="stylesheet" href="wirt.css?v=b29e4139">
   <!-- Muss vor allen anderen laufen: setzt den Probemodus (siehe probe.js). -->
-  <script src="probe.js?v=7bc7cae7" defer></script>
-  <script type="module" src="wirt.js?v=a524e5bc"></script>
+  <script src="probe.js?v=fb0c8521" defer></script>
+  <script type="module" src="wirt.js?v=63484da9"></script>
 </head>
 <body class="wirt-seite">
   <!-- Die einfache Wirt-Ansicht, gebaut wie die besten Service-Apps:
@@ -173,6 +173,24 @@
       <p class="lauf-ergebnis" id="laufErgebnis" role="status" aria-live="polite"></p>
     </section>
 
+    <!-- Kein Mittag: Urlaub oder ein einzelner Tag. Steht ueber dem Menueplan,
+         weil die Frage dort auftaucht ("diese Woche gibt es nichts"); die Zeile
+         sagt auch eingeklappt, was zu ist. Einzelne Tage gehen genauso am
+         Wochentag im Plan darunter. -->
+    <details class="werkzeug annahme" id="zuKasten" data-block="zuKasten">
+      <summary><span class="annahme-titel">Kein Mittag</span><span class="annahme-kurz" id="zuKurz">wird geladen …</span></summary>
+      <p class="hinweis">Für Urlaub und Ausfälle: An diesen Tagen geht online keine Reservierung
+        und keine Bestellung mehr herein, und auf der Karte steht „mittags geschlossen“.
+        Wochenenden und Feiertage sind von selbst zu.</p>
+      <form class="zu-form" id="zuForm">
+        <label>Von<input type="date" id="zuVon" required></label>
+        <label>Bis einschließlich<input type="date" id="zuBis" required></label>
+        <button class="knopf" type="submit" id="zuSperren">Zusperren</button>
+      </form>
+      <p class="lauf-ergebnis" id="zuInfo" role="status" aria-live="polite"></p>
+      <ul class="haus-liste" id="zuListe"></ul>
+    </details>
+
     <!-- Der Menueplan der Woche: einmal eintragen, dreimal da - Takeaway auf
          der Webseite, Mittagskarte zum Ansehen und Speichern (PDF), Faltkarte
          fuer den Tisch. Seit 01.09.; das PDF darunter ist nur noch Uebergang. -->
@@ -318,36 +336,16 @@
     </details>
 
     <details class="werkzeug" id="oeffnungKasten" data-block="oeffnungKasten">
-      <summary>Öffnungszeiten – was auf der Webseite steht</summary>
-      <p class="hinweis">Das Mittagsfenster, wie es Gäste auf der Webseite sehen (Mo–Fr).
-        Viertelstunden zwischen 10:00 und 16:00, mindestens eine Stunde – gilt sofort
-        nach dem Speichern.</p>
+      <summary>Öffnungszeiten – wann online reserviert werden kann</summary>
+      <p class="hinweis">Nur in diesem Fenster kommen Reservierungen über die Webseite herein
+        (Mo–Fr). Viertelstunden zwischen 10:00 und 16:00, mindestens eine Stunde – gilt sofort
+        nach dem Speichern. Die Zeiten im Text der Webseite ändern sich dadurch nicht.</p>
       <form class="zu-form" id="oeffnungForm">
         <label>Von<input type="time" id="oeffnungVon" step="900" min="10:00" max="15:00" required></label>
         <label>Bis<input type="time" id="oeffnungBis" step="900" min="11:00" max="16:00" required></label>
         <button class="knopf leise" type="submit">Speichern</button>
       </form>
       <p class="lauf-ergebnis" id="oeffnungInfo" role="status" aria-live="polite"></p>
-    </details>
-
-    <details class="werkzeug" id="zuKasten" data-block="zuKasten">
-      <summary>Zusperren – wenn ein Mittag ausfällt</summary>
-      <p class="hinweis">Ein gesperrter Tag nimmt keine neuen Reservierungen und Bestellungen mehr
-        an; auf der Gästeseite springt das Datum automatisch weiter. Feiertage sind von selbst
-        zu. Bestehende Gäste sagst du mit dem roten Knopf ab – wer eine Mailadresse hinterlassen
-        hat, bekommt die Absage samt zurückgezogenem Kalendertermin, alle anderen stehen danach
-        hier als Anrufliste.</p>
-      <form class="zu-form" id="zuForm">
-        <label>Tag<input type="date" id="zuDatum"></label>
-        <button class="knopf leise" type="submit" id="zuSperren">Tag zusperren</button>
-      </form>
-      <ul class="zu-liste" id="zuListe"></ul>
-      <div class="zu-absage">
-        <button class="knopf warn" type="button" id="zuAbsagen">Mittag absagen und Gäste verständigen</button>
-        <p class="hinweis">Gilt für den oben gewählten Tag. Takeaway-Besteller stehen mit
-          Telefonnummer in der Tagesliste – die ruft man an.</p>
-      </div>
-      <p class="lauf-ergebnis" id="zuInfo" role="status" aria-live="polite"></p>
     </details>
 
     <details class="werkzeug" id="sperreKasten" data-block="sperreKasten">

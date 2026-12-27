@@ -696,7 +696,7 @@ const veranstalterIn = mail => {
   // 17.11.2026), zeigt die Wirt-Ansicht wieder „Dieses Gerät anmelden“ statt
   // endlos „verbinde neu“ - sonst kaeme eine Homescreen-App nie mehr hinein.
   check('Wirt-Ansicht: ein abgelehnter Schluessel fuehrt wieder zur Anmeldung',
-    /const erster = await holeStand\(hausToken\(\)\);[\s\S]{0,600}?if \(erster\?\.grund === 'token'\) \{ zeigeAnmelden\(\); return; \}/.test(wirt)
+    /const \[erster\] = await Promise\.all\(\[holeStand\(hausToken\(\)\), ladeGeschlossene\(\)\]\);[\s\S]{0,600}?if \(erster\?\.grund === 'token'\) \{ zeigeAnmelden\(\); return; \}/.test(wirt)
     && /body\.ohne-schluessel #tagWahl,/.test(await liesDatei('site/wirt.css', 'utf8')));
   check('Kueche: ein abgelehnter Schluessel fuehrt zum Hinweis, nicht zu endlosem Verbinden',
     /const erster = await holeStand\(hausToken\(\), 'kueche'\);[\s\S]{0,120}?else if \(erster\?\.grund === 'token'\) \{[\s\S]{0,300}?in der Wirt-Ansicht anmelden';\s*return;\s*\}[\s\S]{0,40}?bleibVerbunden\(/
