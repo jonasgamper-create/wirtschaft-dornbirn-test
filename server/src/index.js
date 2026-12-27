@@ -207,7 +207,9 @@ function cors(request, env) {
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-headers': 'content-type,x-haus-token',
-    'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+    // PUT ist "Woche vorruecken" in der Wirt-Ansicht. Es fehlte hier bis
+    // 27.12.2026, und der Knopf ging deshalb in keinem Browser.
+    'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
     'access-control-max-age': '86400',
     vary: 'Origin'
   };

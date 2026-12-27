@@ -81,7 +81,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock } from 'node:test';
@@ -3220,6 +3220,29 @@ for (const [was, antwort, erwartet] of [
   check('Monatszahlen: ist die Zaehlliste leer, wird einmal nachgezaehlt', nachgezaehlt.reservierungen === 2 && nachgezaehlt.gaeste === 5, JSON.stringify(nachgezaehlt));
 }
 
+// ---- 3u. Was die Seiten schicken, laesst der Browser auch hinaus ---------------------------
+//
+// Vor allem ausser einfachem Lesen fragt der Browser den Dienst, ob er diese
+// Art von Anfrage von dieser Seite annimmt. "Woche vorruecken" geht als PUT
+// hinaus, und PUT stand nicht auf der Liste: der Knopf sagte vom 04.09. bis
+// 27.12.2026 in jedem Browser "Das hat nicht geklappt". Der Weg im Dienst war
+// in Ordnung, deshalb fiel es keiner Pruefung auf. Hier wird darum gefragt,
+// wie der Browser fragt - fuer alles, was in den Seiten steht.
+{
+  const { env, fertig } = baueHaus({ ALLOWED_ORIGINS: 'https://haus.example.org' });
+  const ordner = new URL('../site/', import.meta.url);
+  const quellen = await Promise.all((await readdir(ordner)).filter(name => /\.m?js$/.test(name)).map(name => readFile(new URL(name, ordner), 'utf8')));
+  const arten = [...new Set(quellen.flatMap(text => [...text.matchAll(/\bmethode?: '([A-Z]+)'/g)].map(treffer => treffer[1])))].sort();
+  const vorabfrage = herkunft => dienst.fetch(new Request('https://dienst.example.org/api/menueplan', { method: 'OPTIONS', headers: { Origin: herkunft } }), env);
+  const eigene = await vorabfrage('https://haus.example.org');
+  const erlaubt = was => String(eigene.headers.get(`access-control-allow-${was}`) || '').split(',').map(wert => wert.trim());
+  check('Vorabfrage: jede Art von Anfrage, die eine Seite schickt, ist erlaubt',
+    arten.includes('PUT') && arten.every(art => erlaubt('methods').includes(art)), `${arten.join()} gegen ${erlaubt('methods').join()}`);
+  check('Vorabfrage: auch der Schluessel und die Inhaltsart duerfen mit', ['content-type', 'x-haus-token'].every(kopf => erlaubt('headers').includes(kopf)), erlaubt('headers').join());
+  check('Vorabfrage: eine fremde Seite bekommt keine Erlaubnis', !(await vorabfrage('https://fremd.example.org')).headers.get('access-control-allow-origin'));
+  await fertig();
+}
+
 mock.timers.reset();
 check('Kein einziger Aufruf ins Netz', netzAufrufe === 0, String(netzAufrufe));
 
@@ -3227,4 +3250,4 @@ if (fehler) {
   console.error(`Generalprobe-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, Absage eines ganzen Mittags, die nächsten Abende in der Bestätigung, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug und die ganze Probe ohne Netz geprüft.');
+console.log('Generalprobe-Prüfung OK: Schranke, Antworten der Probe, doppelte Buchung, Wiederbuchung nach Absage, Absage eines ganzen Mittags, die nächsten Abende in der Bestätigung, doppelte Bestellung (auch nach „dauert länger“), vollständige Sicherung, Gastprofil ohne Auskunft und ohne Anlegen, kein Profil im offenen Betrieb, Sicherung nur mit Schlüssel, unlesbare, unbrauchbare und veränderte Datei (Prüfsumme), Meldung an die Geräte erst nach dem Festschreiben, kein Gastprofil in der Reservierung, Buchung und Bestellung ohne Warten, gleichzeitige Buchungen, der Aufräum-Wecker, jede Löschfrist an ihrer Grenze, Widersprüche über das Einspielen hinweg, Änderungen während einer Mail, SMS, Meldung oder des Nachlesens beim Ticketdienst, Küche und Bildschirm nur mit ihrem Stand, Antworten auf der Warteliste erst nach Rückfrage, erneutes Eintragen, zwei Newsletter-Listen je Adresse, hergegebene Abende, Spalte vor Inhalt, die feste Stunde fürs Aufräumen (auch nach einem verlorenen Wecker), eine geschriebene Zeile je Tipp, gelesen nur der eigene Tag, Abmeldungen nach einem Umzug, die Vorabfrage des Browsers und die ganze Probe ohne Netz geprüft.');
