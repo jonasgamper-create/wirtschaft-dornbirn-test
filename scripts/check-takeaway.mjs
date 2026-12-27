@@ -144,6 +144,13 @@ check('Der Sprung ueberspringt gesperrte Ziele',
   naechsterWerktag('2026-08-24', new Set(['2026-08-25', '2026-08-26'])) === '2026-08-27');
 check('Freitag mit gesperrtem Montag landet am Dienstag',
   naechsterWerktag('2026-08-21', new Set(['2026-08-24'])) === '2026-08-25');
+{
+  // 60 Mittage lassen sich auf einmal zusperren, das sind zwoelf Wochen.
+  const zu = new Set();
+  for (let tag = '2027-01-11'; zu.size < 60; tag = naechsterWerktag(tag)) zu.add(tag);
+  check('Auch nach 60 zugesperrten Mittagen ist der naechste Kochtag ein Werktag',
+    naechsterWerktag('2027-01-08', zu) === '2027-04-05', naechsterWerktag('2027-01-08', zu));
+}
 check('Bestellung an gesperrtem Heute wird Vorbestellung',
   pruefeBestellung({ name: 'Huber', telefon: '+436601234567', posten: [{ id: 'g1', menge: 1 }] },
     { ...rahmen, zu: new Set([heute]) }).bestellung?.vorbestellung === true);

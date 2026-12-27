@@ -176,7 +176,9 @@ export const ERSTE_ABHOLUNG = '11:30';
  * Der naechste Tag, an dem gekocht wird. Samstag und Sonntag fallen aus -
  * und alles, was `zu` enthaelt: Feiertage und vom Wirt gesperrte Tage. Die
  * Menge kommt von aussen, damit diese Datei rein bleibt und der Aufrufer
- * entscheidet, was "zu" heisst.
+ * entscheidet, was "zu" heisst. Gesucht wird 120 Tage weit wie in
+ * feiertage.mjs: auf einmal zusperren lassen sich 60 Mittage. Bis 27.12.2026
+ * war nach 60 Tagen Schluss, und heraus kam ein Samstag.
  */
 export function naechsterWerktag(datum, zu = new Set()) {
   const tag = new Date(`${datum}T12:00:00Z`);
@@ -185,7 +187,7 @@ export function naechsterWerktag(datum, zu = new Set()) {
   do {
     tag.setUTCDate(tag.getUTCDate() + 1);
     schritte += 1;
-  } while (schritte < 60
+  } while (schritte < 120
     && (tag.getUTCDay() === 0 || tag.getUTCDay() === 6 || zu.has(tag.toISOString().slice(0, 10))));
   return tag.toISOString().slice(0, 10);
 }
