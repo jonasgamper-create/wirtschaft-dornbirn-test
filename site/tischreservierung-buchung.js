@@ -5,14 +5,19 @@
 // Dienst laeuft, wird aus dem Formular eine echte Buchung.
 
 import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, trageWartelisteEin } from './haus-api.js?v=61f1dccc';
-import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=f3ceb45b';
-import { istFeiertag, istOffenerTag, naechsterOffenerTag } from './feiertage.mjs?v=def9b961';
+import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=09e155de';
+import { istFeiertag, istOffenerTag, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=894ccb37';
 
 const byId = id => document.getElementById(id);
 // "Dienstag, 29. September" statt "2026-09-29" in der Erfolgsmeldung: der
 // Beleg darunter schreibt das Datum schon so, die Meldung soll nicht anders
 // klingen als der Beleg (gesehen 22.09.).
 const lesbaresDatum = tag => new Date(`${tag}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+const heuteIso = () => {
+  const jetzt = new Date();
+  const zweistellig = zahl => String(zahl).padStart(2, '0');
+  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`;
+};
 start();
 
 async function start() {
@@ -90,7 +95,10 @@ async function start() {
     // 08.09.). Ohne veroeffentlichten Plan bleibt der Kasten weg.
     const { plan, quelle } = await ladePlan('', { pdfErlaubt: false });
     if (!plan || quelle !== 'dienst') { kasten.hidden = true; return; }
-    byId('lunchLiveWoche').textContent = `Wochengerichte ${wochenText(plan)} – frisch vom Haus.`;
+    const wieder = wiederAb(plan);
+    byId('lunchLiveWoche').textContent = wieder
+      ? `${wochenText(plan)}: mittags geschlossen. Ab ${wieder}, kochen wir wieder.`
+      : `Wochengerichte ${wochenText(plan)} – frisch vom Haus.`;
     zeichneWoche(byId('lunchWoche'), plan);
     zeichneAlacarte(byId('lunchAlacarte'), plan);
     const text = legende(plan);
@@ -131,6 +139,39 @@ async function start() {
   }
   zeigeGerichte();
 
+  // ---- Der Status oben: offen, vorbei oder kein Mittagstisch ---------------
+  //
+  // Er kennt Feiertage und die Tage, die das Haus zugesperrt hat. Bis
+  // 27.12.2026 rechnete ihn tischreservierung.js nur nach dem Wochentag: im
+  // Urlaub und am Feiertag stand "Heute geöffnet", am Freitag nach dem Mittag
+  // "Morgen wieder ab 11:30 Uhr".
+
+  // Die zugesperrten Tage, einmal geholt fuer Status, Ampel und Datumsfeld.
+  const geschlossenVomHaus = holeGeschlossen().then(antwort => (Array.isArray(antwort?.tage) ? antwort.tage : []));
+
+  async function zeigeStatus() {
+    const name = document.querySelector('[data-status-name]');
+    const detail = document.querySelector('[data-status-detail]');
+    if (!name || !detail) return;
+    const geschlossen = await geschlossenVomHaus;
+    const heute = heuteIso();
+    const zeit = new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+    const offen = istOffenerTag(heute, geschlossen);
+    if (offen && zeit <= '13:30') {
+      name.textContent = zeit < '11:30' ? 'Heute geöffnet' : 'Jetzt geöffnet';
+      detail.textContent = zeit < '11:30' ? 'Küche ab 11:30 Uhr' : 'Küche bis 13:30 Uhr';
+      return;
+    }
+    const morgen = tagPlus(heute, 1);
+    const weiter = naechsterOffenerTag(morgen, geschlossen);
+    name.textContent = offen ? 'Für heute vorbei' : 'Heute kein Mittagstisch';
+    detail.textContent = weiter === morgen
+      ? 'Morgen wieder ab 11:30 Uhr'
+      : `Wieder ab ${new Date(`${weiter}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  }
+  zeigeStatus();
+  setInterval(zeigeStatus, 60 * 1000);
+
   // ---- Die Ampel: wie voll ist der Mittag heute ----------------------------
   //
   // Sie sagt vor jedem Klick, woran der Gast ist: gruen heisst Platz, Gold
@@ -141,9 +182,11 @@ async function start() {
   async function zeigeAmpel() {
     const kasten = byId('ampelStand');
     if (!kasten) return;
-    const jetzt = new Date();
-    const pad = zahl => String(zahl).padStart(2, '0');
-    const heute = `${jetzt.getFullYear()}-${pad(jetzt.getMonth() + 1)}-${pad(jetzt.getDate())}`;
+    const heute = heuteIso();
+    // An einem geschlossenen Tag sind alle Tische frei - die Ampel sagte
+    // deshalb bis 27.12.2026 auch im Urlaub "Heute Mittag ist noch gut Platz".
+    // Dass zu ist und wann es weitergeht, steht oben im Status.
+    if (!istOffenerTag(heute, await geschlossenVomHaus)) { kasten.hidden = true; return; }
     const antwort = await holeAmpel(heute);
     // Ohne ehrliche Auskunft keine Ampel: lieber nichts sagen als raten.
     if (!antwort?.ok || !antwort.stufe || antwort.stufe === 'vorbei') { kasten.hidden = true; return; }
@@ -165,7 +208,7 @@ async function start() {
   // wer sein Handy um 11:00 weglegt und um 12:30 draufschaut, sieht sonst
   // eine Ampel von vor anderthalb Stunden.
   setInterval(zeigeAmpel, 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) zeigeAmpel(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { zeigeStatus(); zeigeAmpel(); } });
 
   // Die Unvertraeglichkeit erscheint erst, wenn das Merken angehakt ist -
   // ohne Profil gaebe es nichts, worin sie stehen koennte. Und wer den Haken
@@ -258,12 +301,6 @@ async function start() {
   const istWochenende = tag => [0, 6].includes(new Date(`${tag}T12:00:00`).getDay());
   let geschlosseneTage = [];
 
-  const heuteIso = () => {
-    const jetzt = new Date();
-    const zweistellig = zahl => String(zahl).padStart(2, '0');
-    return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`;
-  };
-
   /**
    * Warum das Datum gerade gesprungen ist. Der Hinweis muss den nachladenden
    * Verfuegbarkeitstext ueberleben - sonst sieht der Gast nur, DASS sich der
@@ -345,8 +382,7 @@ async function start() {
     if (!feld) return;
     const heute = heuteIso();
     feld.min = heute;
-    const antwort = await holeGeschlossen();
-    if (Array.isArray(antwort?.tage)) geschlosseneTage = antwort.tage;
+    geschlosseneTage = await geschlossenVomHaus;
     // Aus der Warteliste-Mail kommt der Gast mit ?tag= - dieser Tag hat
     // Vorrang vor dem errechneten Standard, wenn er gueltig und offen ist.
     const gewuenscht = new URLSearchParams(location.search).get('tag');

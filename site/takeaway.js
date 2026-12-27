@@ -3,10 +3,11 @@
 // schickt, waere schlimmer als keines.
 
 import {
-  apiAdresse, bestelleTakeaway, holeBestellStatus, holeMenueplan, holePushSchluessel,
+  apiAdresse, bestelleTakeaway, holeBestellStatus, holeGeschlossen, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte,
 } from './haus-api.js?v=61f1dccc';
+import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=894ccb37';
 
 const byId = id => document.getElementById(id);
 
@@ -494,7 +495,9 @@ async function start() {
   // Erst der Dienst, dann die Datei. Ohne Dienst gibt es keine Bestellung,
   // aber die Karte steht trotzdem - das ist der Grund, warum jemand die Seite
   // aufruft.
-  let antwort = dienstDa ? await holeTakeawayKarte() : null;
+  // Die zugesperrten Tage gleich dazu: der Wochenstreifen soll keinen Tag
+  // anbieten, an dem nicht gekocht wird.
+  let [antwort, zu] = dienstDa ? await Promise.all([holeTakeawayKarte(), holeGeschlossen()]) : [];
   const dienstHatKarte = Boolean(antwort?.ok && Array.isArray(antwort.gerichte) && antwort.gerichte.length);
   if (!dienstHatKarte) antwort = await holeKarteAusDatei();
   if (!antwort?.ok || !Array.isArray(antwort.gerichte) || !antwort.gerichte.length) return;
@@ -504,7 +507,7 @@ async function start() {
   // oder am Sonntag nachschaut, will wissen, was es gibt; eine Seite, die
   // dann nur "geschlossen" sagt, verschweigt genau das, wofuer man
   // hergekommen ist. Zu ist nur das Bestellen, nicht die Karte.
-  zeigeTage();
+  zeigeTage(antwort.bestelltag, zu?.tage);
   uebernimmKarte(antwort);
   // Das Formular steht immer da - es ist der Bestellweg. Ohne laufenden
   // Hausdienst wird es beim offiziellen Lieferservice abgeschlossen.
@@ -1182,8 +1185,14 @@ byId('taBestellen')?.addEventListener('click', async () => {
  * der als naechstes gekocht wird; vergangene Tage stehen grau da statt zu
  * fehlen, damit die Woche als Woche lesbar bleibt. Die Wahl schreibt in das
  * Abholfeld - es gibt nur EINEN Tag, nicht zwei, die auseinanderlaufen.
+ *
+ * Welche Woche das ist, sagt der Dienst (`bestelltag`). Bis 27.12.2026 stand
+ * hier immer die laufende: im Urlaub - und jeden Freitag nach Bestellschluss -
+ * eine Woche, in der man nichts mehr bestellen konnte, waehrend die Bestellung
+ * schon auf die naechste lief. Feiertage und zugesperrte Tage standen mit
+ * Gericht und Preis da und sagten erst nach dem Antippen "haben wir zu".
  */
-function zeigeTage() {
+function zeigeTage(bestelltag, geschlossen = []) {
   const streifen = byId('taTage');
   if (!streifen) return;
   streifen.textContent = '';
@@ -1193,27 +1202,23 @@ function zeigeTage() {
   const jetzt = new Date();
   const heute = alsWert(jetzt);
 
-  // Montag der laufenden Woche; am Wochenende der Montag danach.
-  const montag = new Date(jetzt);
-  const wochentag = montag.getDay();
-  if (wochentag === 0) montag.setDate(montag.getDate() + 1);
-  else if (wochentag === 6) montag.setDate(montag.getDate() + 2);
-  else montag.setDate(montag.getDate() - (wochentag - 1));
+  const montag = montagVon(bestelltag || naechsterOffenerTag(heute, geschlossen));
 
   const knoepfe = [];
   for (let i = 0; i < 5; i++) {
-    const tag = new Date(montag);
-    tag.setDate(montag.getDate() + i);
-    const wert = alsWert(tag);
+    const wert = tagPlus(montag, i);
+    const tag = new Date(`${wert}T12:00:00`);
+    const zu = wert >= heute && !istOffenerTag(wert, geschlossen);
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.className = 'ta-tag';
     knopf.dataset.wert = wert;
-    knopf.disabled = wert < heute;
+    knopf.disabled = wert < heute || zu;
+    if (zu) knopf.dataset.zu = '';
     const name = document.createElement('b');
     name.textContent = tag.toLocaleDateString('de-AT', { weekday: 'long' });
     const datum = document.createElement('span');
-    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' });
+    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' }) + (zu ? ' · geschlossen' : '');
     knopf.append(name, datum);
     knopf.setAttribute('aria-pressed', 'false');
     knopf.addEventListener('click', () => setzeTagAusStreifen(wert));
@@ -1248,7 +1253,7 @@ function zeigeTage() {
   // Blick, nicht nur den gewaehlten Tag. Die Gerichte kommen aus dem
   // Menueplan des Hauses; passt dessen Woche nicht zum Streifen (z. B. am
   // Wochenende vor der Veroeffentlichung), bleibt das Kaestchen ehrlich leer.
-  zeigeWochengerichte(knoepfe, alsWert(montag));
+  zeigeWochengerichte(knoepfe, montag);
 
   // Der Dienst weiss es besser: sagt er "Vorbestellung, Bestelltag X",
   // wandert die Markierung auf X und heute wird gesperrt. Vorher stand die
@@ -1293,7 +1298,7 @@ async function zeigeWochengerichte(knoepfe, streifenMontag) {
 
   knoepfe.forEach((knopf, index) => {
     const gericht = plan.tage[index]?.gerichte?.[0];
-    if (!gericht?.name) return;
+    if (!gericht?.name || 'zu' in knopf.dataset) return;
     // "mittagsgericht:" ist im Kaestchen Rauschen - der Streifen heisst schon so.
     knopf.append(gerichtZeile(
       String(gericht.name).replace(/^mittagsgericht:\s*/i, ''),

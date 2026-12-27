@@ -3,7 +3,8 @@
 // durch, und niemand merkt es vor dem 15. August.
 
 import {
-  feiertageImJahr, istFeiertag, istOffenerTag, naechsterOffenerTag, ostersonntag
+  feiertageImJahr, istFeiertag, istOffenerTag, mittageZwischen, montagVon, naechsterMittag,
+  naechsterOffenerTag, ostersonntag, tagPlus, zeitraeume
 } from '../site/feiertage.mjs';
 
 const errors = [];
@@ -53,9 +54,26 @@ check('Sperre plus Feiertag plus Wochenende springt richtig',
 check('Wochenende vor Feiertagsmontag springt auf Dienstag',
   naechsterOffenerTag('2026-10-24') === '2026-10-27', naechsterOffenerTag('2026-10-24'));
 
+// Urlaub: von bis, ueber zwei Feiertage und den Jahreswechsel
+check('Ein Tag weiter, ueber das Jahr und die Zeitumstellung',
+  tagPlus('2026-12-31', 1) === '2027-01-01' && tagPlus('2027-03-28', 1) === '2027-03-29' && tagPlus('2027-03-01', -1) === '2027-02-28');
+check('Der Montag der Woche', ['2027-01-11', '2027-01-13', '2027-01-17'].every(tag => montagVon(tag) === '2027-01-11'));
+const urlaub = mittageZwischen('2026-12-28', '2027-01-08');
+check('Der Urlaub vom 28.12. bis 08.01. sind acht Mittage',
+  urlaub.join(' ') === '2026-12-28 2026-12-29 2026-12-30 2026-12-31 2027-01-04 2027-01-05 2027-01-07 2027-01-08', urlaub.join(' '));
+check('Ein Feiertag und ein Wochenende sind kein Mittag', mittageZwischen('2027-01-01', '2027-01-03').length === 0);
+check('Rueckwaerts gibt es nichts zuzusperren', mittageZwischen('2027-01-08', '2027-01-07').length === 0);
+check('Ein vertipptes Jahr bricht beim 61. Mittag ab', mittageZwischen('2026-12-28', '2206-12-28').length === 61);
+check('Der Urlaub ist ein Zeitraum, nicht acht', JSON.stringify(zeitraeume([...urlaub].reverse())) === JSON.stringify([urlaub]));
+check('Ein offener Tag dazwischen trennt ihn',
+  JSON.stringify(zeitraeume(urlaub.filter(tag => tag !== '2027-01-05')).map(raum => raum.length)) === '[5,2]');
+check('Im Urlaub geht es am 11.01. weiter', naechsterMittag('2026-12-28', '2026-12-29', urlaub) === '2027-01-11');
+check('Eine Woche danach beginnt mit ihrem Montag', naechsterMittag('2027-01-18', '2026-12-29', urlaub) === '2027-01-18');
+check('In der laufenden Woche zaehlt heute', naechsterMittag('2027-01-11', '2027-01-13') === '2027-01-13');
+
 if (errors.length) {
   console.error(`\nFeiertags-Prüfung fehlgeschlagen (${errors.length}):`);
   for (const zeile of errors) console.error(`  - ${zeile}`);
   process.exit(1);
 }
-console.log('Feiertags-Prüfung OK: Osterformel gegen fünf Kalenderjahre, 13 Feiertage, offene Tage und Standardtag geprüft.');
+console.log('Feiertags-Prüfung OK: Osterformel gegen fünf Kalenderjahre, 13 Feiertage, offene Tage, Standardtag und Urlaub geprüft.');

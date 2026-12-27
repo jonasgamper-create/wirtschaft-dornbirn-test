@@ -76,6 +76,8 @@ function tagesWort(datum) {
   morgen.setDate(heute.getDate() + 1);
   if (datum === alsWert(morgen)) return 'Morgen';
   const tag = new Date(`${datum}T12:00:00`);
-  return tag.toLocaleDateString('de-AT', { weekday: 'long' });
+  // Eine Woche und weiter weg (Urlaub): "Montag" allein hiesse der naechste.
+  const weit = tag - heute > 6 * 86400000;
+  return tag.toLocaleDateString('de-AT', { weekday: 'long', ...(weit ? { day: 'numeric', month: 'long' } : {}) });
 }
 zeigeTagesgericht();

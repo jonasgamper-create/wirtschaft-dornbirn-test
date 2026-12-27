@@ -8,11 +8,12 @@
 // (montag:, vital-gericht:), rechts der Preis, darunter die Beilagen, dann
 // eine duenne Linie. Unten die Fussnote.
 //
-// Woche und Datum werden hier ein zweites Mal gerechnet (das Original steht
-// in server/src/menueplan.mjs, das im Browser nicht laeuft). Beide Fassungen
+// Die Woche wird hier ein zweites Mal beschriftet (das Original steht in
+// server/src/menueplan.mjs, das im Browser nicht laeuft). Beide Fassungen
 // sind absichtlich gleich kurz.
 
-import { holeKarteInfo, holeMenueplan, karteAdresse } from './haus-api.js?v=61f1dccc';
+import { istFeiertag, naechsterMittag, tagPlus } from './feiertage.mjs?v=894ccb37';
+import { holeGeschlossen, holeKarteInfo, holeMenueplan, karteAdresse } from './haus-api.js?v=61f1dccc';
 
 export const WOCHENTAGE = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'];
 const MONATE = ['jänner', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august',
@@ -27,19 +28,13 @@ export const ALLERGEN_NAMEN = {
 
 export const alsPreis = wert => `€ ${Number(wert).toFixed(2).replace('.', ',')}`;
 
-export function datumPlus(datum, tage) {
-  const d = new Date(`${datum}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + tage);
-  return d.toISOString().slice(0, 10);
-}
-
 /** "31. august – 04. september" */
 export function wochenText(plan) {
   const schreib = datum => {
     const [, monat, tag] = datum.split('-');
     return `${tag}. ${MONATE[Number(monat) - 1]}`;
   };
-  return `${schreib(plan.montag)} – ${schreib(datumPlus(plan.montag, 4))}`;
+  return `${schreib(plan.montag)} – ${schreib(tagPlus(plan.montag, 4))}`;
 }
 
 /**
@@ -48,8 +43,10 @@ export function wochenText(plan) {
  * zurueck. Ohne beides die hinterlegte Ersatzwoche aus dem Repo.
  */
 export async function ladePlan(wurzel = '', { pdfErlaubt = true } = {}) {
-  const dienst = await holeMenueplan();
-  if (dienst?.ok && dienst.plan) return { plan: dienst.plan, quelle: 'dienst' };
+  const [dienst, zu] = await Promise.all([holeMenueplan(), holeGeschlossen()]);
+  // Die zugesperrten Tage reisen mit dem Plan: an ihnen steht auf der Karte
+  // "mittags geschlossen" statt eines Gerichts, das es nicht gibt.
+  if (dienst?.ok && dienst.plan) return { plan: { ...dienst.plan, geschlossen: zu?.tage || [] }, quelle: 'dienst' };
   // Die Faltkarte kann mit einem PDF nichts anfangen - sie setzt selbst.
   // Sie bekommt dann die Ersatzwoche und sagt dazu, dass noch kein Plan da ist.
   if (dienst?.ok && pdfErlaubt) {
@@ -94,11 +91,41 @@ export function gruppenKopf(ziel, titel, fenster = '', hinweis = '') {
   if (hinweis) ziel.append(el('p', 'karte-hinweis', hinweis));
 }
 
-/** Montag bis Freitag, dann Vital und Vegi - jede Zeile mit ihrem Preis. */
+/**
+ * Kommt in der Woche des Plans kein Mittag mehr (Urlaub), der Tag, ab dem
+ * wieder gekocht wird: "montag, 11. jänner". Sonst leer. Die hinterlegte
+ * Ersatzwoche (ohne `geschlossen`) wird nicht gegen den Kalender gehalten -
+ * sie liegt in der Vergangenheit.
+ */
+export function wiederAb(plan) {
+  if (!plan.geschlossen) return '';
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+  const tag = naechsterMittag(plan.montag, heute, plan.geschlossen);
+  return tag > tagPlus(plan.montag, 4)
+    ? new Date(`${tag}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }).toLowerCase()
+    : '';
+}
+
+/**
+ * Montag bis Freitag, dann Vital und Vegi - jede Zeile mit ihrem Preis.
+ *
+ * An Feiertagen und zugesperrten Tagen steht "mittags geschlossen": bis
+ * 27.12.2026 stand dort ein Gericht samt Preis, auch fuer den Neujahrstag.
+ */
 export function zeichneWoche(ziel, plan) {
   ziel.textContent = '';
   gruppenKopf(ziel, 'wochengerichte', plan.fenster, plan.hinweis);
+  const wieder = wiederAb(plan);
+  if (wieder) {
+    ziel.append(zeile({ name: 'mittags geschlossen', beilage: `ab ${wieder}, kochen wir wieder.` }));
+    return;
+  }
   plan.tage.forEach((tag, i) => {
+    const datum = tagPlus(plan.montag, i);
+    if (plan.geschlossen && (istFeiertag(datum) || plan.geschlossen.includes(datum))) {
+      ziel.append(zeile({ name: 'mittags geschlossen' }, { praefix: WOCHENTAGE[i] }));
+      return;
+    }
     tag.gerichte.forEach((gericht, n) => {
       // Das zweite Gericht eines Tages heisst schlicht "oder:", nicht
       // "dienstag oder:" - so las es sich wie eine Frage (Kunde, 22.09.).
