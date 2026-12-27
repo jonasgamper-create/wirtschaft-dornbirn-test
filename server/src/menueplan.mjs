@@ -152,7 +152,7 @@ export function tagIndex(datum) {
 /**
  * Die Takeaway-Karte aus dem Plan. Mit Abholtag: das Gericht dieses Tages,
  * dazu Vital und A la carte - genau das, was es an dem Tag gibt. Ohne Datum:
- * alles - fuer den Kuechenzettel, der jede bestellte Kennung kennen muss.
+ * die ganze Woche.
  *
  * Die Kennungen sind stabil (m1-1 = Montag, erstes Gericht; v1; a1): eine
  * Bestellung nennt sie, und der Dienst findet das Gericht wieder, egal an

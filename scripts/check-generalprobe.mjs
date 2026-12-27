@@ -397,6 +397,7 @@ mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEUTE}T09:00:00Z`) });
     (await haus.gastAbsage(erste.token)).schon === true && reservierungen(db).filter(r => r.status !== 'storniert').length === 1);
 }
 // Das Haus sagt einen ganzen Mittag ab - auch mittendrin, wenn schon wer sitzt.
+// Im Testdienst, der nie eine Mail verschickt; mit echtem Versand siehe 3t.
 {
   const { haus, db, fertig } = baueHaus();
   const bucht = (name, kontakt) => haus.buche({ name, date: DIENSTAG, time: '12:00', guests: 2, kontakt }, HEUTE, '');
@@ -2997,6 +2998,23 @@ for (const [was, antwort, erwartet] of [
     await fertig();
   }
   {
+    // Am Montag ging das Gulasch gut. Am Dienstag gibt es keines - also steht
+    // auf dem Zettel fuer Dienstag auch keines.
+    const { haus, fertig } = baueHaus();
+    await haus.setzeMenueplan(DIESE);
+    await haus.bestelleTakeaway({ ...gast, posten: [{ id: 'm1-1', menge: 4 }] }, HEUTE, '10:00');
+    await haus.bestelleTakeaway({ ...gast, name: 'Ute Beispiel', datum: DIENSTAG, posten: [{ id: 'm2-1', menge: 2 }] }, HEUTE, '10:00');
+    const zettel = async () => (await haus.kuechenzettel(DIENSTAG)).zeilen.map(zeile => `${zeile.name} ${zeile.bestellt}`).sort().join(', ');
+    const vorher = await zettel();
+    check('Kuechenzettel: nur Gerichte, die es an dem Tag gibt', vorher === 'Burger 0, mittagsgericht: Schnitzel 2, vital: Salatteller 0', vorher);
+    // Kocht das Haus am Dienstag doch etwas anderes, bleibt Bestelltes stehen.
+    await haus.setzeMenueplan(gerichteAb(HEUTE, ['Gulasch', 'Strudel', 'Knoedel', 'Fisch', 'Nudeln']));
+    const danach = await zettel();
+    check('Kuechenzettel: was schon bestellt ist, verschwindet nicht mit dem Gericht',
+      danach === 'Burger 0, mittagsgericht: Schnitzel 2, mittagsgericht: Strudel 0, vital: Salatteller 0', danach);
+    await fertig();
+  }
+  {
     // Montags um 07:15: "Das kochen wir diese Woche".
     const { haus, db, fertig } = baueHaus(MIT_VERSAND);
     await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
@@ -3066,6 +3084,140 @@ for (const [was, antwort, erwartet] of [
       (await haus.bestelleTakeaway({ ...gast, datum: karte.bestelltag, posten: [{ id: 'm1-1', menge: 1 }] }, HEUTE, '10:00')).ok === true);
     await fertig();
   }
+}
+
+// ---- 3t. Zugesperrt heisst zugesperrt - und wer abgesagt wird, erfaehrt es ------------------
+//
+// Funde der Pruefung vom 27.12.2026: eine App, die ueber Nacht offen blieb,
+// sperrte gestern statt heute; ging die Absage-Mail nicht hinaus, stand der Gast
+// nirgends; fuer einen zugesperrten Tag liess sich weiter "ein Tisch ist frei"
+// verschicken; die Wochenmail kam in einer Woche, in der gar nicht gekocht wird.
+{
+  const { haus, db, fertig } = baueHaus();
+  const vorbei = await haus.setzeTagZu('2027-01-08', true);
+  check('Zusperren: ein vergangener Tag geht nicht - sonst glaubt das Haus, es habe den heutigen gesperrt',
+    vorbei.ok === false && vorbei.grund === 'vergangen' && !lieseEinstellung(db, 'geschlosseneTage'), JSON.stringify(vorbei));
+  check('Zusperren: heute geht', (await haus.setzeTagZu(HEUTE, true)).ok === true && lieseEinstellung(db, 'geschlosseneTage').join() === HEUTE);
+  await fertig();
+}
+{
+  const HUBER = { name: 'Hubert Beispiel', kontakt: { email: 'hubert@example.org' } };
+  const RUFT = { name: 'Rosa Beispiel', kontakt: { telefon: '0660 1234567' } };
+  /** Zwei Gaeste am Dienstag, dann sagt das Haus den Tag ab. */
+  const sagtAb = async (umgebung, wie = {}, grund = '') => {
+    const { haus, db, fertig } = baueHaus(umgebung);
+    await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
+      for (const gast of [HUBER, RUFT]) await haus.buche({ ...gast, date: DIENSTAG, time: '12:00', guests: 2 }, HEUTE, '');
+      await fertig();
+    } });
+    const { ergebnis, briefe } = await waehrendDesVersands({ geschieht: () => wie.geschieht?.(haus, db), erloschen: wie.erloschen || '', versand: () => haus.tagAbsage(DIENSTAG, grund) });
+    await fertig();
+    const hubert = reservierungen(db).find(party => party.name === HUBER.name);
+    return { ergebnis, briefe, hubert, anrufen: (ergebnis.anrufen || []).map(gast => gast.name).sort().join() };
+  };
+  const geht = await sagtAb(MIT_VERSAND);
+  check('Tagesabsage: geht die Mail hinaus, steht nur auf der Anrufliste, wer keine Adresse hat',
+    geht.ergebnis.abgesagt === 2 && geht.anrufen === 'Rosa Beispiel' && geht.briefe.length === 1 && !('absageOffen' in geht.hubert), `${geht.anrufen} ${JSON.stringify(geht.hubert)}`);
+  check('Tagesabsage: ohne eigenen Grund steht ein ehrlicher Satz da - und das Haus als Absender der Absage',
+    geht.hubert.stornoGrund === 'Wir kochen an diesem Tag leider nicht mittags.' && geht.briefe[0].includes('Wir kochen an diesem Tag leider nicht mittags.'), geht.hubert.stornoGrund);
+  const eigener = await sagtAb(MIT_VERSAND, {}, '  Wasserrohrbruch.  ');
+  check('Tagesabsage: der eigene Grund bleibt der eigene', eigener.hubert.stornoGrund === 'Wasserrohrbruch.' && eigener.briefe[0].includes('Wasserrohrbruch.'), eigener.hubert.stornoGrund);
+  const abgelehnt = await sagtAb(MIT_VERSAND, { erloschen: 'brevo' });
+  const hubertAufDerListe = abgelehnt.ergebnis.anrufen.find(gast => gast.name === HUBER.name);
+  check('Tagesabsage: nimmt der Versand die Mail nicht an, steht auch dieser Gast auf der Anrufliste',
+    abgelehnt.anrufen === 'Hubert Beispiel,Rosa Beispiel' && hubertAufDerListe.email === HUBER.kontakt.email && abgelehnt.hubert.absageOffen === true, JSON.stringify(abgelehnt.ergebnis.anrufen));
+  check('Tagesabsage: das weiss auch die Wirt-Ansicht - im selben Stand, den sie zurueckbekommt',
+    abgelehnt.ergebnis.stand.parties.find(party => party.name === HUBER.name).absageOffen === true);
+  const ohneVersand = await sagtAb({ MAILVERSAND_EINRICHTEN: 'ja' });
+  check('Tagesabsage: ohne eingerichteten Versand sind alle anzurufen', ohneVersand.anrufen === 'Hubert Beispiel,Rosa Beispiel', ohneVersand.anrufen);
+  const testdienst = await sagtAb({});
+  check('Tagesabsage: der Testdienst verschickt nie und sagt trotzdem dasselbe wie das Original', testdienst.anrufen === 'Rosa Beispiel' && testdienst.briefe.length === 0, testdienst.anrufen);
+  const { sendeMail } = await import('../server/src/mail.mjs');
+  const ohneNetz = globalThis.fetch;
+  globalThis.fetch = async (_, sendung) => { if (sendung.signal instanceof AbortSignal) throw new DOMException('zu lange', 'TimeoutError'); return new Response('{}', { status: 201 }); };
+  const haengt = await sendeMail({ BREVO_KEY: 'test', BREVO_ABSENDER: 'haus@example.org' }, {});
+  globalThis.fetch = ohneNetz;
+  check('Tagesabsage: antwortet der Versand nicht, wartet das Haus nicht ewig - auch das ist ein Anruf', haengt.ok === false && haengt.grund === 'netz', JSON.stringify(haengt));
+  // Waehrend die Mail unterwegs ist, nimmt ein zweites Geraet Hubert aus der Liste.
+  const weg = await sagtAb(MIT_VERSAND, { geschieht: (haus, db) => haus.aktion({ art: 'entfernen', id: reservierungen(db).find(party => party.name === HUBER.name).id }) });
+  check('Tagesabsage: wen das Haus waehrend des Versands entfernt, der kommt nicht zurueck', weg.hubert === undefined, JSON.stringify(weg.hubert));
+}
+{
+  // Berta wartet auf einen Tisch am Dienstag. Dann sperrt das Haus zu.
+  const { haus, fertig } = baueHaus(MIT_VERSAND);
+  await haus.wartelisteEintragen({ name: 'Berta Beispiel', email: 'berta@example.org', datum: DIENSTAG, personen: 2 });
+  const schreibt = () => waehrendDesVersands({ geschieht: async () => {}, versand: () => haus.mittagWartelisteAktion({ art: 'mail', datum: DIENSTAG, email: 'berta@example.org' }) });
+  await haus.setzeTagZu(DIENSTAG, true);
+  const zu = await schreibt();
+  await haus.setzeTagZu(DIENSTAG, false);
+  const offen = await schreibt();
+  check('Warteliste Mittag: fuer einen zugesperrten Tag geht kein "ein Tisch ist frei" hinaus - auch nicht von Hand',
+    zu.ergebnis.ok === false && zu.ergebnis.grund === 'geschlossen' && zu.briefe.length === 0 && offen.ergebnis.ok === true && offen.briefe.length === 1, JSON.stringify([zu.ergebnis, offen.ergebnis]));
+  await fertig();
+}
+{
+  const wochenplan = (montag, name) => ({ montag, preise: { mittag: '12,50', vital: '13,50' },
+    tage: [name, 'Schnitzel', 'Knoedel', 'Fisch', 'Nudeln'].map(gericht => ({ gerichte: [{ name: gericht }] })), vital: [], alacarte: [] });
+  {
+    // Die ganze Woche ab 11.1. ist zu, der Plan gilt schon fuer sie.
+    const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+    await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
+      await haus.newsletterAnmeldung({ email: 'ursula@example.org', einwilligung: true, liste: 'mittagskarte' }, 'https://dienst.example.org');
+      await fertig();
+    } });
+    await haus.newsletterJa(db.prepare('SELECT token FROM newsletter').get().token);
+    await haus.setzeMenueplan(wochenplan(HEUTE, 'Gulasch'));
+    for (const tag of ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']) await haus.setzeTagZu(tag, true);
+    const montags = async zeit => { uhrAuf(zeit); return (await waehrendDesVersands({ geschieht: async () => {}, versand: () => haus.wochenkarteVersand('https://dienst.example.org') })).briefe.length; };
+    const [zuWoche, offeneWoche] = [await montags(`${HEUTE}T06:15:00Z`), await montags('2027-01-18T06:15:00Z')];
+    check('Wochenmail: ist die ganze Woche zu, wartet sie auf die erste offene', zuWoche === 0 && offeneWoche === 1, `${zuWoche} ${offeneWoche}`);
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+  }
+  {
+    // Die App ist seit Freitagmittag offen. Am Abend legt der Dienst den Entwurf
+    // fuer die kommende Woche an; am Sonntag wird im alten Formular die neue
+    // Woche eingetragen und veroeffentlicht.
+    const { haus, fertig } = baueHaus();
+    uhrAuf('2027-01-15T19:30:00Z');
+    await haus.setzeMenueplan(wochenplan(HEUTE, 'Gulasch'));
+    await haus.legeEntwurfAn('2027-01-15');
+    const amFreitag = await haus.setzeMenueplan(wochenplan(HEUTE, 'Gulasch mit Knoedel')).then(() => haus.menueplan());
+    uhrAuf('2027-01-17T09:00:00Z');
+    await haus.setzeMenueplan(wochenplan(HEUTE, 'Braten'));
+    const amSonntag = await haus.menueplan();
+    check('Entwurf: was am Wochenende veroeffentlicht wird, ersetzt ihn - sonst laege die alte Woche weiter im Formular',
+      amFreitag.entwurf?.montag === '2027-01-18' && amSonntag.entwurf === null && amSonntag.plan.montag === '2027-01-18' && amSonntag.plan.tage[0].gerichte[0].name === 'Braten',
+      JSON.stringify([amFreitag.entwurf?.montag, amSonntag.entwurf?.montag, amSonntag.plan.montag]));
+    await fertig();
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+  }
+}
+{
+  // Der Menueplan ist die Karte. Der Tageszettel verlangte trotzdem jeden Morgen
+  // im Betreff nach einer, solange kein PDF hochgeladen war.
+  const { haus, fertig } = baueHaus({ ...MIT_VERSAND, WIRT_MAIL: 'wirt@example.org' });
+  const betreff = async () => JSON.parse((await waehrendDesVersands({ geschieht: async () => {}, versand: () => haus.tageszettel() })).briefe[0]).subject;
+  const ohnePlan = await betreff();
+  await haus.setzeMenueplan({ montag: HEUTE, preise: { mittag: '12,50', vital: '13,50' }, tage: [{ gerichte: [{ name: 'Gulasch' }] }], vital: [], alacarte: [] });
+  const mitPlan = await betreff();
+  check('Tageszettel: "KARTE FEHLT" steht nur da, wenn es weder Plan noch PDF gibt',
+    ohnePlan.includes('KARTE FEHLT') && mitPlan.startsWith('Tageszettel') && !mitPlan.includes('KARTE FEHLT'), JSON.stringify([ohnePlan, mitPlan]));
+  await fertig();
+}
+{
+  // Ein frisch angelegter Dienst: gezaehlt wird schon beim Buchen.
+  const { haus, db, fertig } = baueHaus();
+  const bucht = (name, guests) => haus.buche({ name, date: DIENSTAG, time: '12:00', guests, kontakt: { email: `${name.split(' ')[0].toLowerCase()}@example.org` } }, HEUTE, '');
+  await bucht('Zita Beispiel', 2);
+  await bucht('Zeno Beispiel', 3);
+  await fertig();
+  const [erster, zweiter] = [(await haus.zahlen('2027-01')).summen, (await haus.zahlen('2027-01')).summen];
+  check('Monatszahlen: der erste Blick zaehlt nichts doppelt', erster.reservierungen === 2 && erster.gaeste === 5 && zweiter.reservierungen === 2, JSON.stringify(erster));
+  // Bestand aus der Zeit vor der Zaehlliste (oder aus einer Datei ohne sie).
+  db.exec('DELETE FROM zahlen');
+  db.exec("DELETE FROM einstellungen WHERE schluessel = 'zahlenGestartet'");
+  const nachgezaehlt = (await haus.zahlen('2027-01')).summen;
+  check('Monatszahlen: ist die Zaehlliste leer, wird einmal nachgezaehlt', nachgezaehlt.reservierungen === 2 && nachgezaehlt.gaeste === 5, JSON.stringify(nachgezaehlt));
 }
 
 mock.timers.reset();

@@ -311,7 +311,9 @@ export async function sendeMail(env, paket) {
     const antwort = await fetch(BREVO, {
       method: 'POST',
       headers: { 'api-key': schluessel, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(paket)
+      body: JSON.stringify(paket),
+      // Die Absage eines ganzen Mittags wartet auf das Ergebnis - aber nicht ewig.
+      signal: AbortSignal.timeout(20000)
     });
     if (!antwort.ok) {
       // Brevos Fehlercode und -meldung nennen die Ursache ("sender not

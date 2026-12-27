@@ -67,6 +67,10 @@ check('Ein vertipptes Jahr bricht beim 61. Mittag ab', mittageZwischen('2026-12-
 check('Der Urlaub ist ein Zeitraum, nicht acht', JSON.stringify(zeitraeume([...urlaub].reverse())) === JSON.stringify([urlaub]));
 check('Ein offener Tag dazwischen trennt ihn',
   JSON.stringify(zeitraeume(urlaub.filter(tag => tag !== '2027-01-05')).map(raum => raum.length)) === '[5,2]');
+// Auf einmal zusperren lassen sich 60 Mittage, das sind rund zwoelf Wochen.
+const lang = mittageZwischen('2027-01-13', '2027-04-07');
+check('Auch hinter dem laengsten Urlaub steht der erste offene Mittag',
+  lang.length === 60 && naechsterOffenerTag('2027-01-13', lang) === '2027-04-08', `${lang.length} ${naechsterOffenerTag('2027-01-13', lang)}`);
 check('Im Urlaub geht es am 11.01. weiter', naechsterMittag('2026-12-28', '2026-12-29', urlaub) === '2027-01-11');
 check('Eine Woche danach beginnt mit ihrem Montag', naechsterMittag('2027-01-18', '2026-12-29', urlaub) === '2027-01-18');
 check('In der laufenden Woche zaehlt heute', naechsterMittag('2027-01-11', '2027-01-13') === '2027-01-13');

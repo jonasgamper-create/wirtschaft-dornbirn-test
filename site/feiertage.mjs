@@ -76,12 +76,12 @@ export function istOffenerTag(datum, geschlossene = []) {
 /**
  * Der naechste Tag, an dem gekocht wird - ab `von` einschliesslich. Das ist
  * der Standardtag im Reservierungsformular: heute, wenn heute offen ist,
- * sonst der naechste offene. Nach 60 Tagen wird abgebrochen; wer zwei Monate
- * durchgehend zusperrt, hat andere Sorgen als ein Formularfeld.
+ * sonst der naechste offene. Nach 120 Tagen wird abgebrochen: auf einmal
+ * zusperren lassen sich 60 Mittage (mittageZwischen), das sind zwoelf Wochen.
  */
 export function naechsterOffenerTag(von, geschlossene = []) {
   const datum = new Date(`${von}T12:00:00Z`);
-  for (let schritt = 0; schritt < 60; schritt += 1) {
+  for (let schritt = 0; schritt < 120; schritt += 1) {
     const kandidat = iso(datum.getUTCFullYear(), datum.getUTCMonth() + 1, datum.getUTCDate());
     if (istOffenerTag(kandidat, geschlossene)) return kandidat;
     datum.setUTCDate(datum.getUTCDate() + 1);

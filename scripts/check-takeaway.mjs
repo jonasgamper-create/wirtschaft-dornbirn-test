@@ -338,7 +338,9 @@ const HEUTE = '2026-08-24';
 
 // Ohne Vergangenheit wird gleichmaessig verteilt - und der Zettel sagt das.
 const ohneErfahrung = kuechenzettel({
-  gerichte: zettelKarte, bestellungen: [], parties: [{ date: HEUTE, guests: 10 }], date: HEUTE
+  gerichte: zettelKarte, bestellungen: [], date: HEUTE,
+  // Sieben weitere haben abgesagt: fuer sie wird nicht gekocht.
+  parties: [{ date: HEUTE, guests: 10 }, { date: HEUTE, guests: 7, status: 'storniert' }]
 });
 check('Ohne Vergangenheit keine behauptete Erfahrung', ohneErfahrung.ausErfahrung === false);
 check('Ohne Vergangenheit gleichmaessig verteilt',

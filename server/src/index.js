@@ -22,7 +22,7 @@ import { shift } from '../../site/table-assignment.mjs';
 import { gleicherKontakt, pruefeKontakt } from './kontakt.mjs';
 import { HALTBAR_SEKUNDEN, pruefePushAnmeldung, schickePush } from './push.mjs';
 import { fuerDieGaesteseite, ordneEigeneEvents, pruefeEigenesEvent } from './eigene-events.mjs';
-import { feiertageImJahr, istFeiertag } from '../../site/feiertage.mjs';
+import { feiertageImJahr, istFeiertag, montagVon, naechsterOffenerTag, tagPlus } from '../../site/feiertage.mjs';
 import { fuerDenWirt, raeumeAufProfile, schluesselFuer, widerrufe } from './gast.mjs';
 import {
   alsZeile, anmeldungenAus, bestaetige, empfaenger, listeVon, machEintrag, pruefeAnmeldung, raeumeAufOffene, sperrschluessel
@@ -1576,6 +1576,7 @@ export class Haus extends DurableObject {
     const art = String(befehl?.art || '');
 
     if (art === 'mail') {
+      if (this.#tagIstZu(datum)) return { ok: false, grund: 'geschlossen' };
       const ergebnis = await this.#mittagVerstaendigen(eintrag);
       // Frisch gelesen - siehe eventWartelisteAktion. Und nur derselbe Eintrag:
       // wer sich waehrend der Mail aus- und neu eingetragen hat, wartet wieder.
@@ -1934,6 +1935,9 @@ export class Haus extends DurableObject {
 
   async setzeTagZu(datum, zu) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(datum || ''))) return { ok: false, grund: 'datum' };
+    // Eine App, die ueber Nacht offen blieb, meint mit "morgen" noch gestern.
+    // Ein "ok" hiesse fuer das Haus: heute ist zu.
+    if (zu && String(datum) < jetztImHaus().datum) return { ok: false, grund: 'vergangen' };
     const liste = new Set(this.#geschlossen());
     if (zu) liste.add(String(datum)); else liste.delete(String(datum));
     this.#schreib('geschlosseneTage', [...liste].sort());
@@ -2056,9 +2060,13 @@ export class Haus extends DurableObject {
    * Wolfgang sagt einen ganzen Mittag ab. Jeder Gast mit Mailadresse bekommt
    * die Absage samt zurueckgezogenem Termin; wer nur eine Nummer hinterlassen
    * hat, steht in der Anrufliste. Diese Liste ist der ehrliche Teil: sie
-   * verschwindet nicht, nur weil der Rest automatisch ging.
+   * verschwindet nicht, nur weil der Rest automatisch ging - und seit
+   * 27.12.2026 steht auch darauf, wessen Mail nicht hinausging.
    */
-  async tagAbsage(tag, grund) {
+  async tagAbsage(tag, eigenerGrund) {
+    // Am Grund erkennt die Wirt-Ansicht, dass das Haus abgesagt hat und nicht
+    // der Gast. Leer bleibt er deshalb nie.
+    const grund = String(eigenerGrund || '').trim() || 'Wir kochen an diesem Tag leider nicht mittags.';
     // Absagen und offen lassen widerspricht sich: wer den Mittag absagt,
     // sperrt ihn. Sonst bucht die naechste Person eine Minute spaeter neu.
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(tag || ''))) {
@@ -2070,18 +2078,25 @@ export class Haus extends DurableObject {
     // Haus mitten im Mittag zusperren muss.
     const betroffen = this.#amTag(String(tag || ''))
       .filter(party => party.status !== 'storniert' && !party.arrived && !party.left);
-    const anrufen = [];
-    for (const party of betroffen) {
-      const storniert = this.#storniere(party, grund);
-      this.#sichere(storniert);
-      if (storniert.kontakt?.email) {
-        this.ctx.waitUntil(this.#schickeAbsage(storniert, { grund, vomHaus: true }));
-      } else {
-        anrufen.push({
-          name: storniert.name, zeit: storniert.time, telefon: storniert.kontakt?.telefon || null
-        });
-      }
-    }
+    // Erst steht alles als abgesagt und offen da, dann gehen die Mails hinaus:
+    // bricht mittendrin etwas ab, ist hoechstens einer zu viel anzurufen.
+    const abgesagt = betroffen.map(party => ({ ...this.#storniere(party, grund), absageOffen: true }));
+    for (const party of abgesagt) this.#sichere(party);
+    // Der Testdienst verschickt nie. Er soll sich verhalten wie das Original:
+    // dort steht auf der Liste nur, wer keine Mailadresse hat.
+    const testdienst = String(this.env?.MAILVERSAND_EINRICHTEN || '').toLowerCase() === 'nein';
+    const nichtErreicht = await Promise.all(abgesagt.map(async party => {
+      const ergebnis = await this.#schickeAbsage(party, { grund, vomHaus: true }).catch(() => ({ ok: false }));
+      if (!ergebnis.ok && (!testdienst || !party.kontakt?.email)) return [party];
+      // Frisch gelesen: waehrend der Mail kann das Haus den Eintrag geaendert
+      // oder entfernt haben.
+      const { absageOffen, ...frisch } = this.#amTag(party.date).find(eintrag => eintrag.id === party.id) || {};
+      if (absageOffen) this.#sichere(frisch);
+      return [];
+    }));
+    const anrufen = nichtErreicht.flat().map(party => ({
+      name: party.name, zeit: party.time, telefon: party.kontakt?.telefon || null, email: party.kontakt?.email || null
+    }));
     if (betroffen.length) this.#meldeAenderung();
     return { ok: true, abgesagt: betroffen.length, anrufen, stand: this.#stand() };
   }
@@ -2393,9 +2408,11 @@ export class Haus extends DurableObject {
     const geprueft = normalisiereMenueplan(roh, new Date().toISOString());
     if (!geprueft.ok) return geprueft;
     this.#schreib('menueplan', geprueft.plan);
-    // Ein Entwurf, der jetzt bestaetigt wurde, hat seinen Zweck erfuellt.
+    // Ein Entwurf, der jetzt bestaetigt wurde, hat seinen Zweck erfuellt. Es
+    // zaehlt die Woche, fuer die der Plan ab jetzt gilt: am Wochenende ist das
+    // schon die kommende, auch wenn im Formular noch die alte steht.
     const entwurf = this.#lies('menueplanEntwurf', null);
-    if (entwurf && entwurf.montag <= geprueft.plan.montag) this.#schreib('menueplanEntwurf', null);
+    if (entwurf && entwurf.montag <= fortgeschrieben(geprueft.plan, jetztImHaus().datum).montag) this.#schreib('menueplanEntwurf', null);
     this.#meldeAenderung();
     return { ok: true, plan: geprueft.plan, unpassend: this.#unpassendeBestellungen(geprueft.plan.montag) };
   }
@@ -2446,8 +2463,7 @@ export class Haus extends DurableObject {
 
   /**
    * Was bestellbar ist - aus dem Plan, sonst aus der Textkarte. Mit Abholtag
-   * nur das, was es an dem Tag gibt; ohne Datum alles (Kuechenzettel: er muss
-   * jede bestellte Kennung kennen).
+   * nur das, was es an dem Tag gibt; ohne Datum die ganze Woche.
    */
   #takeawayGerichte(datum = '') {
     const plan = fortgeschrieben(this.#lies('menueplan', null), jetztImHaus().datum);
@@ -2692,7 +2708,7 @@ export class Haus extends DurableObject {
       vorbestellungen: vorbestellungen.length,
       portionen: vorbestellungen.reduce((summe, bestellung) =>
         summe + (bestellung.posten || []).reduce((n, posten) => n + posten.menge, 0), 0),
-      karteDa: Boolean(this.#lies('karteStand', null)),
+      karteDa: (await this.karteInfo()).da,
       warteliste: this.wartelisteZahl(heute),
       geschlossen: this.#geschlossen().includes(heute)
     });
@@ -2769,7 +2785,11 @@ export class Haus extends DurableObject {
     // "Das kochen wir diese Woche": gilt der Plan erst ab einem spaeteren
     // Montag (im Urlaub vorbereitet), wartet die Mail auf diesen. Bis 27.12.2026
     // kam sie in der geschlossenen Woche - und zum Start keine mehr.
-    if (plan && plan.montag > jetztImHaus().datum) return { ok: true, versendet: 0, grund: 'kommende_woche' };
+    const heute = jetztImHaus().datum;
+    if (plan && plan.montag > heute) return { ok: true, versendet: 0, grund: 'kommende_woche' };
+    // Und ist die ganze Woche zu, kochen wir nichts: sie kommt am ersten
+    // Montag, in dessen Woche wieder gekocht wird.
+    if (naechsterOffenerTag(heute, this.#geschlossen()) > tagPlus(montagVon(heute), 4)) return { ok: true, versendet: 0, grund: 'woche_zu' };
     const marke = String(karte.stand || JSON.stringify(karte));
     if (this.#lies('wochenkarteMarke', null) === marke) {
       return { ok: true, versendet: 0, grund: 'unveraendert' };
@@ -3660,20 +3680,23 @@ export class Haus extends DurableObject {
    * Beim allerersten Abruf zaehlt sie nach, was an Bestellungen und
    * Reservierungen noch im Haus liegt - sonst begaenne der Monatsblick
    * bei null, obwohl die letzten 30 Tage noch da sind. Ein Flag sorgt
-   * dafuer, dass das genau einmal passiert.
+   * dafuer, dass das genau einmal passiert, und nur bei leerer Liste: ein
+   * neuer Dienst hat seine ersten Buchungen schon beim Eingang gezaehlt.
    */
   async zahlen(monat) {
     if (!this.#lies('zahlenGestartet', false)) {
-      for (const bestellung of this.#takeawayAlle()) {
-        this.#zaehle(bestellung.date, 'bestellungen', '-', 1);
-        for (const posten of bestellung.posten || []) {
-          this.#zaehle(bestellung.date, 'gericht', posten.name, posten.menge);
+      if (!this.ctx.storage.sql.exec('SELECT 1 FROM zahlen LIMIT 1').toArray().length) {
+        for (const bestellung of this.#takeawayAlle()) {
+          this.#zaehle(bestellung.date, 'bestellungen', '-', 1);
+          for (const posten of bestellung.posten || []) {
+            this.#zaehle(bestellung.date, 'gericht', posten.name, posten.menge);
+          }
         }
-      }
-      for (const party of this.#alle()) {
-        const gruppe = party.quelle === 'laufkunde' ? 'laufkunde' : 'reservierungen';
-        this.#zaehle(party.date, gruppe, '-', 1);
-        this.#zaehle(party.date, 'gaeste', '-', Number(party.guests) || 0);
+        for (const party of this.#alle()) {
+          const gruppe = party.quelle === 'laufkunde' ? 'laufkunde' : 'reservierungen';
+          this.#zaehle(party.date, gruppe, '-', 1);
+          this.#zaehle(party.date, 'gaeste', '-', Number(party.guests) || 0);
+        }
       }
       this.#schreib('zahlenGestartet', new Date().toISOString());
     }
@@ -3726,7 +3749,7 @@ export class Haus extends DurableObject {
     return {
       ok: true,
       ...kuechenzettel({
-        gerichte: this.#takeawayGerichte().gerichte,
+        gerichte: this.#takeawayGerichte(datum).gerichte,
         bestellungen: this.#takeawayAlle(),
         parties: this.#alle(),
         date: datum

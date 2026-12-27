@@ -446,17 +446,18 @@ export function kuechenzettel({ gerichte = [], bestellungen = [], parties = [], 
   }
 
   const erwarteteGaeste = parties
-    .filter(party => party.date === date)
+    .filter(party => party.date === date && party.status !== 'storniert')
     .reduce((summe, party) => summe + (Number(party.guests) || 0), 0);
 
   const ausErfahrung = frueherGesamt > 0;
-  const zeilen = gerichte.map(gericht => {
-    const anteil = ausErfahrung
-      ? (frueher.get(gericht.name) || 0) / frueherGesamt
-      : 1 / Math.max(1, gerichte.length);
-    const bestellt = bestelltJe.get(gericht.name) || 0;
+  // Bestellt ist bestellt: die Zeile bleibt auch, wenn das Gericht inzwischen
+  // von der Karte genommen wurde - erwartet wird davon dann keines mehr.
+  const zeilen = [...new Set([...aufDerKarte, ...bestelltJe.keys()])].map(name => {
+    let anteil = 0;
+    if (aufDerKarte.has(name)) anteil = ausErfahrung ? (frueher.get(name) || 0) / frueherGesamt : 1 / aufDerKarte.size;
+    const bestellt = bestelltJe.get(name) || 0;
     return {
-      name: gericht.name,
+      name,
       bestellt,
       // Aufgerundet: eine Portion zu wenig steht als "ausverkauft" auf der
       // Karte, eine zu viel ist das Personalessen.
