@@ -743,6 +743,9 @@ async function waehleTag(wert) {
   const gewuenscht = DATUM_MUSTER.test(String(wert || '')) ? wert : '';
   const meine = ++tagWahl;
   const antwort = await holeTakeawayKarte(gewuenscht);
+  // Der Streifen bot einen Tag an, der nicht mehr geht: er ist von gestern, von
+  // letzter Woche, oder das Haus hat eben zugesperrt. Dann wird er neu gezeichnet.
+  const zu = antwort?.wunschGrund ? await holeGeschlossen() : null;
   // Schnell hintereinander gewaehlt: die Antworten koennen sich ueberholen.
   if (meine !== tagWahl) return;
   tagWechsel = null;
@@ -755,11 +758,19 @@ async function waehleTag(wert) {
   // Der bisherige Tag ist inzwischen selbst vorbei: dann gilt der des Dienstes.
   else if (wunschTag < (antwort?.bestelltag || '')) wunschTag = '';
   byId('taDatum').value = wunschTag;
+  if (zu) {
+    zeigeTage(antwort, zu.tage);
+    richteStreifenNachDienst(null, antwort.vorbestellung);
+  }
 
   const gilt = wunschTag || antwort?.bestelltag || bestellTag;
   const andererTag = gilt !== bestellTag;
   if (andererTag || (!fehler && antwort.vorbestellung !== vorbestellung)) {
+    const zeit = abholung;
     uebernimmTag(antwort);
+    // Derselbe Tag, nur ist aus morgen heute geworden: die gewaehlte Zeit bleibt.
+    // 11:30 stand von selbst da, das heisst heute "so bald wie moeglich".
+    if (!andererTag && zeit !== '11:30') waehleZeit(zeit);
     // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
     // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
     // neuen nicht - die Mengen fangen von vorn an. Geleert wird zuletzt: steht der
@@ -984,11 +995,16 @@ function zeigeZeiten(minuten) {
   kasten.dataset.hoert = '1';
   kasten.addEventListener('click', event => {
     const gewaehlt = event.target.closest('[data-abholung]');
-    if (!gewaehlt) return;
-    abholung = gewaehlt.dataset.abholung;
-    kasten.querySelectorAll('[data-abholung]').forEach(andere =>
-      andere.setAttribute('aria-checked', String(andere === gewaehlt)));
+    if (gewaehlt) waehleZeit(gewaehlt.dataset.abholung);
   });
+}
+
+/** Geht die Zeit nicht mehr, ist keine gewaehlt - der Bestellknopf fragt dann danach. */
+function waehleZeit(zeit) {
+  abholung = zeit;
+  for (const knopf of document.querySelectorAll('#taZeiten [data-abholung]')) {
+    knopf.setAttribute('aria-checked', String(knopf.dataset.abholung === zeit && !('voll' in knopf.dataset)));
+  }
 }
 
 function posten() {
@@ -1292,10 +1308,7 @@ function zeigeTage({ bestelltag, spaeteste }, geschlossen = []) {
     feld.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
-  // Aendert der Gast das Datumsfeld selbst, wandert die Markierung mit.
   const feld = byId('taDatum');
-  feld?.addEventListener('change', () => markiere(feld.value));
-
   // Der erste offene Tag steht vorgewaehlt da - ohne Formular ist er die
   // einzige Stelle, an der ein Tag ueberhaupt festgehalten wird.
   const ersterOffener = knoepfe.find(k => !k.disabled);
