@@ -30,6 +30,12 @@ async function start() {
 
   const erster = await holeStand(hausToken(), 'kueche');
   if (erster?.stand) { stand = erster.stand; male(); }
+  else if (erster?.grund === 'token') {
+    // Wie in der Uebersicht: Nach einem Wechsel des Hausschluessels stuende
+    // hier sonst endlos "verbinde neu", und am Herd weiss niemand, warum.
+    byId('verbindungText').textContent = 'Kein Zugang – bitte zuerst in der Wirt-Ansicht anmelden';
+    return;
+  }
 
   bleibVerbunden(hausToken() || 'offen', neuerStand => {
     stand = neuerStand;

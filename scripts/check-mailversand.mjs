@@ -698,6 +698,9 @@ const veranstalterIn = mail => {
   check('Wirt-Ansicht: ein abgelehnter Schluessel fuehrt wieder zur Anmeldung',
     /const erster = await holeStand\(hausToken\(\)\);[\s\S]{0,600}?if \(erster\?\.grund === 'token'\) \{ zeigeAnmelden\(\); return; \}/.test(wirt)
     && /body\.ohne-schluessel #tagWahl,/.test(await liesDatei('site/wirt.css', 'utf8')));
+  check('Kueche: ein abgelehnter Schluessel fuehrt zum Hinweis, nicht zu endlosem Verbinden',
+    /const erster = await holeStand\(hausToken\(\), 'kueche'\);[\s\S]{0,120}?else if \(erster\?\.grund === 'token'\) \{[\s\S]{0,300}?in der Wirt-Ansicht anmelden';\s*return;\s*\}[\s\S]{0,40}?bleibVerbunden\(/
+      .test(await liesDatei('site/kueche.js', 'utf8')));
   const mailversandQuelle = await liesDatei('server/src/mailversand.mjs', 'utf8');
   check('Schritt 1: „Nicht authentifiziert“ in Brevo ist richtig so, die Webseite beglaubigt in Schritt 2',
     /\$\{pfad\}\/authenticate`, \{ methode: 'PUT'/.test(mailversandQuelle)
