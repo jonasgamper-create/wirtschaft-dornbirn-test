@@ -2139,13 +2139,20 @@ function zeigePlan({ plan, entwurf = null }) {
  */
 async function ladePlan() {
   const gleich = lage => JSON.stringify([lage.plan, lage.entwurf]);
-  const darf = () => planLage && !document.body.classList.contains('plan-offen') && !byId('planForm').dataset.gewaehlt;
+  const darf = () => planLage && !document.body.classList.contains('plan-offen');
   if (!darf()) return;
   planAbruf += 1;
   const nummer = planAbruf;
   const antwort = await holeMenueplan();
   if (!antwort?.ok || nummer !== planAbruf || !darf() || gleich(antwort) === gleich(planLage)) return;
+  // Eine von Hand gewaehlte Woche bleibt: sonst laege unter dem Finger ein anderer Tag.
+  const form = byId('planForm');
+  const montag = () => form.querySelector('[data-feld="montag"]');
+  const gewaehlt = form.dataset.gewaehlt && montag().value;
   zeigePlan(antwort);
+  if (!gewaehlt) return;
+  montag().value = gewaehlt;
+  montag().dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** Die Knoepfe des Menueplan-Kastens. Einmal verdrahtet, nicht je Neuzeichnen. */
