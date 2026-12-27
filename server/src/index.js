@@ -1518,6 +1518,8 @@ export class Haus extends DurableObject {
    * dann ist Schluss, und der Erste bleibt der Erste.
    */
   async #wartelisteAnstossen(datum, freiePersonen) {
+    // Kocht das Haus an dem Tag nicht, ist auch kein Tisch frei geworden.
+    if (this.#tagIstZu(datum)) return;
     const heute = jetztImHaus().datum;
     const vergeblich = new Set();
     for (;;) {

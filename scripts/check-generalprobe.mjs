@@ -2483,6 +2483,28 @@ for (const [was, geschieht, erwartet] of [
   check('Mittag, neu eintragen: der naechste freie Tisch geht wieder an ihn', anNils((await sagtAb(kuno)).briefe) === 1 && steht() === 'nils:informiert:1', steht());
 }
 {
+  // Hat das Haus den Mittag zugesperrt, wird kein Tisch frei: Sagt dann noch
+  // wer ab, oder streicht das Haus eine Reservierung, geht keine Mail "ein
+  // Tisch ist frei geworden" hinaus. Wieder offen, laeuft es wie immer.
+  const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+  const steht = () => lieseEinstellung(db, 'warteliste').map(e => `${e.email.split('@')[0]}:${e.status}`).join();
+  const post = tut => waehrendDesVersands({ geschieht: async () => {}, versand: async () => { await tut(); await fertig(); } });
+  await post(async () => {
+    for (const vorname of ['Kira', 'Karl', 'Kuno']) await haus.buche({ name: `${vorname} Beispiel`, date: MITTWOCH, time: '12:00', guests: 2, kontakt: { email: `${vorname.toLowerCase()}@example.org` } }, HEUTE, 'https://dienst.example.org');
+    await haus.wartelisteEintragen({ name: 'Nils Beispiel', email: 'nils@example.org', datum: MITTWOCH, personen: 2 });
+  });
+  const [kira, karl, kuno] = reservierungen(db);
+  const anNils = ({ briefe }) => briefe.filter(brief => JSON.parse(brief).to?.[0]?.email === 'nils@example.org').length;
+  await haus.setzeTagZu(MITTWOCH, true);
+  check('Kein Mittag: sagt danach ein Gast ab, bekommt niemand von der Warteliste eine Mail',
+    anNils(await post(() => haus.gastAbsage(kira.token))) === 0 && steht() === 'nils:wartet', steht());
+  check('Kein Mittag: streicht das Haus eine Reservierung, ebenso',
+    anNils(await post(() => haus.aktion({ art: 'entfernen', id: karl.id }))) === 0 && steht() === 'nils:wartet', steht());
+  await haus.setzeTagZu(MITTWOCH, false);
+  check('Wieder offen: der naechste freie Tisch geht an die Warteliste',
+    anNils(await post(() => haus.gastAbsage(kuno.token))) === 1 && steht() === 'nils:informiert', steht());
+}
+{
   // Sagen zwei zugleich ab, bekommen zwei Wartende je eine Mail. Und nimmt der
   // Mailversand eine nicht an, wartet der Gast weiter und das Haus sieht es -
   // bis 23.12.2026 stand er als "verstaendigt" da.
