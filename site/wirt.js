@@ -2123,9 +2123,16 @@ async function verdrahteMenueplan() {
  */
 function zeigePlan({ plan, entwurf = null }) {
   const form = byId('planForm');
-  delete form.dataset.gewaehlt;
+  // Eine von Hand gewaehlte Woche bleibt, auch nach dem Veroeffentlichen: sonst
+  // laege unter dem Finger ein anderer Tag.
+  const montag = () => form.querySelector('[data-feld="montag"]');
+  const gewaehlt = form.dataset.gewaehlt && montag().value;
   zeichneMenueplan(form, entwurf || plan);
   stellePlanWoche(form, heuteDatum(), geschlossene);
+  if (gewaehlt) {
+    montag().value = gewaehlt;
+    montag().dispatchEvent(new Event('change', { bubbles: true }));
+  }
   byId('planWeg').hidden = !plan;
   zeigePlanStand({ plan, entwurf });
 }
@@ -2144,15 +2151,7 @@ async function ladePlan() {
   planAbruf += 1;
   const nummer = planAbruf;
   const antwort = await holeMenueplan();
-  if (!antwort?.ok || nummer !== planAbruf || !darf() || gleich(antwort) === gleich(planLage)) return;
-  // Eine von Hand gewaehlte Woche bleibt: sonst laege unter dem Finger ein anderer Tag.
-  const form = byId('planForm');
-  const montag = () => form.querySelector('[data-feld="montag"]');
-  const gewaehlt = form.dataset.gewaehlt && montag().value;
-  zeigePlan(antwort);
-  if (!gewaehlt) return;
-  montag().value = gewaehlt;
-  montag().dispatchEvent(new Event('change', { bubbles: true }));
+  if (antwort?.ok && nummer === planAbruf && darf() && gleich(antwort) !== gleich(planLage)) zeigePlan(antwort);
 }
 
 /** Die Knoepfe des Menueplan-Kastens. Einmal verdrahtet, nicht je Neuzeichnen. */
@@ -2250,7 +2249,7 @@ function verdrahteFormular(ladeVorschau) {
     // Waehrend hier jemand tippte, kann ein anderes Geraet veroeffentlicht haben.
     const dort = await holeMenueplan();
     const antwort = dort?.ok && dort.plan?.stand !== planLage.plan?.stand
-      && !window.confirm('Den Menüplan hat inzwischen ein anderes Gerät geändert. Mit „OK“ ersetzt du ihn durch das, was hier steht.')
+      && !window.confirm('Auf der Webseite hat sich der Menüplan inzwischen geändert. Mit „OK“ gilt, was hier steht.')
       ? { grund: 'gelassen' } : await sendeMenueplan(hausToken(), neu);
     form.inert = byId('planSetzen').disabled = false;
     if (!antwort?.ok) {
