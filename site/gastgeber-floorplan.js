@@ -1548,7 +1548,7 @@ async function start() {
     const anrufen = antwort.anrufen || [];
     sagen(`${antwort.abgesagt} Reservierung(en) abgesagt.`
       + (anrufen.length
-        ? ` Bitte noch anrufen: ${anrufen.map(gast => `${gast.name} (${gast.zeit}${gast.telefon ? `, ${gast.telefon}` : ', keine Nummer'})`).join(' · ')}`
+        ? ` Bitte noch verständigen: ${anrufen.map(gast => `${gast.name} (${gast.zeit}, ${gast.telefon || gast.email || 'keine Nummer'})`).join(' · ')}`
         : ' Alle Gäste wurden per Mail verständigt.'));
   });
 

@@ -7,7 +7,7 @@ import {
   holeTakeawayKarte, meldePushAb, meldePushAn,
   holeKarteAusDatei, meldeMittagskarte, neuAnEinemAnderenTag,
 } from './haus-api.js?v=b6e2da68';
-import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=894ccb37';
+import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
 
@@ -928,7 +928,7 @@ function zeigeZeiten(minuten) {
   // spielt keine Rolle mehr.
   const fruehestens = vorbestellung
     ? 11 * 60 + 30
-    : Math.max(Math.ceil((minuten + VORLAUF) / 15) * 15, 12 * 60);
+    : Math.max(Math.ceil((minuten + VORLAUF) / 15) * 15, 11 * 60 + 30);
   for (let zeit = fruehestens; zeit <= LETZTE_ABHOLUNG; zeit += 15) {
     const slot = document.createElement('button');
     slot.type = 'button';

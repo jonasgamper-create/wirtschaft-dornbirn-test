@@ -8,7 +8,7 @@
 //
 // Handy zuerst: grosse Felder, je Gericht zwei Reihen.
 
-import { istFeiertag, montagVon, naechsterMittag, tagPlus } from './feiertage.mjs?v=894ccb37';
+import { istFeiertag, montagVon, naechsterMittag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 export const WOCHENTAGE = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'];
 const MAX_JE_TAG = 3;
@@ -294,10 +294,11 @@ export function zeigeTageslage(wurzel, heute, geschlossene) {
     block.querySelector('.plan-heute').hidden = datum !== heute;
     const knopf = block.querySelector('.plan-sperre');
     knopf.hidden = !datum || feiertag || datum < heute;
-    knopf.textContent = zu ? 'wieder öffnen' : 'kein mittag';
+    knopf.textContent = zu ? 'öffnen' : 'kein mittag';
     knopf.setAttribute('aria-label', `${knopf.textContent}, ${WOCHENTAGE[block.dataset.tag]} ${tag}.${monat}.`);
     const lage = block.querySelector('.plan-lage');
     lage.hidden = !zu;
+    delete lage.dataset.art;
     lage.textContent = zu ? `${feiertag ? 'Feiertag' : 'Zugesperrt'} – auf der Karte steht „mittags geschlossen“.` : '';
   }
 }

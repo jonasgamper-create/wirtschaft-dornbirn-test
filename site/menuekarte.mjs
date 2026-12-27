@@ -12,7 +12,7 @@
 // server/src/menueplan.mjs, das im Browser nicht laeuft). Beide Fassungen
 // sind absichtlich gleich kurz.
 
-import { istFeiertag, naechsterMittag, tagPlus } from './feiertage.mjs?v=894ccb37';
+import { istFeiertag, naechsterMittag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 import { holeGeschlossen, holeKarteInfo, holeMenueplan, karteAdresse } from './haus-api.js?v=b6e2da68';
 
 export const WOCHENTAGE = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'];

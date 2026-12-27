@@ -261,6 +261,46 @@ for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/men
     /function verdrahteFormular\(ladeVorschau\)/.test(wirt) && !/verdrahteFormular\(\)/.test(wirt));
 }
 
+// Zusperren von-bis, und wer dann zu verstaendigen ist: die echten Funktionen
+// der Wirt-Ansicht gegen einen Dienst, der nur eine Liste fuehrt.
+{
+  const wirt = await readFile(path.join(root, 'site/wirt.js'), 'utf8');
+  const stueck = wirt.slice(wirt.indexOf('async function holeFrisch('), wirt.indexOf('/** Die Meldung nach dem Zusperren.'));
+  const zu = new Set();
+  let ausfallAb = '';
+  const gast = { date: '2027-01-20', time: '12:00', guests: 2, status: 'offen', kontakt: { email: 'gast@example.org' } };
+  const abgesagt = { ...gast, status: 'storniert', stornoGrund: 'Betriebsurlaub' };
+  const { setzeTage, zuGaeste } = new Function('setzeTagZu', 'holeStand', 'hausToken', 'male', 'kurzTag', 'sag', 'heuteDatum',
+    `let stand; let geschlossene = []; const uebernimmGeschlossene = tage => { geschlossene = tage; }; ${stueck}; return { setzeTage, zuGaeste };`)(
+    async (_, tag, an) => {
+      if (ausfallAb && tag >= ausfallAb) return null;
+      if (an) zu.add(tag); else zu.delete(tag);
+      return { ok: true, tage: [...zu].sort() };
+    },
+    async () => ({ stand: { parties: [
+      gast, { ...gast, arrived: '12:01' }, { ...gast, date: '2027-01-25' },
+      abgesagt, { ...abgesagt, absageOffen: true }, { ...abgesagt, date: '2027-01-25', kontakt: { telefon: '0660 0000000' } },
+      { ...abgesagt, date: '2027-01-15', absageOffen: true }, { ...abgesagt, stornoGrund: null, kontakt: null }
+    ] } }),
+    () => '', () => {}, tag => tag, () => {}, () => '2027-01-18');
+  const woche = ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22'];
+  check('Der Urlaub sperrt jeden Tag, nicht nur den ersten', await setzeTage(woche, true) === true && [...zu].join() === woche.join(), [...zu].join());
+  const { absagen, anrufen } = zuGaeste();
+  check('Abzusagen ist genau, wer an einem zugesperrten Tag noch kaeme', absagen.length === 1 && absagen[0] === gast, JSON.stringify(absagen));
+  // Ohne Mail abgesagt, oder die Mail ging nicht hinaus. Nicht: wer selbst abgesagt
+  // hat, wen die Mail erreicht hat, und was vorbei ist.
+  check('Anzurufen ist genau, wen die Absage nicht erreicht hat', anrufen.map(eintrag => eintrag.date).join() === '2027-01-20,2027-01-25', JSON.stringify(anrufen));
+  check('Oeffnen oeffnet alle', await setzeTage(woche, false) === true && zu.size === 0, [...zu].join());
+  ausfallAb = '2027-01-20';
+  check('Bricht die Verbindung mittendrin ab, sagt die Ansicht nicht, es sei alles zu', await setzeTage(woche, true) === false && zuGaeste().absagen.length === 0);
+  check('Abgesagte stehen nicht unter den erwarteten', /const heute = amTag\.filter\(party => party\.status !== 'storniert'\)/.test(wirt));
+
+  const karte = (await readFile(path.join(root, 'site/menuekarte.mjs'), 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const { ladePlan } = new Function('holeMenueplan', 'holeGeschlossen', `${karte}; return { ladePlan };`)(
+    async () => ({ ok: true, plan }), async () => ({ ok: true, tage: woche }));
+  check('Die Karte bekommt die geschlossenen Tage vom Dienst', (await ladePlan()).plan.geschlossen?.join() === woche.join());
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
