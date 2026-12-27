@@ -57,8 +57,13 @@ check('Krummer Slot faellt raus', abholzeitFuer('11:30', '12:10').grund === 'zei
 check('Nach der letzten Abholung ist Schluss', abholzeitFuer('11:30', '14:15').grund === 'schluss');
 check('Sofort kurz vor Schluss geht noch',
   abholzeitFuer('13:30', 'sofort').ok, JSON.stringify(abholzeitFuer('13:30', 'sofort')));
-check('Sofort nach 13:30 laeuft auf die letzte Abholung',
-  abholzeitFuer('13:31', 'sofort').grund === 'schluss' || abholzeitFuer('13:31', 'sofort').zeit <= LETZTE_ABHOLUNG);
+// Bestellt werden kann bis 13:45. Bis 27.12.2026 war "so bald wie moeglich" in
+// der letzten Viertelstunde trotzdem zu - und etwas anderes stand nicht da.
+for (const jetzt of ['13:31', '13:40', BESTELLSCHLUSS]) {
+  check(`Sofort um ${jetzt} laeuft auf die letzte Abholung`,
+    abholzeitFuer(jetzt, 'sofort').zeit === LETZTE_ABHOLUNG, JSON.stringify(abholzeitFuer(jetzt, 'sofort')));
+}
+check('Sofort nach Bestellschluss geht nicht mehr', abholzeitFuer('13:46', 'sofort').grund === 'schluss');
 
 // Frueh am Tag. Der Gast schaut um neun auf die Karte und drueckt "so bald wie
 // moeglich" - die Kueche sperrt aber erst um 11:30 auf. Ohne Untergrenze stand
@@ -86,8 +91,33 @@ check('Abholzeit steht drin', gut.bestellung.abholzeit === '12:00');
 
 check('Ohne Telefon faellt raus',
   pruefeBestellung({ name: 'Huber', telefon: '', posten: [{ id: 'g1', menge: 1 }] }, rahmen).grund === 'telefon');
-check('Unbekanntes Gericht faellt weg, leere Bestellung raus',
-  pruefeBestellung({ name: 'Huber', telefon: '+436601234567', posten: [{ id: 'g99', menge: 2 }] }, rahmen).grund === 'leer');
+check('Ohne Gericht keine Bestellung',
+  pruefeBestellung({ name: 'Huber', telefon: '+436601234567', posten: [{ id: 'g1', menge: 0 }] }, rahmen).grund === 'leer');
+
+// ---- 3-1. Bestellt ist, was der Gast gesehen hat ----------------------------
+//
+// Zwischen dem Oeffnen der Seite und dem Bestellen kann das Haus die Karte
+// wechseln, und die Karte ist jeden Tag eine andere. Bis 27.12.2026 fiel ein
+// Gericht, das es nicht (mehr) gab, still aus der Bestellung - der Rest ging in
+// die Kueche. Und ein Gericht vom Montag liess sich fuer Dienstag bestellen.
+const huber = { name: 'Huber', telefon: '+436601234567', abholung: '12:15' };
+check('Ein Gericht, das nicht auf der Karte steht: keine gekuerzte Bestellung',
+  pruefeBestellung({ ...huber, posten: [{ id: 'g1', menge: 1 }, { id: 'g99', menge: 2 }] }, rahmen).grund === 'karte');
+const gesehen = { id: 'g1', menge: 1, name: karte[0].name, preis: karte[0].preis };
+check('Name und Preis wie auf der Karte: geht durch',
+  pruefeBestellung({ ...huber, posten: [gesehen] }, rahmen).ok === true);
+check('Heisst das Gericht inzwischen anders, geht es nicht durch',
+  pruefeBestellung({ ...huber, posten: [{ ...gesehen, name: 'Gulasch' }] }, rahmen).grund === 'karte');
+check('Kostet es inzwischen etwas anderes, geht es nicht durch',
+  pruefeBestellung({ ...huber, posten: [{ ...gesehen, preis: 11.9 }] }, rahmen).grund === 'karte');
+
+// Jeder Tag hat seine Karte: gefragt wird die des Abholtags.
+const jeTag = { ...rahmen, gerichte: tag => (tag === heute ? karte.slice(0, 1) : karte.slice(1, 2)) };
+check('Das Gericht von heute geht heute', pruefeBestellung({ ...huber, posten: [{ id: 'g1', menge: 1 }] }, jeTag).ok === true);
+check('Das Gericht von heute geht nicht fuer morgen',
+  pruefeBestellung({ ...huber, datum: '2026-08-21', posten: [{ id: 'g1', menge: 1 }] }, jeTag).grund === 'karte');
+check('Auch nicht nach Bestellschluss, wenn die Seite keinen Tag nennt',
+  pruefeBestellung({ ...huber, posten: [{ id: 'g1', menge: 1 }] }, { ...jeTag, jetzt: '13:50' }).grund === 'karte');
 
 // ---- E-Mail an der Bestellung: freiwillig, geprueft, nie ein Ablehngrund ----
 const mitMail = pruefeBestellung({ name: 'Huber', telefon: '+436601234567', email: '  Anna.Huber@Example.AT ', posten: [{ id: 'g1', menge: 1 }] }, rahmen);
@@ -153,6 +183,14 @@ const inTagen = anzahl => {
 check('Der letzte Tag im Vorlauf geht noch',
   wunsch(inTagen(VORAUS_TAGE - 3)).ok, inTagen(VORAUS_TAGE - 3));
 check('Weiter voraus geht nicht', wunsch(inTagen(VORAUS_TAGE + 1)).grund === 'zu_weit');
+// Hat das Haus laenger zu, ist der naechste Kochtag weiter weg - vorgeschlagen
+// wird er trotzdem, also muss er auch gehen. Nur er, nicht der Tag danach.
+const vierWochenZu = new Set(Array.from({ length: 28 }, (_, i) => inTagen(i)));
+const danach = bestelltag({ heute, jetzt: '11:30', zu: vierWochenZu }).datum;
+check('Der vorgeschlagene Tag geht auch nach langem Urlaub',
+  danach > inTagen(VORAUS_TAGE) && wunsch(danach, { zu: vierWochenZu }).ok, danach);
+check('Der Tag danach liegt weiter zu weit weg',
+  wunsch(naechsterWerktag(danach), { zu: vierWochenZu }).grund === 'zu_weit');
 
 const mitWunsch = pruefeBestellung({
   name: 'Huber', telefon: '+436601234567', posten: [{ id: 'g1', menge: 1 }],

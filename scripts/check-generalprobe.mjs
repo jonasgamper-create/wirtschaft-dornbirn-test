@@ -2934,6 +2934,140 @@ for (const [was, antwort, erwartet] of [
     && neu.db.prepare('SELECT email FROM newsletter').all().map(zeile => zeile.email).join() === 'lukas@example.org', `${geklickt} ${reservierungen(neu.db).length}`);
 }
 
+// ---- 3s. Bestellt und reserviert ist, was es wirklich gibt --------------------------------
+//
+// Jeder Tag hat seine Karte, jede Woche ihren Plan, und der Mittag ist irgendwann
+// vorbei. Was die Pruefung vom 27.12.2026 dazu fand: nach Bestellschluss ging das
+// Gericht von heute fuer morgen in die Kueche; Vorbestellungen vom Wochenende
+// behielten das Gericht der alten Woche, ohne dass es jemand erfuhr; die Mail "Das
+// kochen wir diese Woche" kam im Urlaub; und um halb eins liess sich ein Tisch
+// fuer 11:30 Uhr reservieren.
+{
+  const NAECHSTER_MONTAG = '2027-01-18';
+  const gerichteAb = (montag, namen) => ({ montag, preise: { mittag: '12,50', vital: '13,50' },
+    tage: namen.map(name => ({ gerichte: [{ name }] })), vital: [{ titel: 'vital', name: 'Salatteller' }], alacarte: [{ name: 'Burger', preis: '18,90' }] });
+  const DIESE = gerichteAb(HEUTE, ['Gulasch', 'Schnitzel', 'Knoedel', 'Fisch', 'Nudeln']);
+  const gast = { name: 'Uma Beispiel', telefon: '0660 4444460', abholung: '12:30' };
+  {
+    const { haus, db, fertig } = baueHaus();
+    await haus.setzeMenueplan(DIESE);
+    const bestellt = (id, mehr, jetzt = '10:00') => haus.bestelleTakeaway({ ...gast, posten: [{ id, menge: 1 }], ...mehr }, HEUTE, jetzt);
+    const spaet = await bestellt('m1-1', {}, '13:50');
+    check('Karte des Tages: das Montagsgericht geht nach Bestellschluss nicht fuer Dienstag in die Kueche',
+      spaet.ok === false && spaet.grund === 'karte' && bestellungen(db).length === 0, JSON.stringify(spaet));
+    const morgen = await bestellt('m2-1', { datum: DIENSTAG });
+    check('Karte des Tages: das Dienstagsgericht schon', morgen.ok === true && bestellungen(db)[0].posten[0].name === 'mittagsgericht: Schnitzel', JSON.stringify(morgen));
+    check('Karte des Tages: was die ganze Woche gilt, geht an jedem Tag',
+      (await bestellt('v1', { datum: MITTWOCH })).ok === true && (await bestellt('a1', { datum: MITTWOCH })).ok === true);
+    await fertig();
+  }
+  {
+    // Am Samstag bestellt Uma fuer Montag - die Seite zeigt noch die Gerichte
+    // der alten Woche. Am Sonntag veroeffentlicht das Haus die neue.
+    uhrAuf('2027-01-16T09:00:00Z');
+    const { haus, fertig } = baueHaus();
+    await haus.setzeMenueplan(DIESE);
+    const amSamstag = (name, id, mehr = {}) => haus.bestelleTakeaway({ ...gast, name, datum: NAECHSTER_MONTAG, posten: [{ id, menge: 1 }], ...mehr }, '2027-01-16', '10:00');
+    const uma = await amSamstag('Uma Beispiel', 'm1-1');
+    await amSamstag('Udo Beispiel', 'a1');
+    await amSamstag('Ulla Beispiel', 'm2-1', { datum: '2027-01-19' });
+    const antwort = await haus.setzeMenueplan(gerichteAb(NAECHSTER_MONTAG, ['Braten', 'Schnitzel', 'Knoedel', 'Fisch', 'Nudeln']));
+    check('Neue Woche: das Haus erfaehrt, welche Vorbestellung nicht mehr zur Karte passt',
+      antwort.ok === true && antwort.unpassend?.length === 1 && antwort.unpassend[0].name === 'Uma Beispiel' && antwort.unpassend[0].telefon === gast.telefon
+      && antwort.unpassend[0].nummer === uma.nummer && antwort.unpassend[0].date === NAECHSTER_MONTAG, JSON.stringify(antwort.unpassend));
+    // Eine Bestellung, die schon abgeholt ist, braucht keinen Anruf mehr.
+    const id = (await haus.stand('haus')).takeaway.find(bestellung => bestellung.name === 'Uma Beispiel').id;
+    await haus.takeawayAktion({ art: 'abgeholt', id, zeit: '12:20' });
+    const nochmal = await haus.setzeMenueplan(gerichteAb(NAECHSTER_MONTAG, ['Braten', 'Schnitzel', 'Knoedel', 'Fisch', 'Nudeln']));
+    check('Neue Woche: Erledigtes zaehlt nicht', nochmal.unpassend?.length === 0, JSON.stringify(nochmal.unpassend));
+    await fertig();
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+  }
+  {
+    // Der Plan fuer die kommende Woche ist schon veroeffentlicht, waehrend diese
+    // Woche noch zu ist (Urlaub) oder noch gekocht wird.
+    const { haus, fertig } = baueHaus();
+    await haus.setzeMenueplan(DIESE);
+    await haus.bestelleTakeaway({ ...gast, datum: DIENSTAG, posten: [{ id: 'm2-1', menge: 1 }] }, HEUTE, '10:00');
+    const antwort = await haus.setzeMenueplan(gerichteAb(NAECHSTER_MONTAG, ['Braten', 'Strudel', 'Knoedel', 'Fisch', 'Nudeln']));
+    check('Neue Woche zu frueh: was noch in der laufenden gekocht wird, ist kein Anruf', antwort.unpassend?.length === 0, JSON.stringify(antwort.unpassend));
+    const fuerMorgen = await haus.takeawayKarte(HEUTE, '14:00');
+    check('Neue Woche zu frueh: fuer morgen steht kein Gericht der kommenden Woche da',
+      fuerMorgen.bestelltag === DIENSTAG && fuerMorgen.gruppen.map(gruppe => gruppe.id).join() === 'alacarte', JSON.stringify(fuerMorgen.gruppen?.map(gruppe => gruppe.id)));
+    await fertig();
+  }
+  {
+    // Montags um 07:15: "Das kochen wir diese Woche".
+    const { haus, db, fertig } = baueHaus(MIT_VERSAND);
+    await waehrendDesVersands({ geschieht: async () => {}, versand: async () => {
+      await haus.newsletterAnmeldung({ email: 'ursula@example.org', einwilligung: true, liste: 'mittagskarte' }, 'https://dienst.example.org');
+      await fertig();
+    } });
+    await haus.newsletterJa(db.prepare('SELECT token FROM newsletter').get().token);
+    await haus.setzeMenueplan(gerichteAb(NAECHSTER_MONTAG, ['Braten', 'Strudel', 'Knoedel', 'Fisch', 'Nudeln']));
+    const montags = async zeit => { uhrAuf(zeit); return (await waehrendDesVersands({ geschieht: async () => {}, versand: () => haus.wochenkarteVersand('https://dienst.example.org') })).briefe.length; };
+    const [zuFrueh, amMontag, nochmal] = [await montags(`${HEUTE}T06:15:00Z`), await montags(`${NAECHSTER_MONTAG}T06:15:00Z`), await montags('2027-01-25T06:15:00Z')];
+    check('Wochenmail: sie kommt am Montag der Woche, um die es geht - nicht eine Woche davor, und nur einmal',
+      zuFrueh === 0 && amMontag === 1 && nochmal === 0, `${zuFrueh} ${amMontag} ${nochmal}`);
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+  }
+  for (const automatik of [true, false]) {
+    const was = automatik ? 'mit Tischautomatik' : 'ohne Tischautomatik';
+    const { haus, db, env, fertig } = baueHaus();
+    if (!automatik) setzeEinstellung(db, 'automatik', false);
+    const frei = async datum => (await vonAussen(env, `/api/frei?datum=${datum}&personen=2`)).daten.zeiten.filter(zeit => zeit.frei).map(zeit => zeit.zeit).join();
+    const bucht = async (date, time) => { const { daten } = await vonAussen(env, '/api/reservierung', { methode: 'POST', koerper: { name: `Gast ${time}`, date, time, guests: 2, kontakt: { email: 'gast@example.org' } } }); return daten.ok ? 'ok' : daten.grund; };
+    const ALLE = '11:30,11:45,12:00,12:15,12:30,12:45,13:00,13:15,13:30';
+    check(`Uhrzeit (${was}): morgens stehen fuer heute alle Zeiten da`, await frei(HEUTE) === ALLE, await frei(HEUTE));
+    // 11:31 Uhr UTC ist 12:31 Uhr im Haus.
+    uhrAuf(`${HEUTE}T11:31:00Z`);
+    check(`Uhrzeit (${was}): um 12:31 nur noch, was kommt`, await frei(HEUTE) === '12:45,13:00,13:15,13:30', await frei(HEUTE));
+    check(`Uhrzeit (${was}): fuer morgen aendert die Uhr nichts`, await frei(DIENSTAG) === ALLE, await frei(DIENSTAG));
+    check(`Uhrzeit (${was}): ein Tisch fuer 11:30 geht um 12:31 nicht mehr, einer fuer 12:45 schon`,
+      await bucht(HEUTE, '11:30') === 'uhrzeit' && await bucht(HEUTE, '12:45') === 'ok' && await bucht(DIENSTAG, '11:30') === 'ok');
+    uhrAuf(`${HEUTE}T13:00:00Z`);
+    check(`Uhrzeit (${was}): um 14:00 gibt es fuer heute keine Zeit mehr`,
+      (await vonAussen(env, `/api/frei?datum=${HEUTE}&personen=2`)).daten.zeiten.length === 0);
+    // Stellt das Haus die Zeiten um, bietet die Seite nur noch diese an.
+    await haus.setzeOeffnung('11:30', '13:00');
+    check(`Oeffnungszeiten (${was}): was das Haus einstellt, gilt auch fuer die angebotenen Zeiten`,
+      await frei(DIENSTAG) === '11:30,11:45,12:00,12:15,12:30,12:45,13:00' && await bucht(DIENSTAG, '13:15') === 'uhrzeit', await frei(DIENSTAG));
+    await fertig();
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+  }
+  {
+    // Die Ampel ueber dem Formular und die Zeiten darin sagen dasselbe.
+    const { haus, env, fertig } = baueHaus();
+    const stufe = async () => (await vonAussen(env, `/api/ampel?datum=${HEUTE}`)).daten.stufe;
+    const vorher = await stufe();
+    await haus.setzeOeffnung('11:30', '13:00');
+    uhrAuf(`${HEUTE}T12:10:00Z`);
+    const nachDemMittag = await stufe();
+    uhrAuf(`${HEUTE}T09:00:00Z`);
+    await haus.setzeAnnahme({ datum: HEUTE, voll: true });
+    check('Ampel: hat das Haus den Tag voll gemeldet oder ist die letzte Zeit vorbei, sagt sie nicht "gut Platz"',
+      vorher === 'gruen' && nachDemMittag === 'vorbei' && await stufe() === 'vorbei', `${vorher} ${nachDemMittag} ${await stufe()}`);
+    await fertig();
+  }
+  {
+    // Vier Wochen Urlaub: der erste Kochtag danach liegt weiter weg als der
+    // Vorlauf - vorgeschlagen wird er, also muss er auch gehen.
+    const { haus, fertig } = baueHaus();
+    await haus.setzeMenueplan(DIESE);
+    for (let n = 0; n < 28; n += 1) {
+      const tag = new Date(Date.parse(`${HEUTE}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+      if (![0, 6].includes(new Date(`${tag}T12:00:00Z`).getUTCDay())) await haus.setzeTagZu(tag, true);
+    }
+    const karte = await haus.takeawayKarte(HEUTE, '10:00');
+    const gewaehlt = await haus.takeawayKarte(HEUTE, '10:00', karte.bestelltag);
+    check('Langer Urlaub: der vorgeschlagene Tag laesst sich waehlen und liegt innerhalb der genannten Grenze',
+      karte.bestelltag === '2027-02-08' && karte.spaeteste === '2027-02-08' && gewaehlt.wunschGrund === null, JSON.stringify([karte.bestelltag, karte.spaeteste, gewaehlt.wunschGrund]));
+    check('Langer Urlaub: und bestellen',
+      (await haus.bestelleTakeaway({ ...gast, datum: karte.bestelltag, posten: [{ id: 'm1-1', menge: 1 }] }, HEUTE, '10:00')).ok === true);
+    await fertig();
+  }
+}
+
 mock.timers.reset();
 check('Kein einziger Aufruf ins Netz', netzAufrufe === 0, String(netzAufrufe));
 

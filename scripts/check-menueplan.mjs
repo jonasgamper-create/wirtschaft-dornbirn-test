@@ -93,6 +93,12 @@ check('Dienstag: eigener Preis schlaegt Gruppenpreis', dienstag.gruppen[0].geric
 check('Mittwoch ohne Gericht: keine Tagesgruppe', takeawayAusPlan(plan, '2026-09-02').gruppen[0].id === 'vital');
 check('Samstag: keine Tagesgruppe', takeawayAusPlan(plan, '2026-09-05').gruppen[0].id === 'vital');
 check('Naechste Woche Montag: dasselbe Montagsgericht', takeawayAusPlan(plan, '2026-09-07').gruppen[0].id === 'tag-1');
+// Veroeffentlicht das Haus die neue Woche schon am Freitag, gelten ihre
+// Gerichte erst ab ihrem Montag. Bis 27.12.2026 liess sich am Freitag das
+// Freitagsgericht der kommenden Woche "fuer heute" bestellen.
+check('Freitag davor: kein Gericht der kommenden Woche, nur a la carte',
+  takeawayAusPlan(plan, '2026-08-28').gruppen.map(g => g.id).join(',') === 'alacarte',
+  JSON.stringify(takeawayAusPlan(plan, '2026-08-28').gruppen.map(g => g.id)));
 
 const alles = takeawayAusPlan(plan);
 const kennungen = alles.gerichte.map(g => g.id);

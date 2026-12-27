@@ -1147,7 +1147,7 @@ export class Haus extends DurableObject {
 
   // ---- Oeffentlich: eine Onlinebuchung -------------------------------------
 
-  async buche(roh, heute, basis = '') {
+  async buche(roh, heute, basis = '', jetzt = '') {
     const gecheckt = pruefeAnfrage(roh, { heute });
     if (!gecheckt.ok) return { ok: false, grund: gecheckt.grund };
     // Feiertage und zugesperrte Tage: die Seite zeigt es vorher an, aber die
@@ -1170,10 +1170,9 @@ export class Haus extends DurableObject {
     // Oeffnungszeiten an, aber die Seite ist nicht die Grenze. Ein Aufruf mit
     // 20:00 Uhr wurde bis 22.09. angenommen - abends ist die "wirtschaft"
     // aber zu (Tischreservierung nur mittags, abends zaehlt das Ticket).
-    const oeffnung = this.#oeffnung();
-    const minuten = wert => Number(String(wert).slice(0, 2)) * 60 + Number(String(wert).slice(3, 5));
-    const gewuenscht = minuten(gecheckt.anfrage.time);
-    if (gewuenscht < minuten(oeffnung.von) || gewuenscht > minuten(oeffnung.bis)) {
+    // Und heute nur, was noch kommt: bis 27.12.2026 ging um 12:31 Uhr ein Tisch
+    // fuer 11:30 Uhr durch, samt Zusage.
+    if (!this.#zeitMoeglich(gecheckt.anfrage.date, gecheckt.anfrage.time, heute, jetzt)) {
       return { ok: false, grund: 'uhrzeit' };
     }
 
@@ -2028,6 +2027,12 @@ export class Haus extends DurableObject {
     return { von: roh?.von || '11:30', bis: roh?.bis || '13:30' };
   }
 
+  /** Gibt es diese Uhrzeit an dem Tag (noch)? Innerhalb der Mittagszeiten, und heute nur, was noch kommt. */
+  #zeitMoeglich(datum, zeit, heute, jetzt) {
+    const { von, bis } = this.#oeffnung();
+    return zeit >= von && zeit <= bis && !(datum === heute && zeit < jetzt);
+  }
+
   async oeffnung() {
     return { ok: true, ...this.#oeffnung() };
   }
@@ -2392,7 +2397,24 @@ export class Haus extends DurableObject {
     const entwurf = this.#lies('menueplanEntwurf', null);
     if (entwurf && entwurf.montag <= geprueft.plan.montag) this.#schreib('menueplanEntwurf', null);
     this.#meldeAenderung();
-    return { ok: true, plan: geprueft.plan };
+    return { ok: true, plan: geprueft.plan, unpassend: this.#unpassendeBestellungen(geprueft.plan.montag) };
+  }
+
+  /**
+   * Offene Bestellungen, deren Gericht es am Abholtag nicht mehr gibt: am
+   * Samstag bestellt, als auf der Seite noch die Gerichte der alten Woche
+   * standen. Die Kueche kocht etwas anderes, also muss jemand anrufen - bis
+   * 27.12.2026 erfuhr es niemand. Bestellungen fuer Tage vor `montag` gehoeren
+   * zur Woche davor und bleiben, wie sie sind.
+   */
+  #unpassendeBestellungen(montag) {
+    const passt = bestellung => {
+      const karte = new Map(this.#takeawayGerichte(bestellung.date).gerichte.map(gericht => [gericht.id, gericht.name]));
+      return (bestellung.posten || []).every(posten => karte.get(posten.id) === posten.name);
+    };
+    return this.#abHeute('takeaway')
+      .filter(bestellung => bestellung.status === 'offen' && bestellung.date >= montag && !passt(bestellung))
+      .map(({ nummer, name, telefon, date }) => ({ nummer, name, telefon, date }));
   }
 
   /**
@@ -2424,8 +2446,8 @@ export class Haus extends DurableObject {
 
   /**
    * Was bestellbar ist - aus dem Plan, sonst aus der Textkarte. Mit Abholtag
-   * nur das, was es an dem Tag gibt; ohne Datum alles (Bestellpruefung,
-   * Kuechenzettel: sie muessen jede bestellte Kennung kennen).
+   * nur das, was es an dem Tag gibt; ohne Datum alles (Kuechenzettel: er muss
+   * jede bestellte Kennung kennen).
    */
   #takeawayGerichte(datum = '') {
     const plan = fortgeschrieben(this.#lies('menueplan', null), jetztImHaus().datum);
@@ -2438,8 +2460,11 @@ export class Haus extends DurableObject {
   async stand(rolle) { return this.#stand(rolleAus(rolle)); }
 
   /** Freie Zeiten fuer die Gaesteseite. Ohne Namen, ohne Belegungsdetails. */
-  async frei(datum, personen) {
+  async frei(datum, personen, heute = '', jetzt = '') {
     const automatik = this.#lies('automatik', true) !== false;
+    // Eine Zeit, die es nicht (mehr) gibt, steht nicht in der Antwort - die
+    // Seite sperrt sie dann.
+    const zeiten = MITTAGSZEITEN.filter(zeit => this.#zeitMoeglich(datum, zeit, heute, jetzt));
     if (!automatik) {
       // Ohne Automatik entscheidet das Haus, was frei ist: jede Zeit ist
       // anfragbar - ausser der Wirt hat den Tag voll gemeldet oder die
@@ -2447,7 +2472,7 @@ export class Haus extends DurableObject {
       return {
         ok: true,
         automatik,
-        zeiten: MITTAGSZEITEN.map(zeit => ({ zeit, frei: !this.#onlineGesperrt(datum, zeit) }))
+        zeiten: zeiten.map(zeit => ({ zeit, frei: !this.#onlineGesperrt(datum, zeit) }))
       };
     }
     return {
@@ -2460,6 +2485,7 @@ export class Haus extends DurableObject {
         standardEtage: this.#lies('standardEtage', null),
         deckel: this.#lies('deckel', null),
         guests: personen,
+        zeiten,
         date: datum
       }).map(eintrag => ({ ...eintrag, frei: eintrag.frei && !this.#onlineGesperrt(datum, eintrag.zeit) }))
     };
@@ -2740,6 +2766,10 @@ export class Haus extends DurableObject {
     const seite = String(this.env?.GAESTE_SEITE || '').replace(/\/+$/, '');
     const karte = plan ? { stand: plan.stand } : this.#lies('karteStand', null);
     if (!karte) return { ok: true, versendet: 0, grund: 'keine_karte' };
+    // "Das kochen wir diese Woche": gilt der Plan erst ab einem spaeteren
+    // Montag (im Urlaub vorbereitet), wartet die Mail auf diesen. Bis 27.12.2026
+    // kam sie in der geschlossenen Woche - und zum Start keine mehr.
+    if (plan && plan.montag > jetztImHaus().datum) return { ok: true, versendet: 0, grund: 'kommende_woche' };
     const marke = String(karte.stand || JSON.stringify(karte));
     if (this.#lies('wochenkarteMarke', null) === marke) {
       return { ok: true, versendet: 0, grund: 'unveraendert' };
@@ -2782,7 +2812,8 @@ export class Haus extends DurableObject {
     // wenn er nicht geht, und warum. Die Seite kennt weder Feiertage noch die
     // Sperren des Wirts; sie fragt hier nach, statt selbst zu raten.
     const zu = this.#zuMenge();
-    let tag = heute ? bestelltag({ heute, jetzt, zu }) : null;
+    const naechster = heute ? bestelltag({ heute, jetzt, zu }) : null;
+    let tag = naechster;
     let wunschGrund = null;
     if (heute && wunsch) {
       const erlaubt = pruefeWunschtag(wunsch, { heute, jetzt, zu });
@@ -2795,7 +2826,7 @@ export class Haus extends DurableObject {
       wunschGrund,
       // Die Grenzen fuer das Datumsfeld - eine Quelle, nicht zwei.
       frueheste: tag?.datum ?? null,
-      spaeteste: heute ? this.#spaetesterTag(heute) : null,
+      spaeteste: heute ? this.#spaetesterTag(heute, naechster.datum) : null,
       ...this.#takeawayGerichte(tag?.datum || ''),
       // Liegt ein Plan vor, fuehrt der Kartenlink auf die gesetzte Karte
       // statt auf ein hochgeladenes PDF.
@@ -2819,11 +2850,14 @@ export class Haus extends DurableObject {
     };
   }
 
-  /** Wie weit voraus bestellt werden darf - als Datum fuer das Eingabefeld. */
-  #spaetesterTag(heute) {
+  /**
+   * Wie weit voraus bestellt werden darf - als Datum fuer das Eingabefeld. Der
+   * naechste Kochtag geht immer, auch nach einem langen Urlaub (pruefeWunschtag).
+   */
+  #spaetesterTag(heute, naechster) {
     const grenze = new Date(`${heute}T12:00:00Z`);
     grenze.setUTCDate(grenze.getUTCDate() + VORAUS_TAGE);
-    return grenze.toISOString().slice(0, 10);
+    return [grenze.toISOString().slice(0, 10), naechster].sort().pop();
   }
 
   /**
@@ -2849,7 +2883,9 @@ export class Haus extends DurableObject {
     if (anzahl >= ONLINE_PRO_STUNDE) return { ok: false, grund: 'zu_viele' };
 
     const gecheckt = pruefeBestellung(roh, {
-      gerichte: this.#takeawayGerichte().gerichte, heute, jetzt, zu: this.#zuMenge(),
+      // Was es am Abholtag gibt - nicht, was irgendwann in der Woche. Bis
+      // 27.12.2026 ging das Gericht von heute auch fuer morgen durch.
+      gerichte: tag => this.#takeawayGerichte(tag).gerichte, heute, jetzt, zu: this.#zuMenge(),
       // Die schon angenommenen Bestellungen sind die eigentliche Grenze: die
       // Kueche schafft nur so viel je Viertelstunde.
       bestehende: this.#takeawayAlle()
@@ -3797,6 +3833,9 @@ export class Haus extends DurableObject {
         blocked: this.#lies('blocked', []),
         standardEtage: this.#lies('standardEtage', null),
         deckel: this.#lies('deckel', null),
+        // Dieselben Zeiten wie in frei(): was das Haus gesperrt hat oder nicht
+        // anbietet, zaehlt nicht als Platz.
+        zeiten: MITTAGSZEITEN.filter(zeit => this.#zeitMoeglich(datum, zeit) && !this.#onlineGesperrt(datum, zeit)),
         date: datum,
         jetzt
       })
@@ -4153,7 +4192,7 @@ export default {
             return json({ ok: false, grund: 'altsystem', detail: String(fehler.message || fehler) }, 502, kopf);
           }
         }
-        const ergebnis = await haus.buche(roh, heute, url.origin);
+        const ergebnis = await haus.buche(roh, heute, url.origin, jetztImHaus().zeit);
         return json(ergebnis, ergebnis.ok ? 200 : 400, kopf);
       }
 
@@ -4838,7 +4877,7 @@ export default {
           try { return json(await holeAltFrei(env, datum), 200, kopf); }
           catch (fehler) { return json({ ok: false, grund: 'altsystem', detail: String(fehler.message || fehler) }, 502, kopf); }
         }
-        return json(await haus.frei(datum, personen), 200, kopf);
+        return json(await haus.frei(datum, personen, heute, jetztImHaus().zeit), 200, kopf);
       }
 
       // Hier fragt die Oberflaeche, ob sie ueberhaupt nach einem Schluessel

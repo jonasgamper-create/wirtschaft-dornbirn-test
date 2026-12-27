@@ -203,9 +203,13 @@ export function pruefeWunschtag(datum, { heute, jetzt, zu = new Set() }) {
   if (!DATUM.test(String(datum || ''))) return { ok: false, grund: 'datum' };
   if (datum < heute) return { ok: false, grund: 'vergangen' };
 
+  // Der naechste Kochtag geht immer: ihn schlaegt die Seite selbst vor - auch
+  // nach einem Urlaub, der laenger dauert als der Vorlauf.
   const grenze = new Date(`${heute}T12:00:00Z`);
   grenze.setUTCDate(grenze.getUTCDate() + VORAUS_TAGE);
-  if (datum > grenze.toISOString().slice(0, 10)) return { ok: false, grund: 'zu_weit' };
+  if (datum > grenze.toISOString().slice(0, 10) && datum !== bestelltag({ heute, jetzt, zu }).datum) {
+    return { ok: false, grund: 'zu_weit' };
+  }
 
   const wochentag = new Date(`${datum}T12:00:00Z`).getUTCDay();
   if (wochentag === 0 || wochentag === 6) return { ok: false, grund: 'wochenende' };
@@ -259,9 +263,13 @@ export function abholzeitFuer(jetzt, wunsch = 'sofort', { vorbestellung = false 
     // Untergrenze bekam ein Gast, der um neun auf die Karte schaut, die
     // Zusage "abholbereit heute ca. 09:30 Uhr" - eine Zeit, zu der niemand
     // da ist.
+    //
+    // Und bis Bestellschluss gilt, was auf der Seite steht: wer um 13:40
+    // bestellt, holt zur letzten Abholzeit ab. Bis 27.12.2026 war von 13:31
+    // bis 13:45 Schluss, obwohl die Seite noch Bestellungen annahm.
+    if (start > zuMinuten(BESTELLSCHLUSS)) return { ok: false, grund: 'schluss' };
     const fertig = Math.max(Math.ceil((start + 30) / 5) * 5, zuMinuten(ERSTE_ABHOLUNG));
-    if (fertig > zuMinuten(LETZTE_ABHOLUNG)) return { ok: false, grund: 'schluss' };
-    return { ok: true, zeit: alsZeit(fertig) };
+    return { ok: true, zeit: alsZeit(Math.min(fertig, zuMinuten(LETZTE_ABHOLUNG))) };
   }
   const gewuenscht = zuMinuten(wunsch);
   if (gewuenscht === null) return { ok: false, grund: 'zeit' };
@@ -278,6 +286,9 @@ export function abholzeitFuer(jetzt, wunsch = 'sofort', { vorbestellung = false 
 /**
  * Eine Bestellung von aussen pruefen - streng, wie jede Eingabe von aussen.
  * `gerichte` ist die veroeffentlichte Karte, `jetzt` die Uhrzeit im Haus.
+ *
+ * Mit dem Menueplan hat jeder Tag seine eigene Karte. Dann ist `gerichte` eine
+ * Funktion: sie bekommt den Abholtag und gibt zurueck, was es an dem Tag gibt.
  */
 export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [], zu = new Set() }) {
   const name = String(roh?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -309,14 +320,24 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
     tag = bestelltag({ heute, jetzt, zu });
   }
 
-  const karte = new Map((gerichte || []).map(gericht => [gericht.id, gericht]));
+  const amTag = typeof gerichte === 'function' ? gerichte(tag.datum) : gerichte;
+  const karte = new Map((amTag || []).map(gericht => [gericht.id, gericht]));
   if (!karte.size) return { ok: false, grund: 'karte' };
 
   const posten = [];
   for (const eintrag of Array.isArray(roh?.posten) ? roh.posten.slice(0, 30) : []) {
     const gericht = karte.get(String(eintrag?.id || ''));
     const menge = Math.trunc(Number(eintrag?.menge));
-    if (!gericht || !Number.isFinite(menge) || menge < 1) continue;
+    if (!Number.isFinite(menge) || menge < 1) continue;
+    // Bestellt ist, was der Gast gesehen hat. Steht das Gericht an dem Tag
+    // nicht auf der Karte, oder heisst oder kostet es inzwischen etwas anderes,
+    // hat das Haus die Karte gewechselt, waehrend die Seite offen war. Bis
+    // 27.12.2026 fiel so ein Gericht still weg, und der Rest ging in die Kueche.
+    if (!gericht
+      || (eintrag.name !== undefined && eintrag.name !== gericht.name)
+      || (eintrag.preis !== undefined && eintrag.preis !== gericht.preis)) {
+      return { ok: false, grund: 'karte' };
+    }
     // Mehr als das Hoechstmass in einer Zeile ist keine Bestellung, die still
     // gekuerzt werden darf: der Gast glaubt sonst, zwoelf bestellt zu haben,
     // und die Kueche macht zehn (gesehen 22.09.). Also ablehnen.
