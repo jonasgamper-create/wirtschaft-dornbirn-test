@@ -334,6 +334,15 @@ h1,h2,h3,.zitat,.kachel-zeile h2{overflow-wrap:normal;word-break:normal;hyphens:
   .brand .partner-logo,
   .brand-row .partner-logo{height:46px}
 }
+/* Bis 350 px (kleine iPhones, „Anzeigezoom“, schmale Faltgeraete) eine Stufe
+   kleiner: sonst ragt der Link rechts aus dem Kopf und das lange Wort
+   „Wartelistenanfragen“ aus seiner Karte - die ganze Seite wackelt seitlich. */
+@media(max-width:350px){
+  .brand-row > a img{height:28px}
+  .brand-row .partner-logo{height:40px}
+  .brand-row,.top{gap:12px}
+  .legal-card h2{font-size:24px}
+}
 
 /* --- fusszeile ---
    Eine gemeinsame Zone von 68 px: das Zeichen fuellt sie in der Hoehe, der
