@@ -327,9 +327,9 @@ async function start() {
     return false;
   }
 
-  byId('day')?.addEventListener('change', async () => {
-    // Auch nach einem Sprung auf den naechsten offenen Tag sollen gleich die
-    // richtigen Zeiten dastehen - pruefen, dann laden, dann den Grund davor.
+  // Auch nach einem Sprung auf den naechsten offenen Tag sollen gleich die
+  // richtigen Zeiten dastehen - pruefen, dann laden, dann den Grund davor.
+  async function tagGewaehlt() {
     sprungHinweis = '';
     pruefeTag();
     await zeigeVerfuegbarkeit();
@@ -337,7 +337,8 @@ async function start() {
       byId('slotInfo').textContent = `${sprungHinweis} ${byId('slotInfo').textContent}`;
       sprungHinweis = '';
     }
-  });
+  }
+  byId('day')?.addEventListener('change', tagGewaehlt);
   document.querySelector('#bookingForm')?.addEventListener('click', event => {
     // Personenzahl geaendert: die Verfuegbarkeit haengt daran.
     if (event.target.closest('[data-step]')) setTimeout(zeigeVerfuegbarkeit, 0);
@@ -384,12 +385,10 @@ async function start() {
     feld.min = heute;
     geschlosseneTage = await geschlossenVomHaus;
     // Aus der Warteliste-Mail kommt der Gast mit ?tag= - dieser Tag hat
-    // Vorrang vor dem errechneten Standard, wenn er gueltig und offen ist.
+    // Vorrang vor dem errechneten Standard. Ist er inzwischen zu, springt er
+    // wie jeder andere auf den naechsten offenen, und der Grund steht dabei.
     const gewuenscht = new URLSearchParams(location.search).get('tag');
-    if (gewuenscht && /^\d{4}-\d{2}-\d{2}$/.test(gewuenscht) && gewuenscht >= heute
-      && istOffenerTag(gewuenscht, geschlosseneTage)) {
-      feld.value = gewuenscht;
-    }
+    if (gewuenscht && /^\d{4}-\d{2}-\d{2}$/.test(gewuenscht) && gewuenscht >= heute) feld.value = gewuenscht;
     if (!feld.value) {
       // Nicht nur der Kalender zaehlt, auch die Uhr: um 15 Uhr ist "heute"
       // zwar ein offener Tag, aber jede Uhrzeit darunter schon gestrichen.
@@ -408,8 +407,7 @@ async function start() {
       const startIso = `${start.getFullYear()}-${zweistellig(start.getMonth() + 1)}-${zweistellig(start.getDate())}`;
       feld.value = naechsterOffenerTag(startIso, geschlosseneTage);
     }
-    pruefeTag();
-    zeigeVerfuegbarkeit();
+    tagGewaehlt();
   })();
 
   /**
