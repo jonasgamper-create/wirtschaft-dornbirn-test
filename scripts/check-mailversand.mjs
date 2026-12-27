@@ -692,6 +692,12 @@ const veranstalterIn = mail => {
   check('Anleitung: „Nicht gebrandet“ bleibt, nie etwas mit „mail“ einrichten (Schritt 1 und Fertig)',
     /\*\*„Nicht gebrandet“ bleibt so, auch später\.\*\* Dort nie etwas einrichten, vor allem nichts mit „mail“/.test(flach(schritte[0]))
     && /„Nicht gebrandet“ bleibt – das ist richtig so/.test(flach(abschnitt('## Fertig'))));
+  // Gilt ein gespeicherter Schluessel nicht mehr (Hausschluessel geaendert,
+  // 17.11.2026), zeigt die Wirt-Ansicht wieder „Dieses Gerät anmelden“ statt
+  // endlos „verbinde neu“ - sonst kaeme eine Homescreen-App nie mehr hinein.
+  check('Wirt-Ansicht: ein abgelehnter Schluessel fuehrt wieder zur Anmeldung',
+    /const erster = await holeStand\(hausToken\(\)\);[\s\S]{0,600}?if \(erster\?\.grund === 'token'\) \{ zeigeAnmelden\(\); return; \}/.test(wirt)
+    && /body\.ohne-schluessel #tagWahl,/.test(await liesDatei('site/wirt.css', 'utf8')));
   const mailversandQuelle = await liesDatei('server/src/mailversand.mjs', 'utf8');
   check('Schritt 1: „Nicht authentifiziert“ in Brevo ist richtig so, die Webseite beglaubigt in Schritt 2',
     /\$\{pfad\}\/authenticate`, \{ methode: 'PUT'/.test(mailversandQuelle)
