@@ -597,10 +597,11 @@ function folgeDemTag() {
   maleTagleiste();
   schreibTagZeile();
   // Im Formular zum Zusperren steht der Leittag, bis dort jemand etwas anderes
-  // eintraegt.
+  // eintraegt. Eben zugesperrt, bleibt er stehen: ein zweiter Tipp sperrt sonst
+  // gleich den naechsten Tag mit.
   const von = byId('zuVon');
   von.min = heute;
-  if (von.value < heute || (von.value === vorher && byId('zuBis').value === vorher)) stelleZeitraum(gemalterLeittag);
+  if (von.value < heute || (!geschlossene.includes(vorher) && von.value === vorher && byId('zuBis').value === vorher)) stelleZeitraum(gemalterLeittag);
   if (!neuerTag) return;
   planFolgt();
   ladeGeschlossene();
@@ -2774,6 +2775,8 @@ function maleZu() {
       titel: spanne(tage), knopfText: 'Öffnen',
       info: `${wartePlural(tage.length, 'Mittag', 'Mittage')} zugesperrt${wartend(tage) ? ` · ${wartend(tage)} auf der Warteliste` : ''}`,
       tu: async () => {
+        // Danach rueckt die Liste nach: ein zweiter Tipp traefe den naechsten Eintrag.
+        if (!window.confirm(`${spanne(tage)} wieder öffnen?`)) return;
         if (!await setzeTage(tage, false)) return sag('zuInfo', 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
         sag('zuInfo', `Wieder offen: ${spanne(tage)}`, 'gut');
         // Der Zeitraum steht gleich wieder im Formular: vertippt oder nur
@@ -2807,11 +2810,15 @@ async function sageAb(tag, anzahl) {
     : 'Abgesagt – die Mails an die Gäste sind unterwegs.', ohneMail ? 'fehler' : 'gut');
 }
 
-/** Fuellt von und bis. Der Knopf sagt vorher, wie viele Mittage das sind. */
+/**
+ * Fuellt von und bis. Der Knopf sagt vorher, wie viele Mittage das sind.
+ * Geschrieben wird nur, was anders ist: sonst leert der Browser das Feld, in dem
+ * jemand am Computer gerade ein Datum tippt.
+ */
 function stelleZeitraum(von, bis = von) {
-  byId('zuVon').value = von;
-  byId('zuBis').value = bis;
-  byId('zuBis').min = von;
+  for (const [id, was, wert] of [['zuVon', 'value', von], ['zuBis', 'value', bis], ['zuBis', 'min', von]]) {
+    if (byId(id)[was] !== wert) byId(id)[was] = wert;
+  }
   const anzahl = mittageZwischen(von, bis).length;
   byId('zuSperren').textContent = anzahl > 1 && anzahl <= 60 ? `${anzahl} Mittage zusperren` : 'Zusperren';
 }

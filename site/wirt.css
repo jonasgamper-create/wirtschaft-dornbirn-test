@@ -58,8 +58,11 @@ h2{font-size:clamp(20px,5vw,24px);margin-bottom:6px;text-wrap:balance}
 h1,h3,.werkzeug>summary{text-wrap:balance}
 p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .wer b{line-height:1.25}
-.annahme>summary .annahme-titel{flex:1 1 auto;min-width:0;white-space:nowrap}
-.annahme>summary .annahme-kurz{flex:0 0 auto;margin-left:auto;white-space:nowrap}
+/* Wird es am Handy eng, bricht zuerst der Titel um, erst dann der Zustand -
+   uebereinander stehen sie nie. */
+.annahme>summary .annahme-titel{flex:1 9999 auto;min-width:min-content}
+.annahme>summary .annahme-kurz{margin-left:auto;text-align:right}
+.annahme .zeile-kopf .hinweis{flex:1}
 /* Am Handy steht der Erklaertext ueber dem Knopf statt eingequetscht daneben. */
 @media(max-width:560px){
   .annahme .zeile-kopf{flex-wrap:wrap}
@@ -800,7 +803,7 @@ body.ohne-schluessel main{padding-bottom:64px}
 .annahme-kurz[data-zustand="voll"]{color:var(--wine)}
 .annahme-kurz[data-zustand="teils"]{color:var(--gold-text)}
 .annahme .zeile-kopf{align-items:start}
-.annahme .zeile-kopf .hinweis{margin:0;flex:1}
+.annahme .zeile-kopf .hinweis{margin:0}
 
 /* Der Knopf bleibt rechts, auch bei langen Namen: die Zeile bricht nicht
    um, der Name tut es (min-width:0 auf .wer). Vorher rutschte "da" bei
