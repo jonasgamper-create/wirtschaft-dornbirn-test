@@ -155,10 +155,9 @@ Keines davon berührt die laufende Seite.
 **1. Auf der Testseite klicken.** Der Link steht oben. Kostet nichts, ändert
 nichts, braucht niemanden.
 
-**2. Das Hetzner-Passwort ändern.** Es stand im ausgefüllten Entscheidungsblatt
-und hat damit den Weg über Download-Ordner und Chat genommen. Der Zugang selbst
-ist vorhanden – das war die eigentliche Frage, und sie ist beantwortet. Aber
-das Passwort gehört gewechselt.
+**2. Das Hetzner-Passwort ändern.** Der Zugang selbst ist vorhanden – das war
+die eigentliche Frage, und sie ist beantwortet. Das Passwort gehört aber
+gewechselt, danach bitte kurz bestätigen.
 
 **3. Die drei Konten anlegen.** GitHub, Cloudflare und Brevo, alle drei auf
 `veranstaltungen@wirtschaft-dornbirn.at`, alle drei kostenlos. Brevo und
@@ -178,10 +177,12 @@ Klick auf *Authenticate* erledigt seit 15. November der Dienst; offen ist nur
 der Schlüssel für den Dienst (Schritt 4). Bis dahin ändert sich am Versand
 nichts.
 
-**5. `eugen.family` – erledigt, ohne Uri.** Zwei der Mailadressen aus eurem
-Entscheidungsblatt gehören zu `eugen.family`, nicht zu eurer Domain. Die
-Einträge dafür sind ebenfalls gesetzt; `eugen.family` ist genauso weit wie
-`wirtschaft-dornbirn.at`. Mit Uri ist nichts mehr zu klären.
+**5. `eugen.family` – auf eurer Seite erledigt, ohne Uri.** Zwei der
+Mailadressen aus eurem Entscheidungsblatt gehören zu `eugen.family`, nicht zu
+eurer Domain. Die Einträge dafür sind ebenfalls gesetzt. Seit 18. November
+fehlen aber zwei Gegenstücke auf der Seite von Brevo. Das kann nur der
+Brevo-Support beheben; der fertige Text steht in `was-noch-zu-tun-ist.md`. Mit
+Uri ist nichts mehr zu klären.
 
 ---
 

@@ -54,6 +54,7 @@
     "check:anfrage": "node scripts/check-anfrage.mjs",
     "check:umzug": "node scripts/check-umzug.mjs",
     "check:unterdomains": "node scripts/check-unterdomains.mjs",
+    "check:zone": "node scripts/check-zone.mjs",
     "check:uebergabe": "node scripts/check-uebergabe.mjs",
     "umstellen": "node scripts/umstellen.mjs",
     "formular:mail": "node scripts/build-formular-mail.mjs",
