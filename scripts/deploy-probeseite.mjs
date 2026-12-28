@@ -7,9 +7,9 @@
 //   https://probe-wirtschaft-dornbirn.pages.dev
 //
 // Dort schaltet sich die Seite von selbst auf den Probe-Dienst (site/probe.js
-// erkennt den Namen). Eigene Datenbank, kein Mailversand. Anzusehen ist es ihr
-// nicht, zu erkennen ist sie nur an der Adresse. Die echte Domain wird dabei
-// NICHT angefasst - kein Eintrag, keine Umstellung, nichts.
+// erkennt den Namen). Eigene Datenbank, keine Mail an einen Gast. Anzusehen ist
+// es ihr nicht, zu erkennen ist sie nur an der Adresse. Die echte Domain wird
+// dabei NICHT angefasst - kein Eintrag, keine Umstellung, nichts.
 //
 // Warum dieses Skript und nicht der nackte wrangler-Befehl: Der gibt am Ende
 // eine Adresse MIT KENNUNG aus (f2afe30d.probe-...), die zu genau dieser
@@ -40,7 +40,9 @@ Das ist die Adresse, die weitergegeben wird. Die Adresse mit der
 Kennung davor (oben in der Ausgabe) gehört nur zu dieser einen
 Veröffentlichung und ändert sich beim nächsten Mal.
 
-Dort gilt: eigene Datenbank, kein Mailversand. Sie sieht aus wie
-das Original, zu erkennen ist sie nur an der Adresse. Die echte
-Seite unter wirtschaft-dornbirn.at ist unberührt.
+Dort gilt: eigene Datenbank, keine Mail an einen Gast. Jede Mail
+liegt in der Wirt-Ansicht unter haus > mailversand zum Ansehen.
+Die Seite sieht aus wie das Original, zu erkennen ist sie nur an
+der Adresse. Die echte Seite unter wirtschaft-dornbirn.at ist
+unberührt.
 ──────────────────────────────────────────────────────────────`);

@@ -1,9 +1,10 @@
 // Echt oder Probe: das entscheidet diese Datei, allein nach der Adresse.
 //
 // Die Testseite und die echte Seite sind dieselben Seiten. Unter einem
-// Testnamen sprechen sie den Testdienst an - eigene Datenbank, keine Mail,
-// kein Klingeln -, unter jedem anderen Namen den echten. Beim Domainumzug ist
-// an der Seite deshalb nichts umzuschalten: der Name entscheidet.
+// Testnamen sprechen sie den Testdienst an - eigene Datenbank, kein Klingeln,
+// keine Mail an einen Gast (sie liegen im Postausgang, siehe
+// server/src/postausgang.mjs) -, unter jedem anderen Namen den echten. Beim
+// Domainumzug ist an der Seite deshalb nichts umzuschalten: der Name entscheidet.
 //
 // Anzusehen ist es ihr nicht (Kunde, 22.09.; Jonas, 27.12.2026): kein Band,
 // kein Zusatz. Sie sieht aus und verhaelt sich wie das spaetere Original, wer

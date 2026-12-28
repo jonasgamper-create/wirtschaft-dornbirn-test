@@ -2968,7 +2968,7 @@ const MAIL_GRUENDE = {
   smtp_schluessel: 'Das ist ein SMTP-Schlüssel (er beginnt mit „xsmtpsib-“). Gebraucht wird ein API-Schlüssel: in Brevo unter Einstellungen → SMTP & API → API Keys & MCP.',
   form: 'Das sieht nicht wie ein Brevo-Schlüssel aus. Bitte den Schlüssel noch einmal ganz kopieren und einfügen.',
   an: 'Bitte eine gültige Mailadresse für die Testmails eintragen.',
-  zu_oft: 'Zu viele Versuche in der letzten Stunde. Bitte später noch einmal – jede Prüfung verschickt fünf Mails.',
+  zu_oft: 'Zu viele Versuche in der letzten Stunde. Bitte später noch einmal – jede Prüfung verschickt bis zu fünf Mails.',
   konto_gesperrt: 'Brevo hat euer Konto gesperrt oder prüft es gerade. Bitte in Brevo nachsehen oder den Brevo-Support fragen.',
   pruefung_veraltet: 'Inzwischen wurde neu geprüft (vielleicht auf einem anderen Gerät). Bitte die neuen Testmails ansehen und dann umstellen.',
   testumgebung: 'Unter dieser Adresse verschickt der Dienst keine Mails, deshalb lässt sich hier auch nichts umstellen.',

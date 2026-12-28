@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'sha256-CjlhM4W3WUcY8eWJhWALY/Aa6I4ENIKdpzOFok4D/24='; script-src 'sha256-HQ1tXP+/bkaUm9I5VUAHR98Lvten+0O7DwN6tTuaf6c='; connect-src https://wirtschaft-reservierung.jonas-gamper.workers.dev wss://wirtschaft-reservierung.jonas-gamper.workers.dev https://wirtschaft-reservierung-probe.jonas-gamper.workers.dev wss://wirtschaft-reservierung-probe.jonas-gamper.workers.dev; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'sha256-CjlhM4W3WUcY8eWJhWALY/Aa6I4ENIKdpzOFok4D/24='; script-src 'sha256-aJU8o5yPym/mLp+Z25uqJ98AL84uMRq9kQHrJBxWv6c='; connect-src https://wirtschaft-reservierung.jonas-gamper.workers.dev wss://wirtschaft-reservierung.jonas-gamper.workers.dev https://wirtschaft-reservierung-probe.jonas-gamper.workers.dev wss://wirtschaft-reservierung-probe.jonas-gamper.workers.dev; form-action 'none'">
   <meta name="theme-color" content="#11110f">
   <title>Einrichten · Wirtschaft Dornbirn</title>
   <style>
@@ -1012,9 +1012,10 @@ window.WIRTSCHAFT_HAUS={"api":"https://wirtschaft-reservierung.jonas-gamper.work
 // Echt oder Probe: das entscheidet diese Datei, allein nach der Adresse.
 //
 // Die Testseite und die echte Seite sind dieselben Seiten. Unter einem
-// Testnamen sprechen sie den Testdienst an - eigene Datenbank, keine Mail,
-// kein Klingeln -, unter jedem anderen Namen den echten. Beim Domainumzug ist
-// an der Seite deshalb nichts umzuschalten: der Name entscheidet.
+// Testnamen sprechen sie den Testdienst an - eigene Datenbank, kein Klingeln,
+// keine Mail an einen Gast (sie liegen im Postausgang, siehe
+// server/src/postausgang.mjs) -, unter jedem anderen Namen den echten. Beim
+// Domainumzug ist an der Seite deshalb nichts umzuschalten: der Name entscheidet.
 //
 // Anzusehen ist es ihr nicht (Kunde, 22.09.; Jonas, 27.12.2026): kein Band,
 // kein Zusatz. Sie sieht aus und verhaelt sich wie das spaetere Original, wer
