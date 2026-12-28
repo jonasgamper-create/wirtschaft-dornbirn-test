@@ -23,6 +23,11 @@ export const BLEIBT_DORT = ['gutscheine', 'lieferservice', 'tischreservierung'];
 const ARTEN = /^(A|AAAA|CAA|CNAME|DS|HTTPS|MX|NS|PTR|SOA|SRV|SSHFP|SVCB|TLSA|TXT)$/;
 // An welcher Stelle hinter der Art ein Servername steht.
 const NAME_AN = { CNAME: 0, NS: 0, PTR: 0, MX: 1, SRV: 3 };
+// So viele Werte gehoeren zu einer Art. Sind es mehr, sind zwei Zeilen ineinandergelaufen.
+const ANZAHL = { A: 1, AAAA: 1, CNAME: 1, NS: 1, PTR: 1, MX: 2, SRV: 4, CAA: 3 };
+
+// Manche Programme schreiben in Texten „\\;“ statt „;“. Es bedeutet dasselbe.
+const ohneStrich = text => text.replace(/\\([^\d"\\])/g, '$1');
 
 /** Zerlegt den Text in { name, art, wert[] }. Was nicht zu verstehen ist, steht in `unklar`. */
 export function leseZonentext(text) {
@@ -52,9 +57,13 @@ export function leseZonentext(text) {
     while (alle.length > 1 && /^((\d+[smhdw]?)+|IN)$/i.test(alle[0])) alle.shift();
     const art = (alle.shift() || '').toUpperCase();
     const name = letzter === DOMAIN ? '@' : letzter.endsWith(`.${DOMAIN}`) ? letzter.slice(0, -DOMAIN.length - 1) : '';
-    if (!ARTEN.test(art) || !name || !alle.length || alle.includes('"')) { unklar.push({ nr, zeile: anfang }); continue; }
-    if (art in NAME_AN && alle[NAME_AN[art]]) alle[NAME_AN[art]] = ganz(alle[NAME_AN[art]]);
-    eintraege.push({ name, art, wert: art === 'TXT' ? alle.map(w => (w.startsWith('"') ? w : `"${w}"`)) : alle });
+    // Ein Name „in“ heisst: davor stand etwas, das beim Kopieren verschwunden ist, etwa der Stern.
+    const nameGut = /^(@|[a-z0-9_*.-]+)$/.test(name) && name !== 'in';
+    const inZitat = alle.filter(w => w.startsWith('"')).length;
+    const zahlGut = art === 'TXT' ? [0, alle.length].includes(inZitat) : !(art in ANZAHL) || alle.length === ANZAHL[art];
+    if (!ARTEN.test(art) || !nameGut || !zahlGut || !alle.length || alle.includes('"')) { unklar.push({ nr, zeile: anfang }); continue; }
+    if (art in NAME_AN) alle[NAME_AN[art]] = ganz(alle[NAME_AN[art]]);
+    eintraege.push({ name, art, wert: art === 'TXT' ? alle.map(w => ohneStrich(w.startsWith('"') ? w : `"${w}"`)) : alle });
   }
   if (offen) unklar.push({ nr: offen.nr, zeile: offen.zeile });
   return { eintraege, unklar };
@@ -103,11 +112,11 @@ export function fuerCloudflare(eintraege) {
   return { zeilen, hinweise: [...new Set(hinweise)] };
 }
 
-/** Fragt einen Nameserver direkt. „host:port“ geht auch, fuer Proben am eigenen Rechner. */
+/** Fragt einen Nameserver direkt. „host:port“ geht auch, fuer Proben am eigenen Rechner. Ohne Server fragt es den, den der Rechner sonst nimmt. */
 export async function frage(server, name, art) {
   const [host, port = '53'] = server.split(':');
   const voll = name === '@' ? DOMAIN : `${name}.${DOMAIN}`;
-  const { stdout } = await fuehreAus('dig', ['+noall', '+answer', '+comments', '+time=5', '+tries=2', '-p', port, `@${host}`, voll, art]);
+  const { stdout } = await fuehreAus('dig', ['+noall', '+answer', '+comments', '+time=5', '+tries=2', ...(host ? ['-p', port, `@${host}`] : []), voll, art]);
   const eintraege = stdout.split('\n').filter(z => z && !z.startsWith(';')).map(z => {
     const [, ttl, , sorte, ...wert] = z.split(/\s+/);
     return { ttl: Number(ttl), sorte, wert: wert.join(' ') };
@@ -116,9 +125,11 @@ export async function frage(server, name, art) {
 }
 
 // Lange Texte sind in Stuecke geteilt, und jeder Anbieter teilt anders. Es zaehlt der ganze Text.
-const vergleichbar = (art, wert) => (art === 'TXT' ? wert.replace(/" "/g, '') : wert.toLowerCase().replace(/\.$/, ''));
+const vergleichbar = (art, wert) => (art === 'TXT' ? ohneStrich(wert.replace(/" "/g, '')) : wert.toLowerCase().replace(/\.$/, ''));
 /** Alle Werte einer Art aus einer Antwort, vergleichbar gemacht. */
 export const werte = (antwort, art) => antwort.eintraege.filter(e => e.sorte === art).map(e => vergleichbar(art, e.wert)).sort().join(' | ');
 /** Dasselbe aus dem gelesenen Text. */
 export const werteImText = (eintraege, name, art) => eintraege.filter(e => e.name === name && e.art === art)
   .map(e => vergleichbar(art, e.wert.join(' '))).sort().join(' | ');
+/** Was sicher in der Liste steht, in diesem Text aber nicht: Dann ist er abgeschnitten, leer oder von einer anderen Domain. */
+export const fehltImText = eintraege => BEKANNT.filter(paar => !werteImText(eintraege, ...paar.split(' ')));

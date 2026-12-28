@@ -13,13 +13,16 @@
 // Mit --datei kommt jeder Name aus dem Text von Hetzner dazu. Ohne sie prueft
 // sie, was von aussen bekannt ist (Anhang in docs/uebergabe-wirtschaft.md).
 //
+// Was NUR bei Cloudflare steht, sieht sie nicht: Von aussen laesst sich eine
+// Liste nicht durchblaettern. Dagegen hilft Zaehlen - zone:datei nennt die Zahl.
+// Die ueblichen Namen fuer Postprogramme fragt sie trotzdem ab, denn die legt
+// der Suchlauf von Cloudflare am ehesten von selbst an.
+//
 // Eine orange Wolke sieht sie erst NACH dem Wechsel: Solange die Domain bei
 // Cloudflare wartet, antwortet auch ein Eintrag mit oranger Wolke mit der
 // richtigen Adresse. Deshalb zweimal laufen lassen, vorher und nachher.
-import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { promisify } from 'node:util';
-import { ALTER_DNS, ALTER_SERVER, BEKANNT, BLEIBT_DORT, DOMAIN, frage, leseZonentext, werte } from './zonentext.mjs';
+import { ALTER_DNS, ALTER_SERVER, BEKANNT, BLEIBT_DORT, DOMAIN, fehltImText, frage, leseZonentext, werte } from './zonentext.mjs';
 
 const angaben = process.argv.slice(2);
 const stelle = angaben.indexOf('--datei');
@@ -34,6 +37,7 @@ const GLEICH = new Set(BEKANNT);
 // Was nicht mehr an www haengen darf (Etappe 6, Teil A). Der erfundene Name
 // prueft den Platzhalter.
 const DIREKT = new Set([...BLEIBT_DORT, `gibtsnicht-${Date.now().toString(36)}`]);
+const UEBLICH = ['autoconfig', 'autodiscover', 'ftp', 'imap', 'pop', 'smtp', 'webmail'];
 
 let fehler = 0;
 const zeile = (ok, text, rat) => {
@@ -45,20 +49,25 @@ const zeile = (ok, text, rat) => {
 if (datei) {
   const { eintraege, unklar } = leseZonentext(await readFile(datei, 'utf8'));
   for (const u of unklar) zeile(false, `Zeile ${u.nr} im Text von Hetzner ist nicht zu verstehen: ${u.zeile.slice(0, 80)}`, 'Vermutlich beim Kopieren zerrissen. Den Text neu holen.');
+  for (const paar of fehltImText(eintraege)) zeile(false, `Im Text von Hetzner fehlt ${paar}`, 'Er ist unvollständig oder gehört zu einer anderen Domain. Neu kopieren.');
   for (const { name, art, wert } of eintraege) {
+    // Eine Unterdomain in fremder Hand. (news zaehlt nicht: Ihm fehlt der Punkt am Ende, es wirkt schon heute nicht.)
+    if (art === 'NS' && name !== '@' && !wert[0].endsWith(`.${DOMAIN}`)) console.log(`  – ${name} NS ${wert[0]}: wird hier nicht verglichen, bitte bei Cloudflare von Hand nachsehen`);
     if (art === 'SOA' || art === 'NS' || name === '*') continue;
     // Ein eigener Eintrag auf den alten Server oder auf www ist eine Unterdomain.
     const unterdomain = ['A', 'CNAME'].includes(art) && !['@', 'www', 'mail'].includes(name) && !name.includes('_');
     if (unterdomain && [ALTER_SERVER, DOMAIN, `www.${DOMAIN}`].includes(wert[0])) DIREKT.add(name);
     else GLEICH.add(`${name} ${art}`);
   }
+  for (const name of UEBLICH) if (!eintraege.some(e => e.name === name)) DIREKT.add(name);
 }
 
 console.log(`Zonen-Prüfung für ${DOMAIN}: ${ALTER_DNS} gegen ${angaben.join(' und ')}${datei ? '' : ' (ohne Zonentext von Hetzner)'}`);
 
 // Mit DNSSEC waere die Domain nach dem Wechsel fuer viele nicht mehr erreichbar.
-const { stdout: ds } = await promisify(execFile)('dig', ['+short', '+time=5', '+tries=2', DOMAIN, 'DS']).catch(() => ({ stdout: '' }));
-zeile(!ds.trim(), `DNSSEC ist ${ds.trim() ? 'an' : 'aus'}`, 'Zuerst bei Hetzner abschalten lassen und zwei Tage warten.');
+const ds = await frage('', '@', 'DS').catch(() => ({ antwortet: false, eintraege: [] }));
+if (!ds.antwortet) zeile(false, 'DNSSEC: keine Antwort', 'Mit einem anderen Internetzugang noch einmal versuchen.');
+else zeile(!werte(ds, 'DS'), `DNSSEC ist ${werte(ds, 'DS') ? 'an' : 'aus'}`, 'Zuerst bei Hetzner abschalten lassen und zwei Tage warten.');
 
 for (const neu of angaben) {
   console.log(`\n${neu}`);
@@ -72,8 +81,11 @@ for (const neu of angaben) {
     const [alt, jetzt] = await Promise.all([frage(ALTER_DNS, name, art), frage(neu, name, art)]);
     const soll = werte(alt, art);
     const ist = werte(jetzt, art);
-    zeile(soll !== '' && soll === ist, `${name} ${art}: ${ist || 'fehlt'}`,
+    // Ueber einen anderen Namen kommt heute dieselbe Adresse heraus. Am Umzugstag zoege die Post mit um.
+    const umweg = art === 'A' && name !== 'www' && werte(jetzt, 'CNAME');
+    zeile(soll !== '' && soll === ist && !umweg, `${name} ${art}: ${umweg ? `${umweg} → ` : ''}${ist || 'fehlt'}`,
       soll === '' ? 'Bei Hetzner steht dazu nichts mehr. Den Zonentext neu holen.'
+        : umweg ? `Als A-Eintrag direkt auf ${soll} setzen, DNS only. Sonst zieht ${name} am Umzugstag mit um.`
         : `Bei Hetzner steht: ${soll}${art === 'A' && ist ? '. Steht die Wolke auf Orange? Sie muss grau sein (DNS only)' : ''}`);
     if (art === 'A' && ['@', 'www'].includes(name) && ist) {
       const ttl = Math.max(...jetzt.eintraege.map(e => e.ttl));

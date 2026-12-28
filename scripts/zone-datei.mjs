@@ -27,6 +27,11 @@ for (const paar of BEKANNT) {
   if (!soll) abbruch(`${ALTER_DNS} nennt ${name} (${art}) nicht. Ist das Internet da? Sonst hat jemand die Liste geändert.`);
   heute.set(paar, { name, art, soll, antwort });
 }
+const hauptadresse = heute.get('@ A').soll;
+if (hauptadresse !== ALTER_SERVER) abbruch(`Die Hauptadresse zeigt nicht mehr auf ${ALTER_SERVER}, sondern auf ${hauptadresse}. Entweder ist der Umzug schon passiert, oder der alte Server hat eine neue Adresse.`);
+// Heute antwortet jeder erfundene Name. Das macht der Eintrag mit dem Stern.
+const stern = await frage(ALTER_DNS, `gibtsnicht-${Date.now().toString(36)}`, 'A').catch(() => null);
+if (!stern?.antwortet) abbruch(`${ALTER_DNS} antwortet nicht. Bitte noch einmal versuchen.`);
 
 let eintraege;
 if (quelle) {
@@ -35,18 +40,18 @@ if (quelle) {
   eintraege = gelesen.eintraege;
   const anders = [...heute.values()].filter(({ name, art, soll }) => werteImText(eintraege, name, art) !== soll);
   if (anders.length) abbruch('Der Text passt nicht zu dem, was heute gilt. Er ist unvollständig oder alt, bitte neu kopieren:', ...anders.map(({ name, art, soll }) => `  ${name} ${art}: heute gilt ${soll.slice(0, 90)}, im Text steht ${werteImText(eintraege, name, art).slice(0, 90) || 'nichts'}`));
+  if (stern.eintraege.length && !eintraege.some(e => e.name === '*')) abbruch('Im Text fehlt die Zeile mit dem Stern (*), über die heute jeder andere Name antwortet. Bitte neu kopieren.');
 } else {
   eintraege = leseZonentext([...heute.values()].flatMap(({ name, art, antwort }) => antwort.eintraege.filter(e => e.sorte === art).map(e => `${name} IN ${art} ${e.wert}`)).join('\n')).eintraege;
-  if (werte(await frage(ALTER_DNS, `gibtsnicht-${Date.now().toString(36)}`, 'CNAME'), 'CNAME') === `www.${DOMAIN}`) {
-    eintraege.push({ name: '*', art: 'CNAME', wert: [`www.${DOMAIN}`] });
-  }
+  const umweg = werte(stern, 'CNAME');
+  if (stern.eintraege.length) eintraege.push({ name: '*', art: umweg ? 'CNAME' : 'A', wert: [umweg || werte(stern, 'A')] });
 }
 
 const { zeilen, hinweise } = fuerCloudflare(eintraege);
 await mkdir(dirname(ziel), { recursive: true });
 await writeFile(ziel, `; ${DOMAIN} - Liste zum Einlesen bei Cloudflare (npm run zone:datei)\n${zeilen.join('\n')}\n`);
 
-console.log(`${ziel}\n${zeilen.length} Einträge, alle mit grauer Wolke (DNS only). Webseite und Post zeigen darin weiter auf ${ALTER_SERVER}.`);
+console.log(`${ziel}\n${zeilen.length} Einträge, alle mit grauer Wolke (DNS only). Genau so viele müssen danach bei Cloudflare stehen. Webseite und Post zeigen darin weiter auf ${ALTER_SERVER}.`);
 if (hinweise.length) console.log(`\nAnders als bei Hetzner:\n${hinweise.map(h => `  - ${h}`).join('\n')}`);
 console.log(quelle
   ? '\nVollständig: Der Text von Hetzner passt zu dem, was heute gilt.'

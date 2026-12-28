@@ -253,11 +253,13 @@ npm run zone:datei -- <Datei mit dem Text von Hetzner>
 Der Befehl vergleicht den Text mit dem, was heute wirklich gilt, und bricht ab,
 wenn etwas fehlt oder zerrissen ist. Sonst schreibt er jeden Eintrag so, wie
 Cloudflare ihn einliest: Name ausgeschrieben, graue Wolke, fünf Minuten Merkdauer.
+Am Schluss nennt er, wie viele Einträge es sind. Die Zahl aufschreiben.
 Dabei hängt er die Unterdomains vom `www` ab (Teil A), legt `neu` für die Übung an
 und lässt den toten Eintrag `news` weg. Was anders ist als bei Hetzner, zählt er auf.
 
 - [ ] Im Konto des Hauses: *Domains* → *Onboard a domain* → `wirtschaft-dornbirn.at` ohne `www` → **Upload a DNS zone file** → *Continue* → Tarif *Free* → die Datei hochladen → *Continue to activation*. Nicht *Quick scan* nehmen, der Suchlauf findet nicht alles. Höchstens drei Wochen vor dem Nameserver-Wechsel: Wird die Domain 28 Tage lang nicht umgestellt, löscht Cloudflare sie dort wieder, und beim nächsten Anlegen gibt es zwei andere Namen.
   - Fehlt das Hochladen: *Manually enter DNS records* wählen und die Datei danach unter *DNS → Records → Import and Export* einlesen, den Haken bei *Proxy imported DNS records* **weg**. Nur in eine leere Liste einlesen. Was schon dasteht, ersetzt Cloudflare nicht, es stünde doppelt da.
+- [ ] **Zählen: Bei Cloudflare stehen genau so viele Einträge, wie der Befehl genannt hat.** Einer mehr ist auch falsch, zum Beispiel aus einem versehentlichen *Quick scan*. Was nicht in der Datei steht, dort löschen.
 - [ ] **Die Liste mit den Augen durchgehen: Bei jedem Eintrag steht *DNS only*** (graue Wolke), auch bei der Hauptadresse und `www`. Bei `mail` hieße die orange Wolke: Das Haus bekommt keine Post mehr. Der Vergleich im nächsten Punkt kann das noch nicht sehen: Solange die Domain wartet, antwortet Cloudflare auch bei oranger Wolke mit der richtigen Adresse.
 - [ ] **Beide Seiten vergleichen, bevor irgendjemand umstellt.** Cloudflare beantwortet Fragen nach der Domain schon jetzt, sobald der Tarif *Free* gewählt ist und *Pending Nameserver Update* dasteht. Der Befehl fragt Hetzner und Cloudflare dasselbe und nennt jede Abweichung:
 

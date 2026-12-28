@@ -3,7 +3,7 @@
 //
 // Durchgerechnete Beispiele ohne Netz. Die Schluessel sind erfunden, die Namen
 // sind die echten: genau diese Zeilen duerfen nicht verlorengehen.
-import { BEKANNT, fuerCloudflare, leseZonentext, werte, werteImText } from './zonentext.mjs';
+import { BEKANNT, fehltImText, fuerCloudflare, leseZonentext, werte, werteImText } from './zonentext.mjs';
 
 const fehler = [];
 const gleich = (was, ist, soll) => {
@@ -82,6 +82,25 @@ gleich('Krumme Anführungszeichen', leseZonentext('@ IN TXT “v=spf1 a mx ~all�
 gleich('Zerrissene Zeile fällt auf', leseZonentext('www IN A 78.47.8.180\ndefault2203._domainkey IN TXT "v=DKIM1;p=AAAA\nBBBB"').unklar.map(u => u.nr), [2, 3]);
 gleich('Offene Klammer fällt auf', leseZonentext('www IN A 78.47.8.180\n@ IN SOA a. b. ( 1 2').unklar.map(u => u.nr), [2]);
 gleich('Fremde Domain fällt auf', leseZonentext('$ORIGIN eugen.family.\nwww IN A 78.47.8.180').unklar.map(u => u.nr), [2]);
+// Was still verlorenginge: ein fehlender Umbruch, ein fehlendes Ziel, ein verschwundener Stern.
+for (const [was, text] of [
+  ['Zwei Einträge in einer Zeile', 'autoconfig IN CNAME mail autodiscover IN CNAME autodiscover.anbieter.example.'],
+  ['Zwei Texte in einer Zeile', '@ IN TXT "v=spf1 a mx ~all" _dmarc IN TXT "v=DMARC1; p=none"'],
+  ['MX ohne Ziel', 'post IN MX 10'], ['SRV ohne Ziel', '_imaps._tcp IN SRV 0 1 993'],
+  ['Stern als Aufzählungspunkt', '• IN CNAME www'], ['Stern verschwunden', 'IN CNAME www']
+]) gleich(`${was} fällt auf`, [leseZonentext(text).unklar.length, leseZonentext(text).eintraege.length], [1, 0]);
+
+// Leer oder abgeschnitten: Es wird gesagt, was fehlt.
+gleich('Im ganzen Text fehlt nichts', fehltImText(eintraege), []);
+gleich('Leerer Text', fehltImText(leseZonentext('').eintraege), BEKANNT);
+gleich('Abgeschnittener Text', fehltImText(leseZonentext(HETZNER.split('brevo1._domainkey')[0]).eintraege),
+  ['www A', 'mail A', 'brevo1._domainkey CNAME', 'brevo2._domainkey CNAME', 'default2203._domainkey TXT']);
+
+// „\;“ und „;“ sind dasselbe. In der Datei steht die einfache Schreibweise.
+const strich = leseZonentext('_dmarc IN TXT "v=DMARC1\\; p=none\\; rua=mailto:rua@dmarc.brevo.com"').eintraege;
+gleich('Backslash vor dem Strichpunkt gilt als gleich', werteImText(strich, '_dmarc', 'TXT'), werteImText(eintraege, '_dmarc', 'TXT'));
+gleich('… und steht nicht in der Datei', fuerCloudflare(strich).zeilen[0], '_dmarc.wirtschaft-dornbirn.at. 300 IN TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"');
+gleich('… auch nicht in der Antwort eines Nameservers', werte(antwort('"v=DMARC1\\; p=none"'), 'TXT'), '"v=DMARC1; p=none"');
 
 // Zwei Eintraege, die den Umzug still verderben koennten, werden angesagt.
 const achtung = fuerCloudflare(leseZonentext('@ IN AAAA 2a01:4f8::1\n@ IN CAA 0 issue "letsencrypt.org"').eintraege).hinweise.filter(h => h.startsWith('Achtung'));
