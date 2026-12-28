@@ -7,7 +7,7 @@
 
 Die Testseite ist ein öffentlicher, nicht indexierter Teststand. Sie ist
 immer Testbetrieb, auch in einem neuen Tab: eigener Testdienst, eigene Daten,
-keine Mails. Sie eignet sich zum Anschauen und für Review-Kommentare, aber
+keine Mail an Gäste. Sie eignet sich zum Anschauen und für Review-Kommentare, aber
 nicht für echte Zahlungen, Gästedaten oder produktive Reservierungen.
 
 Die Kopie auf GitHub Pages

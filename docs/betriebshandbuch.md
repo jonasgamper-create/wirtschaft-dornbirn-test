@@ -18,7 +18,7 @@ Regel ändert, ändert den Kommentar daneben mit.
 |---|---|---|
 | **Gästeseite** | Statische HTML-Seiten: Start, Termine & Tickets, Mittagstisch (Reservierung), Takeaway, Locations, Agentur, Impressum, Datenschutz, Mittagskarte | Cloudflare Pages `wirtschaft-dornbirn.pages.dev` und GitHub Pages `jonasgamper-create.github.io/wirtschaft-dornbirn-test/` (derselbe Build) |
 | **Dienst** | Ein Cloudflare Worker mit einem Durable Object (SQLite). Nimmt Reservierungen, Takeaway-Bestellungen, Wartelisten und Newsletter-Anmeldungen an, hält Wochenkarte und Tischplan, liest die Termine beim Ticketdienst, verschickt Mails, hat fünf Zeitpläne | `wirtschaft-reservierung.jonas-gamper.workers.dev` |
-| **Probe-Dienst** | Derselbe Code als zweite Umgebung mit eigener Datenbank, ohne Mails, ohne Zeitpläne. Die Seite spricht ihn an, wenn sie mit `?probe=1` geöffnet wurde – und immer auf der Testseite `https://probe-wirtschaft-dornbirn.pages.dev` (§10) | `wirtschaft-reservierung-probe.jonas-gamper.workers.dev` |
+| **Probe-Dienst** | Derselbe Code als zweite Umgebung mit eigener Datenbank und ohne Zeitpläne. Keine Mail geht von dort an einen Gast: Jede liegt im Postausgang der Wirt-Ansicht (haus → Mailversand), zugestellt wird höchstens an ein einziges eingetragenes Postfach. Die Seite spricht ihn an, wenn sie mit `?probe=1` geöffnet wurde – und immer auf der Testseite `https://probe-wirtschaft-dornbirn.pages.dev` (§10) | `wirtschaft-reservierung-probe.jonas-gamper.workers.dev` |
 | **Wirt-Ansicht** | Werkzeuge fürs Haus als Einzeldateien: `wirt.html` (Alltag), `kueche.html`, `uebersicht.html`, `einrichten.html` (Tischplan), `zahlen.html`, `screen.html` (Bildschirm am Eingang) | unter `/tischplan/…` neben der Gästeseite, geschützt durch den Hausschlüssel im Link (`#k=…`) |
 | **Termine** | Alle Abende beider Häuser (Wirtschaft und Kulturhaus) kommen vom Ticketdienst ticketist.io. Neue Abende findet der Dienst selbst auf den eigenen Eventseiten des Hauses (§8); Kategorien und Preise liest er seit 11.11.2026 öffentlich bei Ticketist mit, die Datei im Projekt ist nur der Rückfall | `server/src/ticketist.mjs`, `site/data/termine.json`, `site/data/ticketist-preise.json` |
 | **Anfragen** | Formulare auf Locations und Agentur → Dienst → Mail an `uri@eugen.family` (`ANFRAGE_MAIL`, §5) + automatische Bestätigung an den Gast; Liste in der Wirt-Ansicht | `server/src/anfrage.mjs`, `site/anfrage-senden.js` |
@@ -236,15 +236,26 @@ nach der Bestätigung Schlüssel und Absender
 gemeinsam – in der Tabelle `geheimnisse`, die in keiner Sicherung landet
 (§6). Danach gelten diese statt `BREVO_KEY`/`BREVO_ABSENDER` und der
 `ABSENDER_*`-Felder; die Geheimnisse in Cloudflare bleiben der Rückweg
-(„Zurück zum bisherigen Versand“). Erlaubt ist das nur, wo
-`MAILVERSAND_EINRICHTEN` auf `"ja"` steht – in der Produktion, nie in der
-Probe. Nach einem Umzug des Dienstes in ein anderes Konto ist die Tabelle
-leer: Das Haus trägt den Schlüssel dort noch einmal ein.
+(„Zurück zum bisherigen Versand“). Nach einem Umzug des Dienstes in ein anderes
+Konto ist die Tabelle leer: Das Haus trägt den Schlüssel dort noch einmal ein.
+
+**Pflicht ist nur `wirtschaft-dornbirn.at`** (seit 29.12.2026). Ist `eugen.family`
+bei Brevo noch nicht beglaubigt, genügen drei Testmails. Was von `tickets@` und
+`uri@eugen.family` kommen soll, kommt dann vorerst von `willkommen@`, Antworten
+gehen trotzdem an die richtige Adresse. Jede Nacht und beim Knopf „Jetzt
+nachsehen“ fragt der Dienst bei Brevo nach, schickt zwei Nachtrag-Testmails und
+stellt den Rest selbst um.
+
+Der Schalter `MAILVERSAND_EINRICHTEN` kennt drei Werte. `"ja"` gilt in der
+Produktion. `"probe"` gilt im Testdienst: Dort liegt jede Mail im Postausgang, und
+mit Schlüssel geht eine Kopie nur an das eine Postfach, das bei „Testmails an“
+steht (höchstens 40 am Tag, `server/src/postausgang.mjs`). Alles andere heißt:
+Hier lässt sich nichts umstellen.
 
 Endpunkte: `GET /api/mail/versand` (Stand, nie der Schlüssel), `POST
 /api/mail/versand/pruefen`, `…/umstellen` (nur mit der Kennung der zuletzt
-bestandenen Prüfung), `…/abbrechen`, `…/zurueck` – alle nur mit dem echten
-Hausschlüssel, auch wenn `OFFEN` gilt. Ebenso `/api/mail/domain` und
+bestandenen Prüfung), `…/nachsehen`, `…/abbrechen`, `…/zurueck` – alle nur mit dem
+echten Hausschlüssel, auch wenn `OFFEN` gilt. Ebenso `/api/mail/domain` und
 `/api/mail/pruefung`: Sie fragen Brevo im Dienst (`mailBrevo`, nur diese
 Pfade), damit der Schlüssel ihn nie verlässt. Grenzen: 30 Prüfversuche und
 6 Prüfungen mit Testmails je Stunde. Reservierungen merken sich den
@@ -670,13 +681,13 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
   Hausschlüssel rotieren.
 - **Testseite:** `https://probe-wirtschaft-dornbirn.pages.dev` ist immer
   Testbetrieb, auch in einem neuen Tab: eigener Testdienst, eigene Daten,
-  keine Mails, kein Push. Anzusehen ist es ihr seit 27.12.2026 nicht mehr,
+  keine Mail an Gäste, kein Push. Anzusehen ist es ihr seit 27.12.2026 nicht mehr,
   nur an der Adresse. Das ist der Link zum Herzeigen (`testumgebung.md`),
   veröffentlicht mit
   `npm run deploy:probeseite`. Die Kopie auf GitHub Pages spricht dagegen
   mit dem **echten** Dienst.
 - **Probemodus:** jede Seite mit `?probe=1` öffnen ⇒ dieser Tab spricht den
-  Probe-Dienst an (eigene Datenbank, keine Mails). Gilt für den Tab, ein
+  Probe-Dienst an (eigene Datenbank, keine Mail an Gäste). Gilt für den Tab, ein
   neuer Tab ist Echtbetrieb. **Man sieht einem Tab nicht an, ob er im
   Probemodus ist.** `window.WIRTSCHAFT_PROBE` in der Konsole sagt es.
 - Tischautomatik ist in beiden Diensten **aus**: jede Onlinereservierung

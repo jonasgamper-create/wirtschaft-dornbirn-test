@@ -1,13 +1,13 @@
 # Adressen für den Umzug
 
-Stand 27. Dezember 2026. Für Sarah, Hannah, Wolfgang und Jonas.
+Stand 29. Dezember 2026. Für Sarah, Hannah, Wolfgang und Jonas.
 
 **Worum es geht:** Unter wirtschaft-dornbirn.at soll die neue Webseite erscheinen.
 Vorgeschlagen ist Donnerstag, 14. Jänner 2027; Wolfgang sagt noch, ob der Tag passt.
 Damit dann alles läuft, müssen Mail- und Internetadressen an der richtigen Stelle
 eingetragen sein. Dieses Blatt geht sie Schritt für Schritt durch: welche Adresse,
-wo sie hingehört, wer sie einträgt und woran man sieht, dass es geklappt hat. Eure
-übrigen Aufgaben stehen im Blatt „Was noch zu tun ist“.
+wo sie hingehört, wer sie einträgt und woran man sieht, dass es geklappt hat. Die
+genauen Klicks stehen im Blatt „Was noch zu tun ist“.
 
 **Gut zu wissen:** Neue Mailadressen braucht ihr keine. Und am Umzugstag selbst wird
 nur noch eine einzige Sache eingetragen (Schritt 6). An der Webseite muss dann
@@ -16,8 +16,8 @@ niemand etwas umstellen, sie erkennt an ihrer Adresse, dass sie die echte ist.
 | Schritt | Was | Wer | Bis |
 |---|---|---|---|
 | 1 | Kommt in jedem Postfach Post an? | Hannah | Montag, 4. Jänner |
-| 2 | Von welcher Adresse eure Gäste Post bekommen | Sarah, Jonas | Freitag, 8. Jänner |
-| 3 | Das Konto für eure Domain | Wolfgang, Jonas, Sarah | Montag, 4. Jänner |
+| 2 | Von welcher Adresse eure Gäste Post bekommen | Sarah | Freitag, 8. Jänner |
+| 3 | Das Konto für eure Domain | Wolfgang, Sarah, Jonas | Montag, 4. Jänner |
 | 4 | Die Liste der Domain übertragen | Sarah, Jonas | Montag, 4. Jänner |
 | 5 | Zwei Namen bei Hetzner tauschen | Sarah oder Markus | Dienstag, 5. Jänner, 9 Uhr; spätestens Montag, 11. Jänner |
 | 6 | Der Umzug | Jonas | Donnerstag, 14. Jänner, 8 Uhr |
@@ -55,13 +55,14 @@ kommt ein Schlüssel aus eurem Konto bei Brevo hinein, der Firma, die eure Mails
 verschickt. Die fünf Adressen stehen schon bereit. Der Schlüssel gehört nur in
 dieses Feld, nie in eine Nachricht.
 
-- [ ] Sarah schreibt Brevo. Dort fehlt noch etwas für eugen.family. Der fertige
-  Text steht im Blatt „Was noch zu tun ist“.
-- [ ] Hat Brevo geantwortet: Schlüssel einfügen, fünf Testmails abwarten,
-  umstellen. Die Anleitung heißt „Mailversand selbst umstellen“.
-- [ ] Antwortet Brevo bis 8. Jänner nicht: Sarah und Jonas stellen gemeinsam nur
-  wirtschaft-dornbirn.at um, eine halbe Stunde am selben Bildschirm. Was von
-  eugen.family kommen soll, kommt dann vorerst von willkommen@.
+- [ ] Bei Brevo **eugen.family einmal löschen und neu anlegen**. Dort fehlt etwas,
+  das beim Anlegen entstehen sollte. Bei wirtschaft-dornbirn.at ist alles da.
+- [ ] Sobald Jonas schreibt, dass es losgehen kann: Schlüssel einfügen, Testmails
+  ansehen, umstellen. Die Anleitung heißt „Mailversand selbst umstellen“ und dauert
+  20 Minuten.
+- [ ] Ist eugen.family bis dahin nicht fertig, macht das nichts. Dann kommen drei
+  statt fünf Testmails, und was von eugen.family kommen soll, kommt vorerst von
+  willkommen@. Die Webseite sieht jede Nacht nach und stellt den Rest selbst um.
 
 **Geklappt hat es,** wenn eine Testreservierung mit der Gmail-Adresse aus Schritt 1
 im Posteingang landet und der Absender service@wirtschaft-dornbirn.at heißt.
@@ -75,11 +76,15 @@ nichts.
 
 - [ ] Wolfgang schreibt „Ja“ dazu, dass Jonas das Konto anlegt und euch als
   Mitinhaber einlädt.
-- [ ] Jonas legt es an und lädt **veranstaltungen@wirtschaft-dornbirn.at** ein.
-- [ ] Sarah nimmt die Einladung an und schaltet die Zwei-Faktor-Anmeldung ein. Das
-  ist ein zweiter Code am Handy.
+- [ ] Sarah meldet sich bei dash.cloudflare.com mit
+  **veranstaltungen@wirtschaft-dornbirn.at** an und schaltet die
+  Zwei-Faktor-Anmeldung ein. Das ist ein zweiter Code am Handy.
+- [ ] Jonas lädt genau diese Adresse in das Konto „Wirtschaft Dornbirn“ ein, und
+  Sarah nimmt die Einladung am selben Tag an.
 
-**Geklappt hat es,** wenn sich Sarah auf dash.cloudflare.com anmelden kann.
+**Geklappt hat es,** wenn Sarah nach dem Anmelden das Konto „Wirtschaft Dornbirn“
+sieht. Daneben steht ein zweites, leeres. Das gehört zu ihrer Anmeldung und bleibt
+unbenutzt.
 
 ## Schritt 4 · Die Liste der Domain übertragen
 
@@ -87,9 +92,9 @@ Zu jeder Domain gehört eine Liste. Sie sagt, wohin Webseite und Post gehen. Heu
 liegt sie bei Hetzner. Jonas überträgt sie zu Cloudflare, bevor irgendetwas
 umgestellt wird. Für Gäste ändert sich dabei nichts.
 
-- [ ] Sarah kopiert die Liste bei Hetzner und schickt sie Jonas. Der Weg steht im
-  Blatt „Was noch zu tun ist“.
-- [ ] Jonas trägt sie bei Cloudflare ein:
+- [ ] Sarah kopiert die Liste bei Hetzner und schickt sie Jonas.
+- [ ] Jonas macht daraus eine Datei und liest sie bei Cloudflare ein. Abgetippt wird
+  nichts, so geht kein Buchstabe verloren. Danach steht dort:
 
 | Name | Zeigt auf | Warum |
 |---|---|---|
@@ -97,28 +102,29 @@ umgestellt wird. Für Gäste ändert sich dabei nichts.
 | mail | 78.47.8.180 | eure Postfächer. Bleibt immer so |
 | gutscheine, lieferservice, tischreservierung | 78.47.8.180 | bleiben, wo sie sind |
 | `*`, also alle übrigen Namen | 78.47.8.180 | fängt auf, was niemand aufgeschrieben hat |
-| die Einträge für Post und Brevo | genau wie bei Hetzner | sonst kommt keine Post an |
+| default2203._domainkey | genau wie bei Hetzner | die Unterschrift eurer eigenen Postfächer |
+| die übrigen Einträge für Post und Brevo | genau wie bei Hetzner | sonst kommt keine Post an |
 
 **Geklappt hat es,** wenn der Vergleich beider Listen „Alles gleich“ meldet. Erst
 dann geht es weiter.
 
 ## Schritt 5 · Zwei Namen bei Hetzner tauschen
 
-Sarah oder Markus, 5 Minuten: konsoleh.hetzner.com → Domain auswählen → **DNS** →
-**Nameserver ändern**. Ein Nameserver ist die Stelle, bei der die Liste aus
-Schritt 4 liegt.
+Sarah oder Markus, 5 Minuten: konsoleh.hetzner.com → Produktübersicht → Domain
+auswählen → **DNS** → **Nameserver ändern**. Ein Nameserver ist die Stelle, bei der
+die Liste aus Schritt 4 liegt.
 
 - [ ] Diese drei kommen heraus: `hydrogen.ns.hetzner.com`,
   `oxygen.ns.hetzner.com`, `helium.ns.hetzner.de`
 - [ ] Diese zwei kommen hinein: Jonas schickt sie, sie enden auf
   `.ns.cloudflare.com`
-- [ ] Beim selben Besuch die Inhaberdaten der Domain ansehen. Dort gehören hinein:
-  Firma, Anschrift, **eine Telefonnummer** und willkommen@wirtschaft-dornbirn.at.
-  Gibt es ein zweites Feld für eine Mailadresse: eine, die nicht auf
-  wirtschaft-dornbirn.at endet.
+
+Bei den Inhaberdaten der Domain muss eine **Telefonnummer** stehen. Die Mailadresse
+dort bleibt, wie sie ist: Eine neue löst eine Bestätigungsmail aus, und wer sie
+übersieht, dem kann die Domain gesperrt werden.
 
 **Geklappt hat es,** wenn bei Cloudflare „Active“ steht, eure alte Webseite
-aussieht wie immer und eine Mail in jede Richtung ankommt. Das kann bis zu einen Tag
+aussieht wie immer und eine Mail in jede Richtung ankommt. Das kann bis zu zwei Tage
 dauern.
 
 ## Schritt 6 · Der Umzug
@@ -133,16 +139,20 @@ dauert fünf Minuten.
 
 ## Schritt 7 · Google, Geräte und alte Formulare
 
-- [ ] **Google-Eintrag der Wirtschaft** (Hannah). Zeigt er weiter ins alte System,
-  reservieren Gäste dort, wo niemand mehr nachsieht.
+- [ ] **Google-Eintrag der Wirtschaft** (Hannah), erst wenn die neue Seite zu sehen
+  ist. Zeigt er weiter ins alte System, reservieren Gäste dort, wo niemand mehr
+  nachsieht. Bei Google „my business“ suchen, dann:
 
-| Feld bei Google | Neue Adresse |
-|---|---|
-| Webseite | https://wirtschaft-dornbirn.at/ |
-| Speisekarte | https://wirtschaft-dornbirn.at/mittagskarte |
-| Reservieren | https://wirtschaft-dornbirn.at/tischreservierung |
-| Bestellen | https://wirtschaft-dornbirn.at/takeaway |
+| Feld | Wo bei Google | Neue Adresse |
+|---|---|---|
+| Webseite | Profil bearbeiten → Kontakt | https://wirtschaft-dornbirn.at/ |
+| Speisekarte | Profil bearbeiten → Kontakt | https://wirtschaft-dornbirn.at/mittagskarte |
+| Reservieren | Buchung → Link hinzufügen → Bevorzugten Link festlegen | https://wirtschaft-dornbirn.at/tischreservierung |
+| Bestellen | Essen bestellen → Link hinzufügen → Als bevorzugt festlegen | https://wirtschaft-dornbirn.at/takeaway |
 
+- [ ] **Den alten Anbieter dort ausschalten** (Hannah): unter „Buchung“ den Schalter
+  neben seinem Namen auf „Aus“ stellen und bestätigen. Sonst stehen beide da. Nimmt
+  Google nur einen der zwei letzten Links an, ist das Reservieren wichtiger.
 - [ ] **Instagram und Facebook** (Hannah): Der Link im Profil heißt
   https://wirtschaft-dornbirn.at/
 - [ ] **Altes Reservierungsformular schließen** (Hannah oder Jonas).

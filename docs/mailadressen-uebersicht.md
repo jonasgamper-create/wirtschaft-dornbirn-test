@@ -55,7 +55,7 @@ seit 15.11.2026 dabei selbst. Erst danach wird der Absender umgestellt.
    kostet nichts.
 7. **Einmal selbst eine Testanfrage schicken** über die neue Seite
    https://wirtschaft-dornbirn.pages.dev (Seite „Locations“; nicht über die
-   Testseite, dort geht keine Mail hinaus) und nachsehen, ob sie bei
+   Testseite, von dort geht nichts an euer Postfach) und nachsehen, ob sie bei
    `uri@eugen.family` ankommt. Seit der Umstellung am
    10.11. kam dort noch keine echte Anfrage an.
 

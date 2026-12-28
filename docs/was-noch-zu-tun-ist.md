@@ -1,9 +1,9 @@
 # Was noch zu tun ist
 
-Stand 27. Dezember 2026. Für Wolfgang, Sarah, Hannah und Markus. Dieses Blatt
-ersetzt alle früheren. Erledigt? Abhaken und kurz in die Gruppe schreiben. Welche
-Adresse wo eingetragen wird, steht Schritt für Schritt im Blatt „Adressen für den
-Umzug“.
+Stand 29. Dezember 2026. Für Wolfgang, Sarah, Hannah und Markus. Dieses Blatt
+ersetzt alle früheren. Sucht euren Namen: Nur dieser Teil betrifft euch.
+Erledigt? Abhaken und kurz in die Gruppe schreiben. Welche Mailadresse wofür da
+ist und wo sie eingetragen wird, steht im Blatt „Adressen für den Umzug“.
 
 **Das Ziel:** Am **Donnerstag, 14. Jänner 2027**, zwischen 8 und 9 Uhr
 erscheint unter wirtschaft-dornbirn.at die neue Webseite. Bis dahin sehen
@@ -17,9 +17,10 @@ konnten vorher drei Tage üben.
 | Wer | Was | Bis |
 |---|---|---|
 | **Wolfgang** | fünf kurze Antworten | Montag, 4. Jänner |
-| **Sarah** | bei Hetzner nachsehen, eine Liste schicken, Brevo schreiben | Montag, 4. Jänner |
+| **Sarah** | bei Hetzner nachsehen, eine Liste schicken, bei Brevo und Cloudflare je eine Sache | Montag, 4. Jänner |
 | **Sarah oder Markus** | bei Hetzner zwei Namen eintragen | Dienstag, 5. Jänner, 9 Uhr; spätestens Montag, 11. Jänner, 9 Uhr |
-| **Hannah** | vier Postfächer prüfen, Speisekarte, Testanfrage, zwei Personen nennen, üben | Postfächer Montag, 4. Jänner; Rest Freitag, 8. Jänner; üben ab 11. Jänner |
+| **Sarah** | den Mailversand umstellen | Freitag, 8. Jänner |
+| **Hannah** | vier Postfächer prüfen, Speisekarte, Testanfrage, Namen nennen, üben | Postfächer Montag, 4. Jänner; Rest Freitag, 8. Jänner; üben ab 11. Jänner |
 | **Jonas** | alles andere, siehe unten | laufend |
 
 ## Wolfgang: fünf kurze Antworten (15 Minuten)
@@ -38,50 +39,101 @@ Am besten schriftlich in die Gruppe.
    Das Gesetz verlangt bei Bestellungen im Internet einen so eindeutigen Text.
 5. **Konto für eure Domain:** Jonas legt es vorerst in seiner eigenen Anmeldung
    bei Cloudflare an und lädt euch gleich als Mitinhaber ein. Das kostet nichts,
-   und nach der Übergabe tritt er aus. Einverstanden? Cloudflare ist die Firma,
-   auf deren Rechnern die neue Seite läuft. Eure Domain, also der Name
-   wirtschaft-dornbirn.at, bleibt bei Hetzner gemietet.
+   und nach der Übergabe nehmt ihr ihn wieder heraus. Einverstanden? Cloudflare
+   ist die Firma, auf deren Rechnern die neue Seite läuft. Eure Domain, also der
+   Name wirtschaft-dornbirn.at, bleibt bei Hetzner gemietet.
 
-## Sarah (rund 40 Minuten)
+## Sarah: bis Montag, 4. Jänner (rund 45 Minuten)
 
-- [ ] **Bei Hetzner die Liste eurer Domain kopieren:**
-  [console.hetzner.com](https://console.hetzner.com) → euer Projekt → **DNS** →
-  wirtschaft-dornbirn.at → **Actions** → **Edit zone file**. Den ganzen Text
-  kopieren, abbrechen und Jonas schicken. Bitte nichts ändern. Diese Liste
-  sagt, wohin Webseite und Post eurer Domain gehen.
-- [ ] **Bei Hetzner die zweite Stelle öffnen:**
-  [konsoleh.hetzner.com](https://konsoleh.hetzner.com) → die Domain auswählen →
-  **DNS** → **Nameserver ändern**. Vor dem Speichern abbrechen. Schreib Jonas,
-  ob du bis dahin gekommen bist.
-- [ ] **Beim selben Besuch die Inhaberdaten der Domain ansehen:** Stimmen
-  Firma, Anschrift, Telefon und Mailadresse? Liegt im Postfach Post von Hetzner
-  oder nic.at, die niemand beantwortet hat? Seit Oktober verlangt nic.at, die
-  Stelle für alle .at-Adressen, eine Telefonnummer. Wer eine Aufforderung drei
-  Wochen lang liegen lässt, dem schaltet sie die Domain ab.
-- [ ] **Brevo schreiben.** Brevo verschickt die Bestätigungen an eure Gäste.
-  Heute kommen sie noch von der privaten Adresse von Jonas, und viele
-  Postfächer weisen sie ab. Damit sie von euch kommen, fehlt etwas auf der Seite
-  von Brevo. In Brevo oben rechts auf das Fragezeichen → **Support and Tickets**
-  → **Contact your support team**, den Text unten hineinkopieren.
-- [ ] **Die Einladung von Cloudflare annehmen,** sobald sie an
-  `veranstaltungen@wirtschaft-dornbirn.at` kommt: Passwort vergeben,
-  Zwei-Faktor-Anmeldung einschalten, die Wiederherstellungscodes ausdrucken und
-  im Büro ablegen.
-- [ ] **Die alte Webseite sichern:** in der Verwaltung von Hetzner ein Backup
-  anlegen. Braucht ihr alte Texte, Bilder oder die Newsletter-Liste, holt sie
-  vor dem 14. Jänner heraus.
+Am besten am Laptop. Die Knöpfe heißen je nach Einstellung deutsch oder englisch,
+hier steht beides.
+
+**Bei Hetzner**
+
+- [ ] **Die Liste eurer Domain kopieren.** Diese Liste sagt, wohin Webseite und
+  Post eurer Domain gehen. [console.hetzner.com](https://console.hetzner.com) →
+  euer Projekt → **DNS** → wirtschaft-dornbirn.at → oben rechts **Aktionen**
+  (Actions) → **Zonendatei bearbeiten** (Edit zone file). Den ganzen Text
+  markieren und kopieren. Das Fenster schließen, **ohne zu speichern**. Den Text
+  an Jonas schicken.
+- [ ] **Die zweite Stelle öffnen und wieder schließen.**
+  [konsoleh.hetzner.com](https://konsoleh.hetzner.com) → **Produktübersicht** →
+  die Domain anklicken → links **DNS** → **Nameserver ändern**. Jetzt abbrechen,
+  nichts eintragen. Schreib Jonas, ob du bis dahin gekommen bist. Diese Stelle
+  braucht ihr am 5. Jänner.
+- [ ] **Beim selben Besuch: Steht beim Inhaber der Domain eine Telefonnummer?**
+  Produktübersicht → die Domain → **Domaininhaber**. Seit Oktober verlangt sie
+  nic.at, die Stelle für alle .at-Adressen. Fehlt sie: **Bearbeiten**, nur die
+  Nummer ergänzen, speichern. **An der Mailadresse dort nichts ändern.** Sonst
+  kommt eine Bestätigungsmail von einer unbekannten Firma, und wer sie übersieht,
+  dem kann die Domain gesperrt werden.
+- [ ] **Liegt Post von Hetzner oder nic.at da, die niemand beantwortet hat?** Dann
+  gleich antworten. Nach drei Wochen ohne Antwort schaltet nic.at die Domain ab.
+
+**Bei Brevo**
+
+Brevo ist die Firma, über die eure Bestätigungen verschickt werden. Heute kommen
+sie noch von der privaten Adresse von Jonas, und viele Postfächer weisen sie ab.
+Bei eurer zweiten Domain eugen.family fehlt auf der Seite von Brevo etwas.
+Meistens hilft es, die Domain dort einmal zu löschen und neu anzulegen. Es kann
+nichts verloren gehen, sie ist bei Brevo noch nicht in Betrieb.
+
+- [ ] [app.brevo.com](https://app.brevo.com) → auf den Namen eures Kontos →
+  **Einstellungen** (Settings) → **Absender, Domains & dedizierte IPs** (Senders,
+  Domains, IPs) → **Domains**. Klick auf eugen.family und fotografiere, was dort
+  steht.
+- [ ] **Nur eugen.family** löschen. Bei wirtschaft-dornbirn.at nichts anrühren.
+- [ ] **Eine neue Domäne hinzufügen** (Add a domain) → `eugen.family` eintragen. Fragt
+  Brevo nach einer „Branded subdomain“: Feld **leer lassen**, weiter. Dann
+  **Manuell** (Manual, auch „Authenticate the domain yourself“) wählen, nie
+  „Automatisch“ (Automatic).
+- [ ] Jetzt zeigt Brevo einige Zeilen an. Fotografier sie und schick das Foto an
+  Jonas. Mehr ist nicht zu tun. Bei Hetzner bitte nichts ändern: Jonas vergleicht
+  und meldet sich.
+
+**Bei Cloudflare**
+
+- [ ] Auf [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) mit
+  `veranstaltungen@wirtschaft-dornbirn.at` und einem neuen Passwort anmelden. Dann
+  die Bestätigungsmail anklicken.
+- [ ] Die Zwei-Faktor-Anmeldung einschalten, das ist ein zweiter Code am Handy:
+  oben rechts **My Profile** → **Authentication** → bei **Two-Factor
+  Authentication** auf **Set up** → **Mobile App Authentication**. Am Ende zeigt
+  Cloudflare Ersatzcodes (backup codes). Ausdrucken und im Büro ablegen: Ohne sie
+  kommt ihr nicht mehr hinein, wenn das Handy weg ist.
+- [ ] Jonas schreiben: „Cloudflare ist angelegt.“ Er schickt darauf eine
+  Einladung an dieselbe Adresse. Bitte noch am selben Tag anklicken und annehmen.
+  Danach seht ihr zwei Konten. Wichtig ist nur „Wirtschaft Dornbirn“, das andere
+  ist leer und bleibt leer.
 
 ## Sarah oder Markus: zwei Namen eintragen (5 Minuten)
 
-- [ ] Jonas schickt zwei Namen, die auf `.ns.cloudflare.com` enden. In
-  konsoleh.hetzner.com unter **DNS** → **Nameserver ändern** die drei alten
-  herausnehmen, die zwei neuen eintragen, speichern. Sonst dort nichts
-  anklicken: „Zone zurücksetzen“ und „Zone löschen“ löschen die ganze Liste.
+Dienstag, 5. Jänner, um 9 Uhr, sobald Jonas „los“ schreibt. Klappt es da nicht:
+Donnerstag, 7. Jänner. Am 6. Jänner hebt bei Hetzner niemand ab.
+
+- [ ] Jonas schickt zwei Namen, die auf `.ns.cloudflare.com` enden.
+  [konsoleh.hetzner.com](https://konsoleh.hetzner.com) → **Produktübersicht** →
+  die Domain → **DNS**. Zuerst ein Foto von den drei alten Namen machen, das ist
+  euer Rückweg.
+- [ ] **Nameserver ändern:** die drei alten herausnehmen, die zwei neuen
+  eintragen, speichern. Sonst dort nichts anklicken: „Zone zurücksetzen“, „Zone
+  löschen“ und „DNS löschen“ löschen die ganze Liste.
 
 Für Gäste ändert sich dabei nichts, die alte Seite bleibt. Wer es gemacht hat,
-ist bitte zwei Tage erreichbar: Nur an dieser Stelle geht es zurück.
-**Markus:** Danach wirken Einträge für wirtschaft-dornbirn.at bei Hetzner nicht
-mehr, sie gehören dann zu Cloudflare. eugen.family bleibt bei Hetzner.
+ist bitte zwei Tage erreichbar: Nur an dieser Stelle geht es zurück. In den Tagen
+danach schickt Hetzner Mails, die Domain habe „eine falsche Delegierung“ und die
+Zone werde gelöscht. Das ist richtig so, bitte nichts zurückstellen.
+**Markus:** Ab dann wirken Einträge für wirtschaft-dornbirn.at bei Hetzner nicht
+mehr, sie gehören zu Cloudflare. eugen.family bleibt bei Hetzner.
+
+## Sarah: den Mailversand umstellen (20 Minuten)
+
+- [ ] Sobald Jonas schreibt, dass es losgehen kann, spätestens Freitag,
+  8. Jänner. Nimm dazu die Anleitung „Mailversand selbst umstellen“. Es geht auch,
+  wenn eugen.family noch nicht fertig ist: Der Rest stellt sich später von selbst um.
+- [ ] **Die alte Webseite sichern,** vor dem 14. Jänner: in der Verwaltung von
+  Hetzner ein Backup anlegen. Braucht ihr alte Texte, Bilder oder die
+  Newsletter-Liste, holt sie vorher heraus.
 
 ## Hannah (rund eine Stunde)
 
@@ -95,22 +147,27 @@ mehr, sie gehören dann zu Cloudflare. eugen.family bleibt bei Hetzner.
 - [ ] **Eine Testanfrage schicken:** auf
   [wirtschaft-dornbirn.pages.dev/feste-catering](https://wirtschaft-dornbirn.pages.dev/feste-catering)
   mit „TEST“ in der Nachricht. Kommt sie bei `uri@eugen.family` an?
-- [ ] **Zwei Personen nennen:** Wer sieht mittags in die Wirt-Ansicht, wer steht
-  in der Küche? Und wer trägt jede Woche die Speisekarte ein, wer neue
-  Veranstaltungen?
-- [ ] **Drei Fragen beantworten:** Ist die Küche bis 13:00 oder bis 13:30 Uhr
-  offen? Beides steht auf der Seite. Wer hat den Zugang zum alten
-  Reservierungssystem? Wer verwaltet euren Eintrag bei Google? Dort führt der
-  Knopf zum Reservieren vermutlich noch ins alte System.
+- [ ] **Namen nennen:** Wer sieht mittags in die Wirt-Ansicht, wer steht in der
+  Küche? Wer trägt jede Woche die Speisekarte ein, wer neue Veranstaltungen?
+- [ ] **Zwei Fragen beantworten:** Ist die Küche bis 13:00 oder bis 13:30 Uhr
+  offen? Beides steht auf der Seite. Und wer hat den Zugang zum alten
+  Reservierungssystem?
+- [ ] **Euren Eintrag bei Google finden:** Wer verwaltet ihn? Er zeigt am 14. Jänner
+  sonst weiter ins alte System. Weiß es niemand, gleich jetzt auf
+  [business.google.com/add](https://business.google.com/add) die „wirtschaft“ suchen
+  und **Zugriff anfordern** drücken. Das dauert meist zehn Tage, manchmal drei
+  Wochen.
 - [ ] **Einträge mit dem Namen „TEST“ entfernen,** falls in der Wirt-Ansicht noch
   welche stehen, auch bei den Wartelisten.
 - [ ] **Bestätigen, dass das Passwort bei Hetzner seit November geändert ist.**
 - [ ] **Von 11. bis 13. Jänner üben,** am Handy und am Tablet: reservieren,
-  bestellen, absagen, in der Wirt-Ansicht nachsehen. Das geht ohne Folgen auf
-  der Testseite
+  bestellen, absagen, in der
+  [Wirt-Ansicht](https://probe-wirtschaft-dornbirn.pages.dev/tischplan/wirt.html)
+  nachsehen. Das geht ohne Folgen auf
   [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev).
-  Sie sieht genauso aus wie die echte, ihr erkennt sie nur am `probe-` in der Adresse.
-  Mails verschickt sie keine.
+  Diese Seite sieht genauso aus wie die echte, ihr erkennt sie nur am `probe-` in
+  der Adresse. Das Passwort dafür bekommt ihr von Jonas. Mails gehen von dort nie an
+  Gäste. Ihr seht sie in der Wirt-Ansicht unter haus → Mailversand.
 
 ## Jonas
 
@@ -121,7 +178,10 @@ mehr, sie gehören dann zu Cloudflare. eugen.family bleibt bei Hetzner.
   vergleichen; Gutscheine, Lieferservice und Post bleiben, wo sie sind
 - am 14. Jänner umstellen, prüfen und danach zwei Wochen lang nachsehen
 
-## Der Text für Brevo
+## Wenn das Neuanlegen bei Brevo nicht hilft
+
+Nur, wenn Jonas darum bittet: In Brevo oben rechts auf das Fragezeichen → **Support
+and Tickets**, eine Nachricht beginnen und diesen Text hineinkopieren.
 
 > Betreff: DKIM-Einträge für eugen.family fehlen auf Ihrer Seite
 >
@@ -129,9 +189,8 @@ mehr, sie gehören dann zu Cloudflare. eugen.family bleibt bei Hetzner.
 > authentifizieren. Unsere Einträge sind gesetzt:
 > brevo1._domainkey.eugen.family zeigt auf b1.eugen-family.dkim.brevo.com,
 > brevo2._domainkey.eugen.family auf b2.eugen-family.dkim.brevo.com. Diese
-> beiden Ziele gibt es bei Ihnen aber nicht (Antwort NXDOMAIN, geprüft am
-> 27. Dezember 2026). Bei unserer zweiten Domain wirtschaft-dornbirn.at sind sie
-> vorhanden. Bitte legen Sie die beiden Einträge an oder nennen Sie uns die
-> richtigen Ziele. Bitte bestätigen Sie außerdem, dass der Versand von
-> Transaktions-E-Mails über die API für unser Konto freigeschaltet ist.
-> Vielen Dank!
+> beiden Ziele gibt es bei Ihnen aber nicht (Antwort NXDOMAIN, zuletzt geprüft am
+> 29. Dezember 2026). Auch das Löschen und neue Anlegen der Domain hat nicht
+> geholfen. Bei unserer zweiten Domain wirtschaft-dornbirn.at sind die Ziele
+> vorhanden. Bitte legen Sie die beiden Einträge an, oder nennen Sie uns
+> ersatzweise den TXT-Eintrag für DKIM. Vielen Dank!

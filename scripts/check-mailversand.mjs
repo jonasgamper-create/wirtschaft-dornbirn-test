@@ -731,7 +731,8 @@ const veranstalterIn = mail => {
   const ui = flach(wirt + seite);
   // Jeder Knopf und jedes Feld, das die Anleitung nennt, heisst in der Wirt-Ansicht genau so.
   for (const text of ['Mailversand – euer Brevo-Konto', 'API-Schlüssel aus eurem Brevo-Konto', 'Testmails an', 'Prüfen und Testmails schicken',
-    'Alle Testmails sind da – jetzt umstellen', 'Abbrechen', 'Zurück zum bisherigen Versand', 'Neuen Schlüssel prüfen']) {
+    'Alle Testmails sind da – jetzt umstellen', 'Abbrechen', 'Zurück zum bisherigen Versand', 'Neuen Schlüssel prüfen',
+    'das hält nicht auf', 'Jetzt nachsehen']) {
     check(`Anleitung und Wirt-Ansicht nennen „${text}“ gleich`, flach(anleitung).includes(text) && ui.includes(text));
   }
   // Die Rechte des Schluessels: senden (Transactional email: All) und beglaubigen (Account: Read/write).
@@ -776,8 +777,13 @@ const veranstalterIn = mail => {
     schritte.every(s => s.length > 200) && punkte.length >= 20 && punkte.every(z => /^\d+\. \[ \] /.test(z)));
   // Brevo-Hilfe vom 16.11.2026: Der MCP-Schalter steht erst neben dem fertigen
   // Schluessel, und der Bestaetigungscode geht an die Anmeldeadresse des Kontos.
-  check('Schritt 1: erst Generate, dann der MCP-Schalter',
-    schritte[0].indexOf('**Generate**') > 0 && schritte[0].indexOf('Create MCP server API key') > schritte[0].indexOf('**Generate**'));
+  check('Schritt 2: erst Generate, dann der MCP-Schalter',
+    schritte[1].indexOf('**Generate**') > 0 && schritte[1].indexOf('Create MCP server API key') > schritte[1].indexOf('**Generate**'));
+  // Brevo sperrt unbekannte Anschluesse bei manchen Konten von Anfang an
+  // (Brevo-Hilfe, 28.12.2026) - dann scheitert schon die Pruefung.
+  check('Schritt 1: zuerst die IP-Sperre, vor dem Schluessel',
+    /app\.brevo\.com\/security\/authorised_ips/.test(schritte[0]) && /\*\*Deactivate for API\*\*/.test(schritte[0])
+    && !/authorised_ips/.test(schritte.slice(1).join('')) && /\| IP-Sperre bei Brevo \| Schritt 1 machen\./.test(tabelle));
   check('Bevor du anfängst: wohin Brevos Bestaetigungscode kommt', /Bestätigungscode/.test(abschnitt('## Bevor du anfängst')));
   // Gruppe 17.11.2026: Sarah stand am Laptop vor „Dieses Gerät anmelden“ ohne
   // Hausschluessel, und in Brevo vor „Nicht authentifiziert“. Beides steht jetzt
@@ -790,9 +796,9 @@ const veranstalterIn = mail => {
     && /bei \*\*Schlüssel\*\* das \*\*Passwort des Hauses\*\*/.test(vorher) && vorher.includes('In dieses Feld gehört nicht der Brevo-Schlüssel.'));
   // Brevo schlaegt fuers Branding die Unteradresse „mail“ vor. Unter mail. laeuft
   // bei beiden Domains der Mailserver bei Hetzner (Ziel des MX, Markus) - wer das
-  // Branding durchklickt, legt den Posteingang lahm. Steht in Schritt 1 und bei Fertig.
-  check('Anleitung: „Nicht gebrandet“ bleibt, nie etwas mit „mail“ einrichten (Schritt 1 und Fertig)',
-    /\*\*„Nicht gebrandet“ bleibt so, auch später\.\*\* Dort nie etwas einrichten, vor allem nichts mit „mail“/.test(flach(schritte[0]))
+  // Branding durchklickt, legt den Posteingang lahm. Steht in Schritt 2 und bei Fertig.
+  check('Anleitung: „Nicht gebrandet“ bleibt, nie etwas mit „mail“ einrichten (Schritt 2 und Fertig)',
+    /\*\*„Nicht gebrandet“ bleibt so, auch später\.\*\* Dort nie etwas einrichten, vor allem nichts mit „mail“/.test(flach(schritte[1]))
     && /„Nicht gebrandet“ bleibt – das ist richtig so/.test(flach(abschnitt('## Fertig'))));
   // Gilt ein gespeicherter Schluessel nicht mehr (Hausschluessel geaendert,
   // 17.11.2026), zeigt die Wirt-Ansicht wieder „Dieses Gerät anmelden“ statt
@@ -804,9 +810,9 @@ const veranstalterIn = mail => {
     /const erster = await holeStand\(hausToken\(\), 'kueche'\);[\s\S]{0,120}?else if \(erster\?\.grund === 'token'\) \{[\s\S]{0,300}?in der Wirt-Ansicht anmelden';\s*return;\s*\}[\s\S]{0,40}?bleibVerbunden\(/
       .test(await liesDatei('site/kueche.js', 'utf8')));
   const mailversandQuelle = await liesDatei('server/src/mailversand.mjs', 'utf8');
-  check('Schritt 1: „Nicht authentifiziert“ in Brevo ist richtig so, die Webseite beglaubigt in Schritt 2',
+  check('Schritt 2: „Nicht authentifiziert“ in Brevo ist richtig so, die Webseite beglaubigt in Schritt 3',
     /\$\{pfad\}\/authenticate`, \{ methode: 'PUT'/.test(mailversandQuelle)
-    && /\*\*Zeigt Brevo bei euren Domains „Nicht authentifiziert“\?\*\* Das ist richtig so\. Dort nichts anklicken/.test(flach(schritte[0])));
+    && /\*\*Zeigt Brevo bei euren Domains „Nicht authentifiziert“\?\*\* Das ist richtig so\. Dort nichts anklicken, auch nicht „Authentifizieren“ – das erledigt die Webseite in Schritt 3\./.test(flach(schritte[1])));
   // Was die Anleitung ueber Wirt-Ansicht und Dienst sagt, stimmt mit dem Code
   // ueberein (Durchsicht vom 16.11.2026) - aendert sich der Code, schlaegt das hier an.
   const ansichtQuelle = await liesDatei('site/wirt-ansicht.mjs', 'utf8');
@@ -819,8 +825,8 @@ const veranstalterIn = mail => {
   check('Anleitung: im Postfach heissen alle Testmails wie der Absendername', flach(anleitung).includes(`„${ABSENDER_NAME}“`));
   check('Anleitung: eine Pruefung gilt so lange, wie der Dienst sie gelten laesst',
     PRUEFUNG_GILT_MS === 2 * 60 * 60 * 1000 && /Prüfung gilt zwei Stunden/.test(flach(anleitung)));
-  check('Anleitung: "Zurueck" loescht den Schluessel, danach geht es bei Schritt 1 weiter',
-    /aus dem Dienst gelöscht/.test(wirt) && /Schlüssel wird aus der Webseite gelöscht\. Später Schritt 1 bis 3/.test(flach(abschnitt('## Zurück zum alten Versand'))));
+  check('Anleitung: "Zurueck" loescht den Schluessel, danach geht es bei Schritt 2 weiter',
+    /aus dem Dienst gelöscht/.test(wirt) && /Schlüssel wird aus der Webseite gelöscht\. Später Schritt 2 bis 4/.test(flach(abschnitt('## Zurück zum alten Versand'))));
 }
 
 if (fehler) {

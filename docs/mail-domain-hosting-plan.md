@@ -269,7 +269,7 @@ bringt nichts, was das Haus braucht.
 - [x] Hannah: Domain-Prüfung aus Abschnitt 4.1 (Entscheidungsblatt,
       27.10.2026); ein Autoresponder im Postfach entfällt – so entschieden
 - [ ] Generalprobe auf der Testseite https://probe-wirtschaft-dornbirn.pages.dev
-      (immer Testbetrieb: eigene Daten, keine Mails) – Hannah und Wolfgang
+      (immer Testbetrieb: eigene Daten, keine Mail an Gäste) – Hannah und Wolfgang
       gehen alles durch (Reservieren, Takeaway, Warteliste, Anfrage)
 - [ ] Etappe 5: die echte neue Seite unter `neu.wirtschaft-dornbirn.at`
       einrichten – keine Probe mehr, wer dort bucht, hat gebucht
@@ -352,7 +352,7 @@ Abschnitt 7, und im Handbuch fürs Haus.
    und Ladezeit sauber und ist in `CLAUDE.md` und `docs/` festgeschrieben.
 5. **Produktion nie zum Testen** – dafür gibt es die Testseite
    https://probe-wirtschaft-dornbirn.pages.dev (immer Testbetrieb, eigene
-   Daten, keine Mails; Übergabe Abschnitt 6). Auf der echten Seite schaltet
+   Daten, keine Mail an Gäste; Übergabe Abschnitt 6). Auf der echten Seite schaltet
    `?probe=1` nur den einen Tab auf den Testdienst. Die Kopie auf GitHub
    Pages ist keine Testseite – sie spricht mit dem echten Dienst. Takeaway
    in Produktion nur mit echter Bestellung.
@@ -372,7 +372,7 @@ Programmierer eine KI einsetzen, gibt es einen fertigen Arbeitsauftrag in
 - [ ] Konten GitHub, Cloudflare, Brevo mit `veranstaltungen@` und Zwei-Faktor; bei GitHub und Cloudflare zwei Personen (Hannah, Sarah) – Brevo und GitHub hat Sarah angelegt, Cloudflare fehlt noch
 - [ ] Programmierer einladen (GitHub Owner, Cloudflare Administrator, Hetzner DNS). Bei Brevo **kein** zweiter Benutzer (kostet laut Brevo 9 € im Monat), stattdessen der Schlüssel – siehe Sarah
 - [x] Autoresponder im Postfach `willkommen@` – entfällt, so entschieden (keine automatische Antwort)
-- [ ] Einmal selbst eine Testanfrage über „Locations“ auf der neuen Seite https://wirtschaft-dornbirn.pages.dev schicken (nicht auf der Testseite, dort geht keine Mail hinaus): kommt sie bei `uri@eugen.family` an? Seit der Umstellung am 10.11. kam dort noch keine echte Anfrage an
+- [ ] Einmal selbst eine Testanfrage über „Locations“ auf der neuen Seite https://wirtschaft-dornbirn.pages.dev schicken (nicht auf der Testseite, von dort geht nichts an euer Postfach): kommt sie bei `uri@eugen.family` an? Seit der Umstellung am 10.11. kam dort noch keine echte Anfrage an
 - [ ] Generalprobe auf der Testseite https://probe-wirtschaft-dornbirn.pages.dev mit Wolfgang durchspielen
 - [ ] Nach dem Umzug: Google-Unternehmensprofil, Instagram, Speisekarten-QR prüfen
 

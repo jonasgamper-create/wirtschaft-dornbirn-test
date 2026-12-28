@@ -1,6 +1,6 @@
 # Übergabe der Webseite an die „wirtschaft“
 
-Stand 27. Dezember 2026. Für Hannah, Wolfgang und den Programmierer, der die
+Stand 28. Dezember 2026. Für Hannah, Wolfgang und den Programmierer, der die
 Seite betreut. Dieses Dokument erklärt in einfacher Sprache, wie die
 „wirtschaft“ die Webseite, den Reservierungsdienst und alle Konten
 übernimmt, wie die Seite auf **https://wirtschaft-dornbirn.at** umzieht –
@@ -94,11 +94,12 @@ Rückweg. Bis Etappe 6 sehen Gäste keinen Unterschied.
 - [x] GitHub-Konto angelegt (Sarah, Anfang November)
 - [ ] Organisation „wirtschaft-dornbirn“; Programmierer eingeladen
 - [ ] Cloudflare-Konto des Hauses. **Ohne dieses Konto kann die Domain nicht umziehen:** Cloudflare verlangt, dass Domain und Webseite im selben Konto liegen (Etappe 6). Zwei Wege führen dorthin:
-  - **Für Januar 2027 empfohlen:** Jonas legt es in seiner eigenen Anmeldung als zweites kostenloses Konto an; Cloudflare erlaubt bis zu fünf zusätzliche. Er lädt `veranstaltungen@` sofort als *Super Administrator* ein. So wartet niemand auf ein Ende der Feiertage, und das Haus hat vor dem Umzug vollen Zugang. Nach der Übergabe tritt Jonas aus. Bis dahin hängt die Domain auch an seiner Anmeldung. Deshalb braucht es vor dem Nameserver-Wechsel ein schriftliches Ja von Wolfgang.
-  - Oder Sarah legt es an: dash.cloudflare.com → *Sign up* mit `veranstaltungen@`, die eigene Mailadresse bestätigen (sonst lässt sich niemand einladen), dann *Members → Invite* mit der Rolle *Administrator* für den Programmierer.
+  - **Für Januar 2027 empfohlen:** Jonas legt es in seiner eigenen Anmeldung als zweites kostenloses Konto an: Kontoname oben links → *Create Account* → Name „Wirtschaft Dornbirn“. Cloudflare erlaubt bis zu fünf zusätzliche. Dann lädt er `veranstaltungen@` als Mitinhaber ein: *Manage Account → Members → Invite members*, Umfang das ganze Konto, Rolle *Super Administrator - All Privileges*, *Create policy*, *Invite members*. So wartet niemand auf ein Ende der Feiertage, und das Haus hat vor dem Umzug vollen Zugang. Am einfachsten registriert sich Sarah vorher selbst mit `veranstaltungen@` auf dash.cloudflare.com und bestätigt die Mail. Sie sieht danach zwei Konten; gearbeitet wird nur in „Wirtschaft Dornbirn“.
+  - Bis zur Übergabe hängt die Domain auch an der Anmeldung von Jonas. Deshalb braucht es vor dem Nameserver-Wechsel ein schriftliches Ja von Wolfgang. Nach der Übergabe nimmt das Haus Jonas unter *Members* heraus (*Remove member*). **Das Benutzerprofil von Jonas dafür nie löschen** (*Delete this user*): Die Anleitungen von Cloudflare widersprechen sich, ob dabei auch Konten verschwinden, und an diesem Konto hängt dann die Domain.
+  - Oder Sarah legt es an: dash.cloudflare.com → *Sign up* mit `veranstaltungen@`, die eigene Mailadresse bestätigen (sonst lässt sich niemand einladen), dann *Manage Account → Members → Invite members* mit der Rolle *Administrator* für den Programmierer.
 - [x] Brevo-Konto angelegt (Sarah, Anfang November); statt einer Einladung bekommt der Dienst einen API-Schlüssel aus diesem Konto (Etappe 4)
-- [ ] Sarah oder Markus hat nachgesehen, dass der Zugang bei Hetzner für beide Stellen reicht: für die Einträge der Domain (console.hetzner.com → Projekt → *DNS*) und für die Nameserver (konsoleH → Domain auswählen → *DNS* → *Nameserver ändern*). Nur öffnen, nichts ändern.
-- [ ] Beim selben Besuch: Stimmen in konsoleH die **Inhaberdaten der Domain** (Firma, Anschrift, Telefon, Mailadresse)? Liegt Post von Hetzner oder nic.at unbeantwortet im Postfach? Seit 1. Oktober 2026 verlangt nic.at, die Vergabestelle für `.at`, auch bei bestehenden Domains eine Telefonnummer. Bleibt eine Aufforderung zur Prüfung 21 Tage lang ohne Antwort, schaltet sie die Domain ab: Webseite und Post sind dann weg. Eine Korrektur kommt vor dem Nameserver-Wechsel, nicht gleichzeitig.
+- [ ] Sarah oder Markus hat nachgesehen, dass der Zugang bei Hetzner für beide Stellen reicht: für die Einträge der Domain (console.hetzner.com → Projekt → *DNS*) und für die Nameserver (konsoleh.hetzner.com → *Produktübersicht* → Domain → *DNS* → *Nameserver ändern*). Nur öffnen, nichts ändern.
+- [ ] Beim selben Besuch: Stimmen in konsoleH die **Inhaberdaten der Domain** (Firma, Anschrift, Telefon, Mailadresse)? Liegt Post von Hetzner oder nic.at unbeantwortet im Postfach? Seit 1. Oktober 2026 verlangt nic.at, die Vergabestelle für `.at`, auch bei bestehenden Domains eine Telefonnummer. Bleibt eine Aufforderung zur Prüfung 21 Tage lang ohne Antwort, schaltet sie die Domain ab: Webseite und Post sind dann weg. Eine Korrektur kommt vor dem Nameserver-Wechsel, nicht gleichzeitig. Fehlt nur die Telefonnummer, wird nur sie ergänzt. Die Mailadresse bleibt vorerst, wie sie ist: Zu einer neuen kann eine Bestätigungsmail von einem fremden Absender kommen, und wer sie übersieht, dem wird die Domain gesperrt.
 - [ ] überall Zwei-Faktor an, Wiederherstellungscodes abgelegt
 
 ### Etappe 2 · Quellcode übernehmen (Jonas + Programmierer, ½ Stunde)
@@ -165,14 +166,15 @@ vom Haus und werden als echt erkannt.
   der aus dem Brevo-Konto der „wirtschaft“, der alte in `mail-absender.md`
   nicht mehr. DKIM, DMARC und SPF dort stimmen mit der Zone überein.
 - [x] Den SPF-Eintrag **ändern, nicht verdoppeln**: `v=spf1 a mx include:spf.brevo.com ~all` – gesetzt, bei beiden Domains genau ein SPF-Eintrag
-- [ ] **Bei `eugen.family` fehlen zwei Gegenstücke auf der Seite von Brevo** (`b1.eugen-family.dkim.brevo.com` und `b2.eugen-family.dkim.brevo.com`, zuletzt nachgesehen am 27.12.2026). Die Einträge bei Hetzner stimmen, Markus kann hier nichts tun. Sarah fragt beim Brevo-Support nach; der fertige Text steht in `was-noch-zu-tun-ist.md`.
-- [ ] **Antwortet Brevo nicht rechtzeitig: vorerst nur `wirtschaft-dornbirn.at` umstellen** (Sarah und Jonas am selben Bildschirm, ½ Stunde). Die Wirt-Ansicht verlangt beide Domains, der Weg über Cloudflare nicht. Den bisherigen Schlüssel für den Rückweg bereitlegen. Dann im Ordner `server` den API-Schlüssel des Hauses als `BREVO_KEY` und `willkommen@wirtschaft-dornbirn.at` als `BREVO_ABSENDER` hinterlegen (`npx wrangler@4 secret put …`), in `server/wrangler.jsonc` beim echten Dienst `ABSENDER_SERVICE` auf `service@wirtschaft-dornbirn.at` und `ABSENDER_WARTELISTE` auf `veranstaltungen@wirtschaft-dornbirn.at` setzen und ausrollen. Die beiden anderen Absender bleiben leer: Diese Mails kommen dann ebenfalls von `willkommen@`. Voraussetzung: Im Brevo-Konto des Hauses steht `wirtschaft-dornbirn.at` als beglaubigt, und der Versand ist dort freigeschaltet.
-- [ ] **Falls Brevo eine Marken-Subdomain verlangt** (Hinweis von Markus): nicht `mail` – das ist der Hetzner-Mailserver (A-Eintrag, Ziel des MX), und ein CNAME dort nimmt dem Haus die Post. Stattdessen `post` (`post.wirtschaft-dornbirn.at`, `post.eugen.family`). Für die Beglaubigung ist der Schritt nicht nötig.
+- [ ] **Bei `eugen.family` fehlen zwei Gegenstücke auf der Seite von Brevo** (`b1.eugen-family.dkim.brevo.com` und `b2.eugen-family.dkim.brevo.com`, zuletzt nachgesehen am 27.12.2026). Die Einträge bei Hetzner stimmen, Markus kann hier nichts tun. Erster Versuch, zehn Minuten: Sarah löscht in Brevo nur `eugen.family` und legt sie gleich neu an. Nach unseren Messungen entstehen diese Gegenstücke beim Anlegen; von Brevo bestätigt ist das nicht. Eine Stunde später nachsehen. Fehlen sie weiter, geht der fertige Text an den Brevo-Support. Beides steht Klick für Klick in `was-noch-zu-tun-ist.md`.
+- [ ] **Das hält das Umstellen nicht mehr auf.** Seit 28.12.2026 verlangt die Wirt-Ansicht nur noch `wirtschaft-dornbirn.at` (sobald der Dienst mit diesem Stand ausgerollt ist). Fehlt `eugen.family`, kommen drei statt fünf Testmails. Was von `tickets@` und `uri@eugen.family` kommen soll, kommt vorerst von `willkommen@`; Antworten gehen trotzdem an die richtige Adresse. Der Dienst sieht jede Nacht nach und stellt den Rest von selbst um, sobald Brevo so weit ist. Sofort geht es mit dem Knopf **Jetzt nachsehen**.
+- [ ] **Falls Brevo eine Marken-Subdomain verlangt** (Hinweis von Markus): nicht `mail` – das ist der Hetzner-Mailserver (A-Eintrag, Ziel des MX), und ein CNAME dort nimmt dem Haus die Post. Stattdessen `post` (`post.wirtschaft-dornbirn.at`, `post.eugen.family`). Für die Beglaubigung ist der Schritt nicht nötig: Beim Anlegen einer Domain bleibt das Feld *Branded subdomain* leer.
+- [ ] **Zuerst die IP-Sperre ausschalten**, noch vor dem ersten Schlüssel: Brevo → Einstellungen → Sicherheit → Autorisierte IPs, bei *API keys*. Der Dienst läuft bei Cloudflare mit wechselnden Adressen, und neue Konten sperren solche Zugriffe oft von Anfang an. Nach 30 Tagen noch einmal nachsehen, sie kann sich von selbst einschalten.
 - [ ] Im Brevo-Konto des Hauses einen **API-Schlüssel** erzeugen (Zugriff eingeschränkt: *Transactional email* All, *Account* Read/write) und ihn selbst in der Wirt-Ansicht einfügen: Reiter haus → **Mailversand** (Sarah, seit 15.11.2026 ohne Jonas; Anleitung `docs/mailversand-selbst-umstellen.md`). Nicht per Mail oder Chat. Grund: Der Dienst sendet heute über das Brevo-Konto von Jonas, und dort sind eure Domains nicht beglaubigt. Schlüssel statt Benutzerzugang, weil ein zweiter Benutzer laut Brevo 9 € im Monat kostet
-- [ ] In der Wirt-Ansicht prüfen lassen: Der Dienst prüft den Schlüssel, beglaubigt beide Domains bei Brevo selbst (seit 15.11.2026 – der Klick auf „Authenticate“ in Brevo entfällt) und schickt von jeder der fünf Absenderadressen eine Testmail. Sind alle angekommen, **jetzt umstellen** – dann gelten auf einmal `willkommen@` als Hausabsender und die Absender je Zweck: `service@`, `veranstaltungen@`, `tickets@eugen.family`, `uri@eugen.family` (Hausentscheid, `docs/mailadressen-entscheidung.md`). Umgekehrt verschickte Brevo gar nichts mehr; deshalb lässt die Wirt-Ansicht nichts anderes zu
-- [ ] In Brevo unter Einstellungen → Sicherheit → Autorisierte IPs die Sperre für API-Schlüssel ausschalten, falls sie an ist: Der Dienst läuft bei Cloudflare mit wechselnden Adressen
+- [ ] In der Wirt-Ansicht prüfen lassen: Der Dienst prüft den Schlüssel, beglaubigt beide Domains bei Brevo selbst (seit 15.11.2026 – der Klick auf „Authenticate“ in Brevo entfällt) und schickt von jeder der fünf Absenderadressen eine Testmail (von dreien, solange `eugen.family` fehlt). Sind alle angekommen und stimmt überall der Absender, **jetzt umstellen** – dann gelten auf einmal `willkommen@` als Hausabsender und die Absender je Zweck: `service@`, `veranstaltungen@`, `tickets@eugen.family`, `uri@eugen.family` (Hausentscheid, `docs/mailadressen-entscheidung.md`). Umgekehrt verschickte Brevo gar nichts mehr; deshalb lässt die Wirt-Ansicht nichts anderes zu
 - [ ] `npx wrangler secret put WIRT_MAIL_KOPIE` im Ordner `server`, mit der Adresse von Jonas (Kopie von Tageszettel und Wochenbericht, Hausentscheid 03.11.2026). Vorbereitet, noch nicht gesetzt – bis dahin gibt es keine Kopie
 - [ ] Probemail an eine eigene Gmail-Adresse: kommt im Posteingang an
+- [ ] Jonas löscht `wirtschaft-dornbirn.at` **nicht** aus seinem eigenen Brevo-Konto. Beide Konten benutzen dieselben Gegenstücke bei Brevo; vielleicht verschwänden sie mit.
 
 **Was das berührt:** nur neue Einträge und eine Ergänzung der SPF-Zeile.
 Postfächer, WordPress und Webseite bleiben unverändert.
@@ -193,7 +195,8 @@ Etappe, dann Teil C. So muss bei Hetzner nur ein einziges Mal jemand etwas
 
 ```bash
 npx wrangler@4 whoami   # zeigt beide Konten mit ihrer Nummer; fehlt das neue: npx wrangler@4 login
-# einmal: das Projekt anlegen (führt eine KI den Befehl aus, gehört --force ans Ende)
+# einmal: das Projekt anlegen (führt eine KI den Befehl aus, gehört --force ans Ende,
+# sonst legt Cloudflare statt eines Pages-Projekts einen Worker an)
 CLOUDFLARE_ACCOUNT_ID=<Nummer des Hauses> npx wrangler@4 pages project create wirtschaft-dornbirn-haus --production-branch=main
 # bei jeder Änderung: beide Projekte füllen
 CLOUDFLARE_ACCOUNT_ID=<Nummer von Jonas> npm run deploy:seite
@@ -202,7 +205,7 @@ CLOUDFLARE_ACCOUNT_ID=<Nummer des Hauses> SEITENPROJEKT=wirtschaft-dornbirn-haus
 
 - [ ] **Ab jetzt steht vor jedem Veröffentlichen und Ausrollen die Nummer des Kontos.** Wrangler merkt sich sonst das zuletzt benutzte. Bis Etappe 7 geht jede Änderung an der Seite in beide Projekte. Der Dienst bleibt bis Etappe 3 im Konto von Jonas.
 - [ ] Erst wenn die Domain bei Cloudflare auf *Active* steht und ihr Zertifikat ausgestellt ist (Etappe 6, Teil B): Cloudflare Pages → Projekt des Hauses → *Custom domains* → `neu.wirtschaft-dornbirn.at` hinzufügen.
-- [ ] **Dabei das Umschalten und den Rückweg üben.** Vorher bei Cloudflare den Eintrag `neu` als A `78.47.8.180` anlegen, *DNS only*, so wie heute die Hauptadresse. Dann die Custom Domain hinzufügen und notieren, was Cloudflare mit dem bestehenden Eintrag macht: Ersetzt es ihn von selbst, oder muss man ihn vorher löschen? In der Anleitung von Cloudflare steht das nicht. Danach einmal zurück (Eintrag wieder auf A `78.47.8.180`, Custom Domain entfernen) und noch einmal hin. Am Umzugstag sind es dieselben Handgriffe mit der Hauptadresse.
+- [ ] **Dabei das Umschalten und den Rückweg üben.** Der Eintrag `neu` steht seit Teil B als A `78.47.8.180` da, *DNS only*, genau wie die Hauptadresse. Hin: *Workers & Pages* → `wirtschaft-dornbirn-haus` → *Custom domains* → *Set up a custom domain* → `neu.wirtschaft-dornbirn.at` → *Continue* → *Activate domain*. Zwei Erfahrungsberichte aus dem Herbst 2026 sagen, dass Cloudflare den alten Eintrag dabei zeigt und nach der Bestätigung ersetzt. In der Anleitung steht das nicht, deshalb die Übung: aufschreiben, was wirklich erscheint. Dann der Rückweg wie in Teil C beschrieben, und noch einmal hin. Am Umzugstag sind es dieselben Handgriffe mit der Hauptadresse.
 - [ ] `SEITE=https://neu.wirtschaft-dornbirn.at npm run check:umzug` → grün
 - [ ] Hannah und Wolfgang klicken alles durch, am Handy und am Laptop:
   Startseite, Termine, eine Reservierung, eine Takeaway-Bestellung, eine
@@ -212,29 +215,23 @@ CLOUDFLARE_ACCOUNT_ID=<Nummer des Hauses> SEITENPROJEKT=wirtschaft-dornbirn-haus
   zum Löschen gibt es dafür noch nicht, sie fällt nach 30 Tagen von selbst weg.
 - [ ] Freigabe durch Wolfgang
 
-**Rückweg:** den Eintrag `neu` wieder löschen. Sonst ändert sich nichts.
+**Rückweg:** den Eintrag `neu` löschen, danach im Projekt *Remove domain*. Sonst ändert sich nichts.
 
 ### Etappe 6 · Umzug der Domain (Programmierer, mit Vorlauf)
 
 Das ist der Schritt, vor dem ihr Respekt habt – deshalb in drei Teilen,
 von denen nur der letzte sichtbar ist.
 
-**Teil A – unsichtbar absichern (spätestens zwei Tage vorher)**
+**Teil A – die Unterdomains absichern**
 
 Heute zeigen alle Unterdomains (Gutscheine, Lieferservice, Tischreservierung
 …) über einen **Platzhalter-Eintrag** auf `www`. Würde `www` umziehen, zögen
-sie unbemerkt mit und wären kaputt. Deshalb zuerst:
+sie unbemerkt mit und wären kaputt. Deshalb zeigt in der neuen Liste bei
+Cloudflare jeder dieser Namen selbst auf den alten Server `78.47.8.180`, auch der
+Platzhalter. Das erledigt der Befehl `npm run zone:datei` in Teil B. Bei Hetzner
+bleibt so ein einziger Schritt.
 
-- [ ] Den Platzhalter `*` von „CNAME `www`“ auf **„A `78.47.8.180`“** ändern
-- [ ] Ebenso jede einzeln eingetragene Unterdomain (Liste im Anhang)
-- [ ] Gutscheine, Lieferservice und die alte Tischreservierung öffnen: funktionieren wie vorher
 - [ ] Bei Hetzner eine **Sicherung der WordPress-Seite** anlegen (Backup in der Hetzner-Verwaltung)
-
-Das ändert für Besucher nichts – alles zeigt weiter auf denselben Server.
-
-Die ersten beiden Punkte gehen auch gleich in Teil B: Man trägt sie in die neue
-Liste bei Cloudflare ein, bevor die Nameserver umgestellt werden. Dann bleibt bei
-Hetzner ein einziger Schritt.
 
 **Teil B – die DNS-Verwaltung zu Cloudflare (unsichtbar, dann 1–2 Tage warten)**
 
@@ -246,18 +243,32 @@ Domain und Webseite müssen dafür **im selben Cloudflare-Konto** liegen, auch d
 ist eine Vorgabe von Cloudflare. Deshalb geschieht dieser Teil im Konto des
 Hauses, nicht in dem von Jonas.
 
-- [ ] **Bei Hetzner alle Einträge der Domain sichern** (Sarah oder Markus): console.hetzner.com → Projekt → *DNS* → `wirtschaft-dornbirn.at` → *Actions* → *Edit zone file*. Den ganzen Text kopieren, in eine Datei legen und dem Programmierer schicken. Nichts ändern, nichts speichern. Von außen sieht man nicht alle Einträge, in diesem Text stehen sie.
-- [ ] Im Konto des Hauses: Cloudflare → *Add a site* → `wirtschaft-dornbirn.at` (Free), höchstens drei Wochen vor dem Nameserver-Wechsel. Wird die Domain 28 Tage lang nicht umgestellt, löscht Cloudflare sie dort wieder. Cloudflare sucht die bestehenden Einträge, findet nach eigener Auskunft aber nicht immer alle. Deshalb die Datei von Hetzner dazu einlesen: *DNS → Records → Import and Export*, den Haken bei *Proxy imported DNS records* **weg**.
-- [ ] **Jeden Eintrag mit dem Anhang vergleichen, Fehlendes von Hand ergänzen.** Danach steht **jeder** Eintrag auf *DNS only* (graue Wolke), auch die Hauptadresse und `www`. Cloudflare stellt sie beim Einlesen gern auf die orange Wolke. Bei `mail` hieße das: Das Haus bekommt keine Post mehr.
-- [ ] Bei `@` und `www` die Merkdauer (*TTL*) auf *Auto* stellen, das sind fünf Minuten. Die übernommenen 24 Stunden würden das Umschalten und den Rückweg bremsen.
-- [ ] **Beide Seiten vergleichen, bevor irgendjemand umstellt.** Cloudflare beantwortet Fragen nach der Domain schon jetzt, sobald der Tarif *Free* gewählt ist und *Pending Nameserver Update* dasteht. Der Befehl fragt Hetzner und Cloudflare dasselbe und nennt jede Abweichung, auch eine orange Wolke bei `mail`:
+- [ ] **Bei Hetzner alle Einträge der Domain sichern** (Sarah oder Markus): console.hetzner.com → Projekt → *DNS* → `wirtschaft-dornbirn.at` → *Actions* → *Edit zone file*. Den ganzen Text kopieren, in eine Datei legen und dem Programmierer schicken. Nichts ändern, nichts speichern. Von außen sieht man nicht alle Einträge, in diesem Text stehen sie. Die Datei bleibt bis zum Schluss aufgehoben, sie ist auch der Rückweg.
+- [ ] Daraus die Datei für Cloudflare machen:
+
+```bash
+npm run zone:datei -- <Datei mit dem Text von Hetzner>
+```
+
+Der Befehl vergleicht den Text mit dem, was heute wirklich gilt, und bricht ab,
+wenn etwas fehlt oder zerrissen ist. Sonst schreibt er jeden Eintrag so, wie
+Cloudflare ihn einliest: Name ausgeschrieben, graue Wolke, fünf Minuten Merkdauer.
+Dabei hängt er die Unterdomains vom `www` ab (Teil A), legt `neu` für die Übung an
+und lässt den toten Eintrag `news` weg. Was anders ist als bei Hetzner, zählt er auf.
+
+- [ ] Im Konto des Hauses: *Domains* → *Onboard a domain* → `wirtschaft-dornbirn.at` ohne `www` → **Upload a DNS zone file** → *Continue* → Tarif *Free* → die Datei hochladen → *Continue to activation*. Nicht *Quick scan* nehmen, der Suchlauf findet nicht alles. Höchstens drei Wochen vor dem Nameserver-Wechsel: Wird die Domain 28 Tage lang nicht umgestellt, löscht Cloudflare sie dort wieder, und beim nächsten Anlegen gibt es zwei andere Namen.
+  - Fehlt das Hochladen: *Manually enter DNS records* wählen und die Datei danach unter *DNS → Records → Import and Export* einlesen, den Haken bei *Proxy imported DNS records* **weg**. Nur in eine leere Liste einlesen. Was schon dasteht, ersetzt Cloudflare nicht, es stünde doppelt da.
+- [ ] **Die Liste mit den Augen durchgehen: Bei jedem Eintrag steht *DNS only*** (graue Wolke), auch bei der Hauptadresse und `www`. Bei `mail` hieße die orange Wolke: Das Haus bekommt keine Post mehr. Der Vergleich im nächsten Punkt kann das noch nicht sehen: Solange die Domain wartet, antwortet Cloudflare auch bei oranger Wolke mit der richtigen Adresse.
+- [ ] **Beide Seiten vergleichen, bevor irgendjemand umstellt.** Cloudflare beantwortet Fragen nach der Domain schon jetzt, sobald der Tarif *Free* gewählt ist und *Pending Nameserver Update* dasteht. Der Befehl fragt Hetzner und Cloudflare dasselbe und nennt jede Abweichung:
 
 ```bash
 npm run check:zone -- <erster>.ns.cloudflare.com <zweiter>.ns.cloudflare.com --datei <Datei mit dem Text von Hetzner>
 ```
 
 - [ ] Erst wenn dort „Alles gleich“ steht, bekommt Sarah die zwei Namen für den nächsten Schritt.
-- [ ] Bei Hetzner die **Nameserver** auf die zwei von Cloudflare ändern (Sarah oder Markus): konsoleH → Domain auswählen → *DNS* → *Nameserver ändern*. Alle drei alten müssen heraus, mischen geht nicht. Sonst dort nichts anklicken: Im selben Bereich liegen *Zone zurücksetzen* und *Zone löschen*, und beide löschen die Einträge, also den Rückweg. Der Handgriff dauert fünf Minuten. Bis es überall ankommt, können laut Hetzner und Cloudflare 24 Stunden vergehen. Am besten an einem Werktag am Vormittag: Bei manchen Endungen trägt der Support den Wechsel von Hand ein. Die Einträge bei Hetzner danach nicht löschen, sie sind der Rückweg.
+- [ ] Bei Hetzner die **Nameserver** auf die zwei von Cloudflare ändern (Sarah oder Markus): konsoleh.hetzner.com → *Produktübersicht* → Domain → *DNS* → *Nameserver ändern*. Alle drei alten müssen heraus, mischen geht nicht. Vorher aufschreiben, was unter „Zuständige DNS-Server“ steht: Das ist der Rückweg. Sonst dort nichts anklicken: Im selben Bereich liegen *Zone zurücksetzen* und *Zone löschen*, und beide löschen die Einträge, also den Rückweg. Der Handgriff dauert fünf Minuten. Bis es überall ankommt, können laut Hetzner und Cloudflare 24 Stunden vergehen. Am besten an einem Werktag am Vormittag: Bei manchen Endungen trägt der Support den Wechsel von Hand ein. Am 1. und 6. Jänner 2027 ist das Telefon von Hetzner nicht besetzt. Die Einträge bei Hetzner danach nicht löschen, sie sind der Rückweg.
+- [ ] Sobald bei Cloudflare *Active* steht: denselben Vergleich noch einmal laufen lassen. Erst jetzt zeigt er auch eine orange Wolke.
+- [ ] Nicht erschrecken: Hetzner schickt danach Mails wie „Deine DNS-Zone … hat eine falsche Delegierung und wird bald gelöscht“. Das ist nach dem Wechsel richtig so. Die Nameserver deswegen nicht zurückstellen. Nach 28 Tagen löscht Hetzner seine Liste. Wer später doch zurück will, legt sie dort mit dem aufgehobenen Text neu an (*Zone hinzufügen → Zonendatei importieren*).
 - [ ] Wer die Nameserver geändert hat, bleibt zwei Tage erreichbar, oder eine Vertretung mit demselben Zugang. Nur dort geht es zurück.
 - [ ] Markus Bescheid sagen: Einträge für `wirtschaft-dornbirn.at` gehören ab jetzt zu Cloudflare, bei Hetzner wirken sie nicht mehr. Soll er weiter welche setzen, lädt Sarah ihn dort mit der Rolle *DNS* ein. `eugen.family` bleibt bei Hetzner.
 - [ ] 1–2 Tage beobachten: Mails kommen an und gehen hinaus; alte Seite, Gutscheine, Lieferservice und alte Tischreservierung gehen. Für Gäste ist nichts zu sehen. Weiter geht es erst, wenn unter *SSL/TLS → Edge Certificates* das Zertifikat auf *Active* steht, laut Cloudflare nach 15 Minuten bis 24 Stunden.
@@ -267,8 +278,11 @@ npm run check:zone -- <erster>.ns.cloudflare.com <zweiter>.ns.cloudflare.com --d
   - **Email Address Obfuscation** (*Security → Settings*): aus. Sonst ersetzt Cloudflare die Mailadressen auf der Seite durch einen Platzhalter. Impressum und Datenschutz sind davor zusätzlich im Quelltext geschützt.
   - **Bot Fight Mode** (*Security → Settings*): aus. Er setzt ein eigenes Skript in die Seite und kann die tägliche Programmprüfung mit einer Rückfrage aufhalten.
   - **Bot Preference Sync** (*Security → Settings*, bei den Regeln für KI-Programme): aus. Sonst setzt Cloudflare eigene Zeilen vor die `robots.txt`.
+  - **Browser Cache TTL** (*Caching → Configuration*): auf *Respect Existing Headers*. Voreingestellt sind vier Stunden. So lange sähen Gäste ein ausgetauschtes Bild noch in der alten Fassung.
 
-**Rückweg:** beim Registrar die drei Hetzner-Nameserver zurücktragen (Namen im Anhang).
+**Rückweg:** in konsoleH die drei Hetzner-Nameserver zurücktragen (Namen im Anhang).
+Das kann bis zu einen Tag nachwirken. Für die Webseite allein braucht es das nie,
+da genügt der schnelle Rückweg in Teil C.
 
 **Teil C – Umschalten (an einem ruhigen Vormittag, nicht vor einem Event)**
 
@@ -293,7 +307,7 @@ Browser nachgespielt worden (`generalprobe-januar-2027-pruefprotokoll.md`).
 *Umschalten (Jonas oder Programmierer, 15 Minuten)*
 
 - [ ] Nur wenn der Dienst schon im Konto des Hauses läuft: jetzt den Bestand ein zweites Mal übernehmen (Etappe 3)
-- [ ] **Der Handgriff:** im Projekt des Hauses Cloudflare Pages → *Custom domains* → `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at` hinzufügen, so wie in Etappe 5 geübt. Steht dort nach 15 Minuten noch *Verifying*, stimmt etwas nicht: dann den Rückweg gehen und in Ruhe suchen.
+- [ ] **Der Handgriff:** *Workers & Pages* → `wirtschaft-dornbirn-haus` → *Custom domains* → *Set up a custom domain* → `wirtschaft-dornbirn.at` → *Continue* → nachsehen, dass als neuer Eintrag ein CNAME auf `wirtschaft-dornbirn-haus.pages.dev` angezeigt wird → *Activate domain*. Dann dasselbe mit `www.wirtschaft-dornbirn.at`. Alles so, wie in Etappe 5 geübt. Steht dort nach 15 Minuten noch *Verifying*, stimmt etwas nicht: dann den Rückweg gehen und in Ruhe suchen.
 - [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Der Befehl prüft auch, ob die Schalter aus Teil B richtig stehen, und sagt sonst, welcher fehlt. Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
 - [ ] Hannah: Startseite, eine echte Reservierung mit eigener Mailadresse, eine Bestellung, die Wirt-Ansicht. Kommt die Bestätigung an? Geht die Absage über den Link darin?
 - [ ] Gutscheine und Lieferservice öffnen: Beide gehen wie vorher.
@@ -310,10 +324,12 @@ Browser nachgespielt worden (`generalprobe-januar-2027-pruefprotokoll.md`).
 **Wann zurück?** Gehen Reservierung oder Bestellung 30 Minuten nach dem
 Umschalten nicht, geht es ohne Diskussion zurück. Gesucht wird danach in Ruhe.
 
-**Rückweg (5 Minuten):** in Cloudflare zuerst die
-Einträge `@` und `www` wieder auf „A `78.47.8.180`“ setzen, *DNS only*, danach im
-Projekt die beiden Custom Domains entfernen. Die alte WordPress-Seite ist sofort wieder
-da, denn sie wurde nie angefasst. Die Wirt-Ansicht merkt davon nichts: sie läuft
+**Rückweg (5 Minuten):** in Cloudflare unter *DNS → Records* zuerst die Einträge
+`@` und `www` ändern: *Edit*, *Type* auf A, `78.47.8.180`, *DNS only*, *Save*. Lässt
+sich die Art nicht ändern, den Eintrag löschen und sofort als A neu anlegen. Erst
+danach im Projekt bei beiden Adressen *Remove domain*. Umgekehrt sähen Gäste eine
+Fehlermeldung. Die alte WordPress-Seite ist nach etwa fünf Minuten wieder da, denn
+sie wurde nie angefasst. Die Wirt-Ansicht merkt davon nichts: sie läuft
 unter `wirtschaft-dornbirn.pages.dev` weiter. Das Zertifikat der alten Seite, ihr
 Ausweis für die verschlüsselte Verbindung, gilt bis **3. März 2027**. Nach dem
 Umschalten kann Hetzner es nicht mehr verlängern: Ein Rückweg nach diesem Tag
@@ -381,8 +397,8 @@ Umschalten und Rückweg hinausgegangen sind.
 
 | Was | Adresse | Wofür |
 |---|---|---|
-| **Testseite** | `https://probe-wirtschaft-dornbirn.pages.dev` | der Link zum Herzeigen und Ausprobieren: immer Testbetrieb, auch in einem neuen Tab – eigener Testdienst, eigene Daten, keine Mails, kein Push. Sie sieht aus wie das Original, zu erkennen ist sie nur an der Adresse |
-| **Probemodus** | jede Seite mit `?probe=1`, z. B. `…/?probe=1` | Reservieren, Bestellen, Anfragen ausprobieren, ohne dass etwas Echtes passiert: eigener Testdienst, keine Mails |
+| **Testseite** | `https://probe-wirtschaft-dornbirn.pages.dev` | der Link zum Herzeigen und Ausprobieren: immer Testbetrieb, auch in einem neuen Tab – eigener Testdienst, eigene Daten, kein Push. Kein Gast bekommt von dort eine Mail. Jede liegt in der Wirt-Ansicht unter haus → Mailversand zum Ansehen. Sie sieht aus wie das Original, zu erkennen ist sie nur an der Adresse |
+| **Probemodus** | jede Seite mit `?probe=1`, z. B. `…/?probe=1` | Reservieren, Bestellen, Anfragen ausprobieren, ohne dass etwas Echtes passiert: eigener Testdienst, keine Mail an Gäste |
 | **Wirt-Ansicht im Probemodus** | `…/tischplan/wirt.html?probe=1` | sehen, was die Tests ausgelöst haben |
 | **Umzugsprüfung** | `npm run check:umzug` | prüft jede alte Adresse, alle Hauptseiten, QR-Codes und den Dienst |
 
@@ -458,7 +474,8 @@ spätestens nach zwölf Stunden.
 |---|---|---|
 | `npm run ci` | baut alles und führt rund dreißig Prüfungen aus | vor jeder Änderung; läuft auch bei jedem Pull Request auf GitHub |
 | `npm run check:umzug` (`SEITE=…`) | Hauptseiten, alle alten Adressen, QR-Ziele, Dienst nimmt die Seite an | Etappe 3, 5, 6 und nach jeder Domainänderung |
-| `npm run check:zone` | steht bei Cloudflare alles, was bei Hetzner steht? Vergleicht beide, bevor die Nameserver wechseln | Etappe 6, Teil B |
+| `npm run zone:datei` | macht aus dem Text von Hetzner die Datei, die Cloudflare einliest | Etappe 6, Teil B |
+| `npm run check:zone` | steht bei Cloudflare alles, was bei Hetzner steht? Vergleicht beide, bevor die Nameserver wechseln, und danach noch einmal | Etappe 6, Teil B |
 | `npm run check:live` | stehen alle Abende der Eventseiten auf der Webseite? | läuft täglich 07:30 auf GitHub, Mail bei Fehler |
 | `npm run check:uebergabe` | was hängt noch an Jonas oder an Testadressen? | vor und nach jeder Etappe |
 | `npm run umstellen` | stellt alle Adressen in einem Zug um (Vorschau ohne `--schreiben`) | Etappe 3 und 6 |
@@ -497,7 +514,7 @@ spätestens nach zwölf Stunden.
 
 ---
 
-## Anhang · Die DNS-Einträge heute (von außen gelesen, zuletzt am 27.12.2026)
+## Anhang · Die DNS-Einträge heute (von außen gelesen, zuletzt am 28.12.2026)
 
 Bei Hetzner (Nameserver `hydrogen.ns.hetzner.com`, `oxygen.ns.hetzner.com`,
 `helium.ns.hetzner.de`), TTL meist 86400 Sekunden (ein Tag):
@@ -514,7 +531,9 @@ Bei Hetzner (Nameserver `hydrogen.ns.hetzner.com`, `oxygen.ns.hetzner.com`,
 | `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | **unverändert** |
 | `brevo1._domainkey`, `brevo2._domainkey` | CNAME | `b1.wirtschaft-dornbirn-at.dkim.brevo.com`, `b2.wirtschaft-dornbirn-at.dkim.brevo.com` | **unverändert**, DNS only |
 | `@` | TXT | `brevo-code:…` (Brevo-Konto der „wirtschaft“) | **unverändert** |
-| `neu` | CNAME | – | ab Etappe 5: `<projekt>.pages.dev` |
+| `default2203._domainkey` | TXT | ein langer Schlüssel (`v=DKIM1; …`): die Unterschrift der Postfächer bei Hetzner. Fehlt sie, landen die Mails, die das Haus selbst schreibt, eher im Spam. Bis 28.12.2026 stand sie in keiner Unterlage | **unverändert** |
+| `news` | NS | Nameserver eines früheren Newsletter-Anbieters, falsch geschrieben: Der Eintrag wirkt schon heute nicht | fällt weg |
+| `neu` | – | gibt es bei Hetzner nicht eigens | A `78.47.8.180` ab Teil B, ab Etappe 5 Cloudflare Pages |
 
 Vor Etappe 6 diese Tabelle mit dem Text aus der Hetzner Console vergleichen
 (Teil B) – dort kann es Einträge geben, die von außen nicht sichtbar sind.

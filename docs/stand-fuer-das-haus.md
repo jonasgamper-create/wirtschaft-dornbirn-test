@@ -39,7 +39,7 @@ voneinander (Punkt 7). Nichts ist geraten.
 
 | Adresse | Was es ist | Was passiert, wenn ihr dort etwas tut |
 | --- | --- | --- |
-| [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev) | die **Testumgebung** | nichts Echtes: eigene, getrennte Daten, keine Mail an Gäste, kein Klingeln am Handy. Hier dürft ihr alles ausprobieren. |
+| [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev) | die **Testumgebung** | nichts Echtes: eigene, getrennte Daten, keine Mail an Gäste, kein Klingeln am Handy. Hier dürft ihr alles ausprobieren. Die Mails seht ihr in der Wirt-Ansicht unter haus → Mailversand. |
 | [wirtschaft-dornbirn.pages.dev](https://wirtschaft-dornbirn.pages.dev) | die **neue Seite** auf einer kostenlosen Adresse, mit dem echten Dienst | Reservierungen, Bestellungen und Anfragen sind **echt** und kommen im Haus an. Zum Ansehen ja, zum Ausprobieren bitte die Testumgebung. |
 | `wirtschaft-dornbirn.at` | die **alte Seite** (WordPress bei Hetzner) | unverändert, wie bisher |
 

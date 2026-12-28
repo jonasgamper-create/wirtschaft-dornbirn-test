@@ -62,7 +62,7 @@ auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
 | --- | --- |
 | Testseite | Eine zweite Ausgabe der neuen Seite unter einer eigenen Adresse: `https://probe-wirtschaft-dornbirn.pages.dev`. Was dort gebucht wird, ist nicht echt. |
 | Dienst | Das Programm im Hintergrund, das Reservierungen, Bestellungen und Anfragen annimmt und speichert. |
-| echter Dienst, Testdienst | Zweimal dasselbe Programm mit getrennten Daten. Der Testdienst gehört zur Testseite und verschickt keine Mails. |
+| echter Dienst, Testdienst | Zweimal dasselbe Programm mit getrennten Daten. Der Testdienst gehört zur Testseite. Seine Mails gehen an keinen Gast, sie liegen zum Ansehen in der Wirt-Ansicht unter haus → Mailversand. |
 | Wirt-Ansicht | Die Seite, auf der das Haus Reservierungen, Karte und Wartelisten sieht und bearbeitet. |
 | Hausschlüssel | Das Passwort der Wirt-Ansicht. |
 | Ticketweg | Eine Art, denselben Abend zu buchen, zum Beispiel „dinner & konzert“ und „konzert only“. |

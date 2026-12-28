@@ -38,7 +38,7 @@ Damit keine Verwirrung entsteht, gleich zu Beginn die Landkarte. Es gibt am
 Ende drei Adressen, und jede hat eine klare Aufgabe.
 
 **Die Sandkiste** – `probe-wirtschaft-dornbirn.pages.dev`, gibt es schon.
-Dort ist nichts echt. Eigene leere Datenbank, kein Mailversand. Zum
+Dort ist nichts echt. Eigene Datenbank, keine Mail an Gäste. Zum
 Ausprobieren und Kaputtmachen. Kostet nichts, berührt eure Domain nicht.
 
 **Die neue Seite unter eurem Namen** – `neu.wirtschaft-dornbirn.at`, kommt
@@ -69,8 +69,8 @@ als das Original. Das ist Absicht: Sonst testet man am Ende etwas, das man gar
 nicht in Betrieb nimmt.
 
 Anders ist nur, womit sie spricht. Alles, was dort eingetragen wird, landet in
-einer eigenen, leeren Datenbank. Es geht keine einzige Mail hinaus. Es entsteht
-kein echter Tisch, keine echte Bestellung, kein Eintrag in eurer Wirt-Ansicht.
+einer eigenen Datenbank. Kein Gast bekommt eine Mail. Es entsteht kein echter
+Tisch, keine echte Bestellung, kein Eintrag in eurer Wirt-Ansicht.
 
 Zu sehen ist der Unterschied nicht: Die Sandkiste trägt keine Beschriftung und
 sieht aus wie das spätere Original. Erkennen könnt ihr sie nur an der Adresse, sie
@@ -86,9 +86,10 @@ Nachgewiesen wurde das am 29. Oktober so: Auf der Testseite wurde eine Reservier
 den 5. November angelegt. Sie steht in der Testdatenbank. In der echten
 Datenbank steht sie nicht.
 
-**Was die Testseite nicht beweist:** Weil dort keine Mail hinausgeht, sagt sie
-nichts über den Mailversand. Das ist ein eigenes Thema, und es ist das
-dringendere von beiden. Dazu gleich mehr.
+**Die Mails könnt ihr dort trotzdem ansehen:** in der Wirt-Ansicht der Sandkiste
+unter haus → Mailversand liegt jede Mail genau so, wie der Gast sie bekäme. Was
+die Sandkiste nicht beweist: ob eure Mails bei Gästen im Posteingang landen. Das
+hängt am Absender, und es ist das dringendere Thema. Dazu gleich mehr.
 
 ### Was ihr dort tun sollt
 
@@ -232,8 +233,8 @@ seit dem 11. November dorthin: Ist der Dienst einmal nicht erreichbar, öffnet
 das Formular ersatzweise eine Mail an dieselbe Adresse. `willkommen@` bleibt
 die Kontaktadresse auf der Seite. Seit der Umstellung kam noch keine echte
 Anfrage – bitte schickt einmal über die neue Seite unter
-`https://wirtschaft-dornbirn.pages.dev` eine Testanfrage (auf der Testseite
-geht keine Mail hinaus) und schaut nach, ob sie bei `uri@eugen.family`
+`https://wirtschaft-dornbirn.pages.dev` eine Testanfrage (von der Testseite
+geht nichts an euer Postfach) und schaut nach, ob sie bei `uri@eugen.family`
 ankommt.
 
 **Die Kopie von Tageszettel und Wochenbericht** an Jonas ist vorbereitet, aber
@@ -635,8 +636,8 @@ verschicken darf. Ohne ihn landen Mails im Spam.
 **Absender und Empfänger** – Absender sieht der Gast, dorthin geht seine
 Antwort. Empfänger seid ihr, dorthin schickt die Webseite ihre Meldungen.
 
-**Testseite** – die neue Seite unter eigener Adresse, mit eigener leerer
-Datenbank und ohne Mailversand. Dort kann nichts kaputtgehen.
+**Testseite** – die neue Seite unter eigener Adresse, mit eigener Datenbank und
+ohne Mails an Gäste. Dort kann nichts kaputtgehen.
 
 **Wirt-Ansicht** – eure Oberfläche am Handy für Reservierungen, Bestellungen
 und Anfragen. Heute durch einen geheimen Teil im Link geschützt.

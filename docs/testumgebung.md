@@ -1,6 +1,6 @@
 # Die Testumgebung: dieselbe Seite, anderer Dienst
 
-Eingerichtet am 17. September 2026; Stand 27. Dezember 2026. Zweck: der
+Eingerichtet am 17. September 2026; Stand 29. Dezember 2026. Zweck: der
 Kunde soll alles durchklicken dürfen – reservieren, bestellen, absagen – ohne
 dass ein echter Tisch belegt wird oder jemand Post bekommt.
 
@@ -12,7 +12,7 @@ https://probe-wirtschaft-dornbirn.pages.dev
 
 Diese Adresse ist **immer** Testbetrieb, auch in einem neuen Tab: die Seite
 erkennt sich an ihrem eigenen Namen (`site/probe.js`) und spricht nur den
-Testdienst an – eigene Daten, keine Mails, kein Push. Veröffentlicht wird sie
+Testdienst an – eigene Daten, keine Mail an Gäste, kein Push. Veröffentlicht wird sie
 mit `npm run deploy:probeseite`; der Befehl nennt am Ende die feste Adresse.
 
 **Anzusehen ist es ihr nicht** (Jonas, 27.12.2026): kein Band, kein Zusatz, kein
@@ -58,8 +58,8 @@ Einzeldatei hineingeschrieben statt daneben gelegt.
 | | Echtbetrieb | Probe |
 |---|---|---|
 | Dienst | `wirtschaft-reservierung` | `wirtschaft-reservierung-probe` |
-| Datenbank | die echte | eine eigene, leere |
-| Mailversand | Brevo | **keiner** (kein Schlüssel hinterlegt) |
+| Datenbank | die echte | eine eigene |
+| Mailversand | Brevo, an den Gast | **Postausgang** in der Wirt-Ansicht; mit Schlüssel dazu an ein einziges Postfach |
 | Zeitpläne | fünf (Wochenkarte, Erinnerungen, Berichte) | **keine** |
 | Altes System | liest die Karte des alten Lieferservices, falls kein Menüplan eingetragen ist | keins |
 
@@ -79,12 +79,21 @@ Versuch passiert; der echte Dienst blieb dabei unberührt.
 Fürs Vorführen fehlt dadurch nichts: Wochenkarten-Versand, Tischerinnerungen
 und Wochenbericht sind nichts, was man herzeigt.
 
-## Warum keine Mails
+## Was mit den Mails passiert
 
-Der Code kann das seit jeher: fehlen `BREVO_KEY` und `BREVO_ABSENDER`, wird
-schlicht nichts versendet, und alles andere läuft unverändert weiter. In der
-Probe sind sie deshalb bewusst nicht gesetzt. Wer im Probemodus reserviert,
-sieht die Bestätigung auf der Seite – aber niemand bekommt E-Mail.
+Der Testdienst baut jede Mail genau so wie der echte: mit denselben Texten, Links,
+Kalenderdateien und Absendern des Hauses. An die eingetragene Adresse geht sie nie.
+Sie liegt in der Wirt-Ansicht unter haus → Mailversand → „Alle Mails zum Ansehen“
+und lässt sich dort öffnen, samt Links und Kalenderdatei. Tageszettel, Wochenbericht
+und Wochenkarte kommen dort auf Knopfdruck. Die letzten 40 Mails bleiben liegen,
+höchstens 14 Tage.
+
+**Mails wirklich zustellen lassen.** Fügt das Haus in der Wirt-Ansicht der Testseite
+seinen Brevo-Schlüssel ein, geht jede Mail zusätzlich an genau das eine Postfach,
+das dort bei „Testmails an“ steht, höchstens 40 am Tag. So sieht man, ob Post im
+Posteingang oder im Spam landet, ohne dass je ein Gast etwas bekommt. Einen Weg, an
+eine andere Adresse zu schicken, gibt es im Testdienst nicht
+(`server/src/postausgang.mjs`, Schalter `MAILVERSAND_EINRICHTEN = "probe"`).
 
 ## Den Dienst neu veröffentlichen
 
