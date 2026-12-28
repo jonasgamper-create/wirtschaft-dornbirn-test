@@ -12,14 +12,14 @@
 //
 // Mit --datei kommt jeder Name aus dem Text von Hetzner dazu. Ohne sie prueft
 // sie, was von aussen bekannt ist (Anhang in docs/uebergabe-wirtschaft.md).
+//
+// Eine orange Wolke sieht sie erst NACH dem Wechsel: Solange die Domain bei
+// Cloudflare wartet, antwortet auch ein Eintrag mit oranger Wolke mit der
+// richtigen Adresse. Deshalb zweimal laufen lassen, vorher und nachher.
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
-const fuehreAus = promisify(execFile);
-
-const DOMAIN = 'wirtschaft-dornbirn.at';
-const ALTER_DNS = process.env.ALTER_DNS || 'hydrogen.ns.hetzner.com';
-const ALTER_SERVER = '78.47.8.180';
+import { ALTER_DNS, ALTER_SERVER, BEKANNT, BLEIBT_DORT, DOMAIN, frage, leseZonentext, werte } from './zonentext.mjs';
 
 const angaben = process.argv.slice(2);
 const stelle = angaben.indexOf('--datei');
@@ -30,45 +30,10 @@ if (!angaben.length || (stelle >= 0 && !datei)) {
 }
 
 // Was gleich bleiben muss: Post, Mailversand und die alte Seite.
-const GLEICH = new Set(['@ A', 'www A', 'mail A', '@ MX', '@ TXT', '_dmarc TXT', 'brevo1._domainkey CNAME', 'brevo2._domainkey CNAME']);
+const GLEICH = new Set(BEKANNT);
 // Was nicht mehr an www haengen darf (Etappe 6, Teil A). Der erfundene Name
 // prueft den Platzhalter.
-const DIREKT = new Set(['gutscheine', 'lieferservice', 'tischreservierung', `gibtsnicht-${Date.now().toString(36)}`]);
-
-/** Namen und Arten aus einem Zonentext im BIND-Format. */
-function ausZonentext(text) {
-  let name = '@';
-  let klammer = 0;
-  for (const roh of text.replace(/\r/g, '').split('\n')) {
-    const zeile = roh.replace(/"[^"]*"/g, '""').replace(/;.*$/, '');
-    const innen = klammer > 0;
-    klammer += (zeile.match(/\(/g) || []).length - (zeile.match(/\)/g) || []).length;
-    if (innen || !zeile.trim() || zeile.startsWith('$')) continue;
-    const worte = zeile.trim().split(/\s+/);
-    if (!/^\s/.test(zeile)) name = worte.shift().replace(new RegExp(`\\.?${DOMAIN.replace('.', '\\.')}\\.$`), '') || '@';
-    while (worte.length && (/^\d+[smhdw]?$/i.test(worte[0]) || /^IN$/i.test(worte[0]))) worte.shift();
-    const art = (worte[0] || '').toUpperCase();
-    if (!art || art === 'SOA' || (art === 'NS' && name === '@') || name === '*') continue;
-    // Ein eigener Eintrag auf den alten Server oder auf www ist eine Unterdomain.
-    if (['A', 'CNAME'].includes(art) && !['@', 'www', 'mail'].includes(name) && !name.includes('_')) {
-      if (worte[1] === ALTER_SERVER || /^www(\.|$)/.test(worte[1] || '')) { DIREKT.add(name); continue; }
-    }
-    GLEICH.add(`${name} ${art}`);
-  }
-}
-if (datei) ausZonentext(await readFile(datei, 'utf8'));
-
-async function frage(server, name, art) {
-  const [host, port = '53'] = server.split(':');
-  const voll = name === '@' ? DOMAIN : `${name}.${DOMAIN}`;
-  const { stdout } = await fuehreAus('dig', ['+noall', '+answer', '+comments', '+time=5', '+tries=2', '-p', port, `@${host}`, voll, art]);
-  const eintraege = stdout.split('\n').filter(z => z && !z.startsWith(';')).map(z => {
-    const [, ttl, , sorte, ...wert] = z.split(/\s+/);
-    return { ttl: Number(ttl), sorte, wert: sorte === 'TXT' ? wert.join(' ') : wert.join(' ').toLowerCase() };
-  });
-  return { antwortet: /status: (NOERROR|NXDOMAIN)/.test(stdout), eintraege };
-}
-const werte = (antwort, art) => antwort.eintraege.filter(e => e.sorte === art).map(e => e.wert).sort().join(' | ');
+const DIREKT = new Set([...BLEIBT_DORT, `gibtsnicht-${Date.now().toString(36)}`]);
 
 let fehler = 0;
 const zeile = (ok, text, rat) => {
@@ -77,7 +42,24 @@ const zeile = (ok, text, rat) => {
   if (!ok && rat) console.log(`     → ${rat}`);
 };
 
+if (datei) {
+  const { eintraege, unklar } = leseZonentext(await readFile(datei, 'utf8'));
+  for (const u of unklar) zeile(false, `Zeile ${u.nr} im Text von Hetzner ist nicht zu verstehen: ${u.zeile.slice(0, 80)}`, 'Vermutlich beim Kopieren zerrissen. Den Text neu holen.');
+  for (const { name, art, wert } of eintraege) {
+    if (art === 'SOA' || art === 'NS' || name === '*') continue;
+    // Ein eigener Eintrag auf den alten Server oder auf www ist eine Unterdomain.
+    const unterdomain = ['A', 'CNAME'].includes(art) && !['@', 'www', 'mail'].includes(name) && !name.includes('_');
+    if (unterdomain && [ALTER_SERVER, DOMAIN, `www.${DOMAIN}`].includes(wert[0])) DIREKT.add(name);
+    else GLEICH.add(`${name} ${art}`);
+  }
+}
+
 console.log(`Zonen-Prüfung für ${DOMAIN}: ${ALTER_DNS} gegen ${angaben.join(' und ')}${datei ? '' : ' (ohne Zonentext von Hetzner)'}`);
+
+// Mit DNSSEC waere die Domain nach dem Wechsel fuer viele nicht mehr erreichbar.
+const { stdout: ds } = await promisify(execFile)('dig', ['+short', '+time=5', '+tries=2', DOMAIN, 'DS']).catch(() => ({ stdout: '' }));
+zeile(!ds.trim(), `DNSSEC ist ${ds.trim() ? 'an' : 'aus'}`, 'Zuerst bei Hetzner abschalten lassen und zwei Tage warten.');
+
 for (const neu of angaben) {
   console.log(`\n${neu}`);
   const da = await frage(neu, '@', 'SOA').catch(() => ({ antwortet: false, eintraege: [] }));
@@ -108,5 +90,5 @@ for (const neu of angaben) {
 
 console.log(fehler
   ? `\n${fehler} Abweichung(en). Die Nameserver noch NICHT umstellen.`
-  : '\nAlles gleich. Die Nameserver können umgestellt werden.');
+  : '\nAlles gleich. Die Nameserver können umgestellt werden, wenn bei Cloudflare in der Liste überall „DNS only“ steht (graue Wolke).\nNach dem Wechsel, sobald dort „Active“ steht, denselben Befehl noch einmal laufen lassen: Erst dann zeigt er eine orange Wolke.');
 if (fehler) process.exit(1);
