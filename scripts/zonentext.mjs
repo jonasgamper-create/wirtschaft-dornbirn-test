@@ -40,7 +40,7 @@ export function leseZonentext(text) {
   // Aus einer Mail oder einem Chat kopiert, werden aus geraden Anfuehrungszeichen gern krumme.
   const zeilen = text.replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u201F]/g, '"').replace(/[\u00A0\uFEFF]/g, ' ').split('\n');
   for (const [i, zeile] of zeilen.entries()) {
-    const worte = (zeile.match(/"(?:[^"\\]|\\.)*"|"|;.*|[()]|[^\s";()]+/g) || []).filter(w => !w.startsWith(';'));
+    const worte = (zeile.match(/"(?:[^"\\]|\\.)*"|"|;.*|[()]|(?:\\.|[^\s";()])+/g) || []).filter(w => !w.startsWith(';'));
     if (!worte.length) continue;
     if (!offen) offen = { nr: i + 1, zeile: zeile.trim(), eingerueckt: /^\s/.test(zeile), worte: [], tiefe: 0 };
     for (const wort of worte) {
@@ -100,6 +100,7 @@ export function fuerCloudflare(eintraege) {
       continue;
     }
     if (art === 'AAAA' && ['@', 'www'].includes(name)) hinweise.push(`Achtung: ${name} hat auch eine IPv6-Adresse (AAAA). Am Umzugstag muss sie mit weg, sonst sieht ein Teil der Gäste weiter die alte Seite.`);
+    if (['MX', 'SRV'].includes(art) && [DOMAIN, `www.${DOMAIN}`].includes(wert[NAME_AN[art]])) hinweise.push(`Achtung: ${name} (${art}) zeigt auf die Hauptadresse und zieht am Umzugstag mit um. Als Ziel mail.${DOMAIN} eintragen.`);
     if (art === 'CAA') hinweise.push(`Achtung: ${name} hat einen CAA-Eintrag. Er legt fest, wer Zertifikate ausstellen darf, und kann das von Cloudflare verhindern.`);
     schreibe(name, art, wert);
   }

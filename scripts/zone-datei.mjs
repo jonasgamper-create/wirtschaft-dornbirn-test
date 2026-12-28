@@ -1,7 +1,7 @@
 // Die Liste der Domain fuer Cloudflare (28.12.2026): eine Datei zum Einlesen
 // statt zwanzig Zeilen zum Abtippen.
 //
-//   npm run zone:datei                          aus dem, was von aussen sichtbar ist
+//   npm run zone:datei                          vorlaeufig, was von aussen sichtbar ist
 //   npm run zone:datei -- <Text von Hetzner>    vollstaendig, das ist die endgueltige
 //   … --nach <Datei>                            woanders ablegen als in tmp/
 //
@@ -14,8 +14,10 @@ import { ALTER_DNS, ALTER_SERVER, BEKANNT, DOMAIN, frage, fuerCloudflare, leseZo
 
 const angaben = process.argv.slice(2);
 const stelle = angaben.indexOf('--nach');
-const ziel = resolve(stelle >= 0 ? angaben.splice(stelle, 2)[1] || '' : `tmp/${DOMAIN}-fuer-cloudflare.txt`);
+const nach = stelle >= 0 ? angaben.splice(stelle, 2)[1] || '' : '';
 const [quelle] = angaben;
+// Die vorlaeufige heisst anders. Sonst laege sie noch am Platz der endgueltigen, wenn der zweite Lauf abbricht.
+const ziel = resolve(nach || `tmp/${DOMAIN}-${quelle ? 'fuer-cloudflare' : 'VORLAEUFIG'}.txt`);
 const abbruch = (...zeilen) => { console.error(['', ...zeilen, '', 'Es wurde keine Datei geschrieben.'].join('\n')); process.exit(1); };
 
 // Was heute gilt, direkt bei Hetzner gefragt.
@@ -49,7 +51,7 @@ if (quelle) {
 
 const { zeilen, hinweise } = fuerCloudflare(eintraege);
 await mkdir(dirname(ziel), { recursive: true });
-await writeFile(ziel, `; ${DOMAIN} - Liste zum Einlesen bei Cloudflare (npm run zone:datei)\n${zeilen.join('\n')}\n`);
+await writeFile(ziel, `; ${DOMAIN} - ${quelle ? 'Liste zum Einlesen bei Cloudflare' : 'VORLAEUFIG, nicht einlesen'} (npm run zone:datei)\n${zeilen.join('\n')}\n`);
 
 console.log(`${ziel}\n${zeilen.length} Einträge, alle mit grauer Wolke (DNS only). Genau so viele müssen danach bei Cloudflare stehen. Webseite und Post zeigen darin weiter auf ${ALTER_SERVER}.`);
 if (hinweise.length) console.log(`\nAnders als bei Hetzner:\n${hinweise.map(h => `  - ${h}`).join('\n')}`);

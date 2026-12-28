@@ -102,5 +102,7 @@ for (const neu of angaben) {
 
 console.log(fehler
   ? `\n${fehler} Abweichung(en). Die Nameserver noch NICHT umstellen.`
-  : '\nAlles gleich. Die Nameserver können umgestellt werden, wenn bei Cloudflare in der Liste überall „DNS only“ steht (graue Wolke).\nNach dem Wechsel, sobald dort „Active“ steht, denselben Befehl noch einmal laufen lassen: Erst dann zeigt er eine orange Wolke.');
+  : !datei
+  ? '\nVORLÄUFIG gleich: Verglichen ist nur, was man von außen kennt. Vor dem Umstellen noch einmal mit --datei <Text von Hetzner>.'
+  : '\nAlles gleich. Die Nameserver können umgestellt werden, wenn bei Cloudflare in der Liste überall „DNS only“ steht (graue Wolke) und genau so viele Einträge dastehen, wie zone:datei genannt hat.\nNach dem Wechsel, sobald dort „Active“ steht, denselben Befehl noch einmal laufen lassen: Erst dann zeigt er eine orange Wolke.');
 if (fehler) process.exit(1);

@@ -100,11 +100,14 @@ gleich('Abgeschnittener Text', fehltImText(leseZonentext(HETZNER.split('brevo1._
 const strich = leseZonentext('_dmarc IN TXT "v=DMARC1\\; p=none\\; rua=mailto:rua@dmarc.brevo.com"').eintraege;
 gleich('Backslash vor dem Strichpunkt gilt als gleich', werteImText(strich, '_dmarc', 'TXT'), werteImText(eintraege, '_dmarc', 'TXT'));
 gleich('… und steht nicht in der Datei', fuerCloudflare(strich).zeilen[0], '_dmarc.wirtschaft-dornbirn.at. 300 IN TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"');
+gleich('… und ohne Anführungszeichen geht nichts verloren', leseZonentext('info IN TXT v=DKIM1\\;k=rsa\\;p=ABC ; Rest').eintraege, [{ name: 'info', art: 'TXT', wert: ['"v=DKIM1;k=rsa;p=ABC"'] }]);
 gleich('… auch nicht in der Antwort eines Nameservers', werte(antwort('"v=DMARC1\\; p=none"'), 'TXT'), '"v=DMARC1; p=none"');
 
-// Zwei Eintraege, die den Umzug still verderben koennten, werden angesagt.
+// Eintraege, die den Umzug still verderben koennten, werden angesagt.
 const achtung = fuerCloudflare(leseZonentext('@ IN AAAA 2a01:4f8::1\n@ IN CAA 0 issue "letsencrypt.org"').eintraege).hinweise.filter(h => h.startsWith('Achtung'));
 gleich('IPv6 und CAA werden angesagt', achtung.length, 2);
+const post = text => fuerCloudflare(leseZonentext(text).eintraege).hinweise.filter(h => h.startsWith('Achtung')).map(h => h.split(' ')[1]);
+gleich('Post, die an der Hauptadresse hängt, wird angesagt', post('rechnung IN MX 10 @\n_imaps._tcp IN SRV 0 1 993 www\n@ IN MX 10 mail'), ['rechnung', '_imaps._tcp']);
 // Eine Unterdomain, die ein anderer Anbieter wirklich fuehrt, bleibt stehen.
 gleich('Echte Weitergabe bleibt', fuerCloudflare(leseZonentext('news IN NS ns1.anbieter.example.').eintraege).zeilen[0], 'news.wirtschaft-dornbirn.at. 300 IN NS ns1.anbieter.example.');
 
