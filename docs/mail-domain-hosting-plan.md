@@ -189,8 +189,8 @@ und läuft weiter wie bisher. Was fehlt, sind Einträge *in* der Domain.
 3. Sarah fügt den Schlüssel selbst in der Wirt-Ansicht ein (haus →
    Mailversand, seit 15.11.2026; Anleitung
    `docs/mailversand-selbst-umstellen.md`). Der Dienst prüft den Schlüssel,
-   beglaubigt beide Domains bei Brevo, schickt von jeder der fünf
-   Absenderadressen eine Testmail und
+   beglaubigt beide Domains bei Brevo, schickt von jeder
+   Absenderadresse eine Testmail und
    stellt erst dann um – Schlüssel, Hausabsender
    `willkommen@wirtschaft-dornbirn.at` und die Absender je Zweck auf einmal
    (`docs/mailadressen-entscheidung.md`, Abschnitt 5). Umgekehrt verschickte
@@ -379,7 +379,7 @@ Programmierer eine KI einsetzen, gibt es einen fertigen Arbeitsauftrag in
 **Sarah** (Brevo-Konto des Hauses)
 
 - [x] Konten bei Brevo und GitHub angelegt; mit Markus die Einträge beider Domains bei Hetzner gesetzt (Anfang November, von außen geprüft am 10.11.2026)
-- [ ] Einen API-Schlüssel erzeugen (Transactional email All, Account Read/write) und ihn selbst in der Wirt-Ansicht einfügen (haus → Mailversand): der Dienst prüft, beglaubigt dabei `wirtschaft-dornbirn.at` und `eugen.family` selbst (seit 15.11.2026 kein Klick auf *Authenticate* mehr), schickt fünf Testmails und stellt erst dann um – nicht per Mail oder Chat (Anleitung „Mailversand selbst umstellen“)
+- [ ] Einen API-Schlüssel erzeugen (Transactional email All, Account Read/write) und ihn selbst in der Wirt-Ansicht einfügen (haus → Mailversand): der Dienst prüft, beglaubigt dabei `wirtschaft-dornbirn.at` und `eugen.family` selbst (seit 15.11.2026 kein Klick auf *Authenticate* mehr), schickt Testmails (fünf, oder drei, solange `eugen.family` dort noch fehlt) und stellt erst dann um – nicht per Mail oder Chat (Anleitung „Mailversand selbst umstellen“)
 
 **Programmierer**
 

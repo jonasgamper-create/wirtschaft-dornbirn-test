@@ -40,7 +40,7 @@ Unten sind vier Reiter: **heute · karte · warteliste · haus**.
 | **Eigene Termine** (z. B. Tag der offenen Tür) | haus → Eigene Termine | auf Startseite und Kalender |
 | **Klingeln bei neuer Bestellung** | haus → Klingeln | dieses Gerät meldet sich bei Bestellung, Reservierung, Anfrage, neuem Abend |
 | **Tische und Stühle** | haus → Tische & Stühle, Tische sperren | für die Auslastung |
-| **Mailversand auf euer Brevo-Konto umstellen** (einmalig, seit 15.11.2026) | haus → Mailversand | erst nach einer Prüfung mit fünf Testmails; ein Knopf führt zurück. Anleitung „Mailversand selbst umstellen“ |
+| **Mailversand auf euer Brevo-Konto umstellen** (einmalig, seit 15.11.2026) | haus → Mailversand | erst nach einer Prüfung mit Testmails; ein Knopf führt zurück. Anleitung „Mailversand selbst umstellen“ |
 
 **So sperrt ihr einen Urlaub zu:** Reiter **karte** → **Kein Mittag** antippen →
 „Von“ und „Bis einschließlich“ wählen → der Knopf sagt, wie viele Mittage es sind

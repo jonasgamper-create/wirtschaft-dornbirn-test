@@ -165,6 +165,12 @@ Adresse nur eine Newsletter-Anmeldung – die bestätigte, bei zweien die
 Mittagskarte. Die andere bleibt gespeichert, bekommt solange aber keine Mails,
 und ihr Abmeldelink antwortet „Das ging nicht“. Meldet sich in dieser Zeit
 jemand für die andere Liste an, ersetzt das seine erste Anmeldung.
+Ein Stand von vor dem 29.12.2026 kennt den Ersatz für `eugen.family` nicht. Steht in
+der Wirt-Ansicht unter „Mailversand“ noch „Bei Brevo fehlt noch eugen.family“, zuerst
+dort auf „Zurück zum bisherigen Versand“ drücken und erst dann das Programm
+zurücksetzen. Geht das nicht mehr, gleich danach. Sonst lehnt Brevo die Mails der
+Terminliste und der Kulturhaus-Warteliste ab, und die Gäste warten vergeblich auf
+ihre Bestätigung.
 
 ### Was beim Bauen versteckt passiert
 
@@ -231,7 +237,7 @@ alles andere läuft weiter.
 → haus → Mailversand, `server/src/mailversand.mjs`, Anleitung
 `docs/mailversand-selbst-umstellen.md`). Der Dienst prüft den Schlüssel aus
 dem Brevo-Konto des Hauses, beglaubigt dort beide Domains, wenn nötig (§9),
-schickt von jeder der fünf Absenderadressen eine Testmail und speichert erst
+schickt von jeder Absenderadresse eine Testmail und speichert erst
 nach der Bestätigung Schlüssel und Absender
 gemeinsam – in der Tabelle `geheimnisse`, die in keiner Sicherung landet
 (§6). Danach gelten diese statt `BREVO_KEY`/`BREVO_ABSENDER` und der
@@ -647,7 +653,7 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
   die beiden Hausdomains, nie eine andere; angelegt oder gelöscht wird
   nichts. Der Dienst stellt Schlüssel, Hausabsender
   `willkommen@` und die Absender je Zweck gemeinsam um, erst nach bestandener
-  Prüfung mit fünf Testmails (§5). Umgekehrt versendete Brevo gar nichts.
+  Prüfung mit Testmails (§5). Umgekehrt versendete Brevo gar nichts.
   Unter „Mailversand“ steht danach, wann zuletzt verschickt wurde und woran
   es zuletzt scheiterte (nur die Art des Fehlers, nie der Text).
 - Newsletter: zwei getrennte Listen (Wochenkarte, Termine), Double-Opt-in

@@ -17,7 +17,7 @@ Stand der Prüfung: 22. Dezember 2026. Was davon heute noch offen ist, steht in
 | --- | --- | --- |
 | Programmverantwortliche | Freigegebene Liste für Januar und danach, einschließlich unverlinkter Termine, Sonderveranstaltungen und Absagen. Außerdem klären, wer neue Ticketist-Links nach dem Wechsel einpflegt. | Die Liste stimmt nach Datum, Ort und Ticketweg mit der Probe überein. Für Inhalte ohne Ticketist-Link sind Text, Bild und Rechte geklärt. |
 | Betrieb und Jonas | Festlegen, wo Buchungen, Bestellungen und Anfragen rund um den Wechsel verarbeitet werden. Aktive Buchungen und Stornos für die Übergabe erfassen. | Verantwortliche kennen das führende System. Sicherung, Wiederherstellung und Abgleich nach einem Rückwechsel sind geprobt. |
-| Sarah | Cloudflare-Konto des Hauses, Zugänge sowie bestätigten Mailversand mit vorhandenen Firmenpostfächern klären. | Zugänge und fünf Testmails sind im jeweiligen Konto oder Postfach nachgewiesen. |
+| Sarah | Cloudflare-Konto des Hauses, Zugänge sowie bestätigten Mailversand mit vorhandenen Firmenpostfächern klären. | Zugänge und Testmails sind im jeweiligen Konto oder Postfach nachgewiesen. |
 | Jonas und DNS-Verantwortlicher | Ausgangsstand der Domain dokumentieren. Wichtige alte Event-URLs, Buchungslinks, Mail-Einträge und Weiterleitungen zuordnen. | Der vorbereitete Zielstand und der Rückweg wurden geprüft. |
 | Wolfgang und Jonas | Umschalttermin und Abnahme festlegen. | Datum, Zeitfenster und Freigabe sind dokumentiert. |
 

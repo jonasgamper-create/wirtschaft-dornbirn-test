@@ -37,6 +37,13 @@ ankommt und wer sie liest. Bei veranstaltungen@ ist das schon belegt.
 
 **Geklappt hat es,** wenn Jonas zu jeder Adresse ein „kommt an, liest …“ hat.
 
+**Und auf euren Geräten** (Sarah oder Markus, bis Mittwoch, 13. Jänner): In jedem
+Mailprogramm steht, bei welchem Server es die Post holt. Heißt er dort
+`wirtschaft-dornbirn.at` oder `www.wirtschaft-dornbirn.at`, käme auf diesem Gerät ab
+dem Umzug nichts mehr an. Dann `dedi2634.your-server.de` eintragen, das ist derselbe
+Rechner. `mail.wirtschaft-dornbirn.at` und alles, was auf `your-server.de` endet,
+bleibt.
+
 ## Schritt 2 · Von welcher Adresse eure Gäste Post bekommen
 
 Heute kommt jede Bestätigung von der privaten Adresse von Jonas. Viele Postfächer

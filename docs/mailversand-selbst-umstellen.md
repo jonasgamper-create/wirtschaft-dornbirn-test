@@ -47,6 +47,8 @@ anklicken.
   **Passwort des Hauses** für die Wirt-Ansicht eingeben (auf Groß- und
   Kleinschreibung achten) und auf **Anmelden** drücken. Danach bleibt das
   Gerät angemeldet. In dieses Feld gehört nicht der Brevo-Schlüssel.
+- [ ] Die Wirt-Ansicht **einmal ganz schließen und neu öffnen**. War sie seit
+  Tagen offen, zeigt sie sonst noch den alten Stand.
 - [ ] Du kannst in ein **Postfach** schauen, zum Beispiel
   `veranstaltungen@wirtschaft-dornbirn.at`. Dorthin gehen gleich die
   Testmails.

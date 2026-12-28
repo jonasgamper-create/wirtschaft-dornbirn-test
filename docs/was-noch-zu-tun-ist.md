@@ -20,6 +20,7 @@ konnten vorher drei Tage üben.
 | **Sarah** | bei Hetzner nachsehen, eine Liste schicken, bei Brevo und Cloudflare je eine Sache | Montag, 4. Jänner |
 | **Sarah oder Markus** | bei Hetzner zwei Namen eintragen | Dienstag, 5. Jänner, 9 Uhr; spätestens Montag, 11. Jänner, 9 Uhr |
 | **Sarah** | den Mailversand umstellen | Freitag, 8. Jänner |
+| **Sarah oder Markus** | in euren Mailprogrammen einen Namen nachsehen | Mittwoch, 13. Jänner |
 | **Hannah** | vier Postfächer prüfen, Speisekarte, Testanfrage, Namen nennen, üben | Postfächer Montag, 4. Jänner; Rest Freitag, 8. Jänner; üben ab 11. Jänner |
 | **Jonas** | alles andere, siehe unten | laufend |
 
@@ -125,6 +126,24 @@ danach schickt Hetzner Mails, die Domain habe „eine falsche Delegierung“ und
 Zone werde gelöscht. Das ist richtig so, bitte nichts zurückstellen.
 **Markus:** Ab dann wirken Einträge für wirtschaft-dornbirn.at bei Hetzner nicht
 mehr, sie gehören zu Cloudflare. eugen.family bleibt bei Hetzner.
+
+## Sarah oder Markus: die Mailprogramme ansehen (10 Minuten)
+
+Bis Mittwoch, 13. Jänner. Ab dem Umzug führt der Name wirtschaft-dornbirn.at zur
+neuen Webseite, und die nimmt keine Post an. Eure Postfächer bleiben, wo sie sind.
+Es kommt nur darauf an, unter welchem Namen eure Geräte sie suchen.
+
+- [ ] Auf jedem Gerät nachsehen, das Post von wirtschaft-dornbirn.at holt oder
+  verschickt: Computer, Handys, Tablets, auch Scanner oder Kasse. Dort in die
+  Einstellungen des Mailkontos gehen, zu den **Servern für Eingang und Ausgang**.
+
+| Dort steht | Dann |
+|---|---|
+| ein Name, der auf `your-server.de` endet | passt |
+| `mail.wirtschaft-dornbirn.at` | passt |
+| `wirtschaft-dornbirn.at` oder `www.wirtschaft-dornbirn.at` | ändern auf `dedi2634.your-server.de`, bei Eingang und Ausgang. Das ist derselbe Rechner bei Hetzner und geht schon heute. Benutzername und Passwort bleiben. |
+
+- [ ] Danach eine Mail schicken und eine empfangen.
 
 ## Sarah: den Mailversand umstellen (20 Minuten)
 

@@ -185,7 +185,7 @@ Jonas:
 2. **In der Wirt-Ansicht umstellen.** Unter *haus → Mailversand* den
    Schlüssel einfügen. Der Dienst prüft ihn, **beglaubigt eure beiden Domains
    bei Brevo selbst** (die Einträge bei Hetzner sind gesetzt, es fehlte nur
-   dieser Klick), schickt von jeder eurer fünf Absenderadressen eine Testmail
+   dieser Klick), schickt von jeder eurer Absenderadressen eine Testmail
    und stellt Schlüssel und alle Absender gemeinsam um – erst, wenn die
    Testmails angekommen sind. Mit einem Knopf geht es zurück. Schritt für
    Schritt steht es in der Anleitung *Mailversand selbst umstellen*.

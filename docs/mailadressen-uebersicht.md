@@ -47,7 +47,7 @@ seit 15.11.2026 dabei selbst. Erst danach wird der Absender umgestellt.
    *Read/write*) und ihn selbst in der Wirt-Ansicht einfügen (haus →
    Mailversand) – nicht per Mail oder Chat schicken, auch nicht an Jonas. Der
    Dienst prüft ihn, beglaubigt beide Domains bei Brevo, schickt von jeder
-   eurer fünf Absenderadressen eine Testmail und stellt erst dann um
+   eurer Absenderadressen eine Testmail und stellt erst dann um
    (Anleitung „Mailversand selbst umstellen“, seit 15.11.2026). Grund für den
    Wechsel: Der Dienst verschickt heute noch über das Brevo-Konto von Jonas,
    und dort sind eure Domains nicht beglaubigt. Ein eigener Benutzer für

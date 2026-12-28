@@ -431,8 +431,9 @@ deren Domain es beglaubigt hat.
 
 *Wer: Sarah, in derselben Wirt-Ansicht. Dauer: fünf Minuten.*
 
-Der Dienst stellt erst um, wenn beide Domains grün sind und er von jeder der
-fünf Absenderadressen eine Testmail verschicken konnte. Sind alle Testmails
+Der Dienst stellt erst um, wenn `wirtschaft-dornbirn.at` grün ist und er von jeder
+Absenderadresse eine Testmail verschicken konnte. Fehlt `eugen.family` bei Brevo
+noch, hält das nicht auf: Der Rest stellt sich später von selbst um. Sind alle Testmails
 angekommen, drückt Sarah auf „jetzt umstellen“: Dann gelten der Schlüssel des
 Hauses, die Hauptadresse `willkommen@` und die Absender je Zweck aus der
 Tabelle weiter oben auf einmal. Umgekehrt verschickte Brevo gar nichts mehr –

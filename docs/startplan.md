@@ -44,7 +44,8 @@ Alles auf der Testseite. Nichts davon ist echt, kein Gast bekommt Post.
    liegt jetzt auch die Absage.
 4. [ ] [Zum Mitnehmen bestellen](https://probe-wirtschaft-dornbirn.pages.dev/takeaway)
    und eine [Anfrage](https://probe-wirtschaft-dornbirn.pages.dev/feste-catering)
-   schicken. Jedes Mal liegen zwei Mails da: eine an den Gast, eine ans Haus.
+   schicken, beides mit einer Mailadresse. Jedes Mal liegen zwei Mails da: eine an den
+   Gast, eine ans Haus.
 5. [ ] In derselben Liste einmal auf **Tageszettel**, **Wochenbericht** und
    **Wochenkarte** drücken und ansehen, was das Haus und die Abonnenten bekommen.
 
@@ -102,6 +103,7 @@ diesem Text:
 | Sarah | 4.1. | ob sie bei Hetzner bis „Nameserver ändern“ kommt | „Sarah kommt hin“ oder „kommt nicht hin“ |
 | Sarah | 4.1. | ein Foto aus Brevo zu eugen.family | Foto in den Chat: „Vergleich das bitte.“ |
 | Sarah | 4.1. | „Cloudflare ist angelegt“ | nichts schreiben, einladen wie unten |
+| Sarah oder Markus | 13.1. | ob in allen Mailprogrammen der richtige Server steht | „Mailprogramme sind geprüft.“ |
 
 **Sarah einladen, am selben Tag:** Konto „Wirtschaft Dornbirn“ öffnen → **Manage
 Account** → **Members** → **Invite members** → `veranstaltungen@wirtschaft-dornbirn.at`
