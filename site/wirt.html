@@ -16,10 +16,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Wirt">
   <link rel="apple-touch-icon" href="assets/icons/favicon-180.png">
-  <link rel="stylesheet" href="wirt.css?v=9d400c12">
+  <link rel="stylesheet" href="wirt.css?v=c32d0fa2">
   <!-- Muss vor allen anderen laufen: setzt den Probemodus (siehe probe.js). -->
   <script src="probe.js?v=7ffb777b" defer></script>
-  <script type="module" src="wirt.js?v=4737f4b7"></script>
+  <script type="module" src="wirt.js?v=e7294fc2"></script>
 </head>
 <body class="wirt-seite">
   <!-- Die einfache Wirt-Ansicht, gebaut wie die besten Service-Apps:
@@ -305,15 +305,15 @@
     </details>
 
     <!-- Den Mailversand selbst auf das Brevo-Konto des Hauses umstellen
-         (15.11.2026). Erst pruefen (Schluessel, Domains, zwei Testmails),
+         (15.11.2026). Erst pruefen (Schluessel, Domains, Testmails),
          dann umstellen - Schluessel und alle Absender auf einmal. Anleitung:
          docs/mailversand-selbst-umstellen.md. -->
     <details class="werkzeug" id="mailKasten" data-block="mailKasten">
       <summary>Mailversand – euer Brevo-Konto</summary>
       <p class="hinweis">Hier stellt ihr die automatischen Mails (Bestätigungen, Tageszettel,
         Warteliste) auf euer eigenes Brevo-Konto um. Erst prüft der Dienst alles, beglaubigt
-        eure beiden Domains bei Brevo und schickt von jeder eurer Absenderadressen eine
-        Testmail – umgestellt wird erst, wenn alle angekommen sind. Schritt für Schritt steht es in der Anleitung „Mailversand selbst
+        eure beiden Domains bei Brevo und schickt euch Testmails – umgestellt wird erst, wenn
+        alle angekommen sind. Schritt für Schritt steht es in der Anleitung „Mailversand selbst
         umstellen“.</p>
       <p class="plan-stand" id="mailStand" role="status">Der Stand wird geladen …</p>
       <p class="hinweis" id="mailZuletzt" hidden></p>

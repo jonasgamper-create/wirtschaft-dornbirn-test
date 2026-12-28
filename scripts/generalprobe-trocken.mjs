@@ -65,7 +65,8 @@ process.on('exit', () => {
     .flatMap(({ name }) => db.prepare(`SELECT * FROM ${name}`).all().map(zeile => ({ name, zeile })));
   console.log(`AUFRUFE ${JSON.stringify(aufrufe)}`);
   console.log(`BESTAND ${JSON.stringify({
-    zeilen: alles.filter(({ name }) => !['einstellungen', 'zahlen'].includes(name)).length,
+    zeilen: alles.filter(({ name }) => !['einstellungen', 'zahlen', 'postausgang'].includes(name)).length,
+    mails: alles.filter(({ name }) => name === 'postausgang').length,
     listen: alles.filter(({ name, zeile }) => name === 'einstellungen' && JSON.parse(zeile.wert)?.length && Array.isArray(JSON.parse(zeile.wert))).map(({ zeile }) => zeile.schluessel),
     spuren: alles.filter(({ zeile }) => /TEST Generalprobe|generalprobe-|000 0000/.test(JSON.stringify(zeile))).length
   })}`);

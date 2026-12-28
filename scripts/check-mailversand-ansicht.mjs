@@ -56,7 +56,7 @@ function brevo(pfad, { method: methode = 'GET', headers, body } = {}) {
   return antwort(201, { messageId: '<x@brevo>' });
 }
 globalThis.fetch = async (adresse, wie = {}) => {
-  if (!String(adresse).startsWith(BASIS)) return brevo(String(adresse).replace('https://api.brevo.com/v3', ''), wie);
+  if (!String(adresse).startsWith(BASIS)) { await konto.wartet; return brevo(String(adresse).replace('https://api.brevo.com/v3', ''), wie); }
   const was = stoerung;
   if (was === 'kein-netz') throw new TypeError('Failed to fetch');
   const echt = await dienst.fetch(new Request(adresse, wie), d.env, { waitUntil() {}, passThroughOnException() {} });
@@ -238,6 +238,20 @@ async function geraet() {
   await g.pruefe();
   await g.druecke('mailUmstellen');
   check('Umgestellt: nur an das eine Postfach, und das steht da', g.lage('mailInfo') === `Umgestellt. Ab sofort kommt jede Mail von hier bei ${SARAH} an – und nur dort.` && g.lage('mailStand').includes(`kommen sie nur bei ${SARAH} an`), g.lage('mailInfo'));
+  // Brevo laesst sich Zeit: so lange steht "geht gerade" da, und danach erfaehrt es die offene Liste.
+  const wirt = d.geraet('haus');
+  let antworte;
+  konto = { eugen: 'offen', wartet: new Promise(ok => { antworte = ok; }) };
+  const langsam = g.jetzt('tageszettel');
+  await new Promise(ok => { setImmediate(ok); });
+  await g.frisch();
+  check('Brevo antwortet noch: die Zeile sagt es', liste()[0].textContent.includes(' · geht gerade an euer Postfach'), liste()[0].textContent);
+  const gehoert = wirt.gesendet.length;
+  antworte();
+  await langsam;
+  await g.frisch();
+  check('Brevo hat geantwortet: die offene Liste erfaehrt es, und die Zeile stimmt', wirt.gesendet.length > gehoert && liste()[0].textContent.includes(' · an euer Postfach geschickt'), `${wirt.gesendet.length - gehoert} ${liste()[0].textContent}`);
+  mock.timers.tick(60_000);
   konto = { eugen: 'offen', gesperrt: true };
   const laut = console.error;
   console.error = () => {};
@@ -245,7 +259,7 @@ async function geraet() {
   console.error = laut;
   await g.frisch();
   check('Von Brevo abgelehnt: in der Zeile und oben der Grund', / · von Brevo nicht angenommen/.test(liste()[0].textContent)
-    && /^Letzter Fehler beim Versand \(.*\): Brevo hat den Versand in eurem Konto noch nicht freigeschaltet/.test(g.lage('mailZuletzt')), g.lage('mailZuletzt'));
+    && /^Zuletzt erfolgreich verschickt: .*\. Letzter Fehler beim Versand \(.*\): Brevo hat den Versand in eurem Konto noch nicht freigeschaltet/.test(g.lage('mailZuletzt')), g.lage('mailZuletzt'));
   await g.druecke('mailZurueck');
   check('Zurueckgestellt: die Mails liegen wieder nur da', /^Zurückgestellt: Die Mails liegen wieder nur hier/.test(g.lage('mailInfo')) && g.lage('mailZuletzt') === '');
 }

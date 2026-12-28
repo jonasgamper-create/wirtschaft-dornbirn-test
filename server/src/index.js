@@ -519,6 +519,7 @@ export class Haus extends DurableObject {
     this.#schreib('postFenster', { tag, anzahl: heute + 1 });
     const ergebnis = await this.#anBrevo(anPostfach(paket, postfach.an));
     trageNach(ergebnis.ok ? 'ja' : 'nein');
+    this.#meldeAenderung();
     return ergebnis;
   }
 
@@ -2271,6 +2272,9 @@ export class Haus extends DurableObject {
       await this.#sende(brevoPaket({
         absender, an: eintrag.email, betreff: inhalt.betreff, html: inhalt.html, text: inhalt.text
       }));
+      // Am Stand des Hauses aendert eine Anmeldung nichts - nur die Mail zum
+      // Ansehen ist neu, und die offene Liste soll sie gleich zeigen.
+      if (this.#nurPostausgang()) this.#meldeAenderung();
     })());
     return { ok: true, gefragt: true };
   }

@@ -771,7 +771,8 @@ const veranstalterIn = mail => {
   check('Wirt-Ansicht sagt, wenn der Dienst eben beglaubigt hat', /s\.eben \? `\$\{s\.name\} ist jetzt beglaubigt/.test(mailTeil));
   check('Wirt-Ansicht nennt fehlende Eintraege beim Namen', /fehlt: \$\{s\.fehlt\.join\(', '\)\}/.test(mailTeil));
   check('Kein Fehlertext schickt Sarah zu Jonas', !/Jonas Bescheid|Jonas fragen|an Jonas wenden/.test(mailTeil));
-  check('Kastentext sagt, dass der Dienst die Domains beglaubigt', /beglaubigt\s+eure beiden Domains bei Brevo/.test(seite));
+  check('Kastentext sagt, dass der Dienst die Domains beglaubigt - und verspricht keine Testmail von jeder Adresse',
+    /beglaubigt\s+eure beiden Domains bei Brevo/.test(seite) && !/von jeder eurer\s+Absenderadressen/.test(seite));
 }
 
 // ---- 5. Die Anleitung passt zur Wirt-Ansicht --------------------------------
@@ -827,6 +828,13 @@ const veranstalterIn = mail => {
   const punkte = schritte.flatMap(s => s.split('\n').filter(z => /^\d+\.\s/.test(z)));
   check('Jede Handlung in Schritt 1 bis 4 hat ein Kaestchen',
     schritte.every(s => s.length > 200) && punkte.length >= 20 && punkte.every(z => /^\d+\. \[ \] /.test(z)));
+  // Solange eugen.family bei Brevo fehlt, kommen drei Testmails statt fuenf. Die
+  // Anleitung muss beides nennen - sonst bricht genau dann jemand ab.
+  const vier = flach(schritte[3]);
+  check('Schritt 4: fünf Testmails, oder drei, solange eugen.family fehlt',
+    vier.includes('**fünf Testmails**') && /Fehlt `eugen\.family` noch, sind es \*\*drei\*\*/.test(vier)
+    && ['willkommen', 'service', 'veranstaltungen'].every(n => schritte[3].includes(`\n- [ ] \`${n}@wirtschaft-dornbirn.at\`\n`))
+    && ['tickets', 'uri'].every(n => schritte[3].includes(`\n- [ ] \`${n}@eugen.family\` (nur, wenn es fünf sind)\n`)));
   // Brevo-Hilfe vom 16.11.2026: Der MCP-Schalter steht erst neben dem fertigen
   // Schluessel, und der Bestaetigungscode geht an die Anmeldeadresse des Kontos.
   check('Schritt 2: erst Generate, dann der MCP-Schalter',

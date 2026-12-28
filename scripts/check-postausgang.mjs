@@ -87,9 +87,13 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   const { ruf, setze } = d;
   const gesehen = new Set();
   const seiten = [];
+  const wirt = d.geraet('haus');
   /** Etwas ausloesen - und nennen, welche Mails genau dazukommen. */
   const loestAus = async (was, tun, erwartet) => {
+    const gehoert = wirt.gesendet.length;
     const antwort = await tun();
+    // Die drei auf Knopfdruck holt sich die Wirt-Ansicht selbst.
+    check(`${was}: ein offenes Geraet erfaehrt davon`, wirt.gesendet.length > gehoert || /^(Wochenkarte|Tageszettel|Wochenbericht)/.test(was));
     const neu = (await d.stand()).ausgang.filter(mail => !gesehen.has(mail.id));
     neu.forEach(mail => gesehen.add(mail.id));
     const kurz = mail => `${mail.von} > ${mail.an}: ${mail.betreff}`;

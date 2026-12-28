@@ -3058,7 +3058,7 @@ let mailStandZuletzt = null;
 let mailPruefung = '';
 
 const MAIL_HINAUS = {
-  ja: ' · an euer Postfach geschickt', nein: ' · von Brevo nicht angenommen', tagesgrenze: ' · heute nicht mehr verschickt (Tagesgrenze)'
+  unterwegs: ' · geht gerade an euer Postfach', ja: ' · an euer Postfach geschickt', nein: ' · von Brevo nicht angenommen', tagesgrenze: ' · heute nicht mehr verschickt (Tagesgrenze)'
 };
 
 /** Die Mails zum Ansehen - nur, wenn der Dienst einen Postausgang hat. */

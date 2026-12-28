@@ -809,7 +809,7 @@ body.ohne-schluessel main{padding-bottom:64px}
    um, der Name tut es (min-width:0 auf .wer). Vorher rutschte "da" bei
    "TEST Familie Moosbrugger · 4 P." unter die Zeile. */
 .haus-liste li{flex-wrap:nowrap}
-.haus-liste li .wer b{overflow-wrap:anywhere}
+.haus-liste li .wer b,#mailAusgang .wer span{overflow-wrap:anywhere}
 #zuListe .wer a{overflow-wrap:anywhere}
 #zuListe .knopf{flex:none;white-space:nowrap}
 

@@ -190,7 +190,7 @@ const trocken = (wahl, umgebung = {}) => {
     detail: `Ende ${lauf.status}: ${(lauf.stdout.match(/^ {2}✗ .*$/gm) || []).join(' | ')}${lauf.stderr.slice(0, 300)}`
   };
 };
-const LEER = '{"zeilen":0,"listen":[],"spuren":0}';
+const LEER = '{"zeilen":0,"mails":0,"listen":[],"spuren":0}';
 const ohneWunsch = trocken([]);
 check('Probe ohne Netz: besteht', ohneWunsch.ende === 0 && ohneWunsch.text.includes('Generalprobe bestanden.') && !ohneWunsch.text.includes('✗'), ohneWunsch.detail);
 check('Probe ohne Netz: jeder Aufruf geht an den Testdienst aus haus.json',
@@ -215,11 +215,13 @@ check('Probe gegen einen Dienst ohne Pruefsumme: spielt nichts zurueck und laess
 const jemandWartet = trocken([], { JEMAND_WARTET: '1' });
 const probetage = lauf => lauf.text.match(/^Probetage: (.*)$/m)?.[1];
 check('Probe neben jemandem auf der Warteliste: besteht an anderen Tagen, und niemand wird verstaendigt',
-  jemandWartet.ende === 0 && jemandWartet.bestand === '{"zeilen":0,"listen":["warteliste"],"spuren":0}' && probetage(jemandWartet) !== probetage(ohneWunsch), `${jemandWartet.detail} ${jemandWartet.bestand} ${probetage(jemandWartet)}`);
+  jemandWartet.ende === 0 && jemandWartet.bestand === '{"zeilen":0,"mails":0,"listen":["warteliste"],"spuren":0}' && probetage(jemandWartet) !== probetage(ohneWunsch), `${jemandWartet.detail} ${jemandWartet.bestand} ${probetage(jemandWartet)}`);
 // Kann sie den Postausgang beim Aufraeumen nicht lesen, meldet sie nicht "alles entfernt".
 const unlesbar = trocken([], { POST_UNLESBAR: '1' });
 check('Probe, die beim Aufraeumen den Postausgang nicht lesen kann: sagt es und besteht nicht',
   unlesbar.ende === 1 && unlesbar.text.includes('Der Postausgang des Testdienstes ist nicht lesbar (Antwort 500)') && !unlesbar.text.includes('Alle Probe-Einträge entfernt'), unlesbar.detail);
+const liegt = JSON.parse(unlesbar.bestand);
+check('Probe, die den Postausgang nicht lesen kann: es bleiben nur die Mails, alles andere ist weg', liegt?.zeilen === 0 && liegt.mails > 0 && !liegt.listen.length, unlesbar.bestand);
 
 // ---- 1b. Was die Probe als Antwort gelten laesst - an Beispielen ---------------
 

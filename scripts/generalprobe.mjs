@@ -172,10 +172,6 @@ async function eigenePost() {
 async function raeumeAuf() {
   const jetzt = await stand();
   let entfernt = 0;
-  for (const { id } of await eigenePost()) {
-    const antwort = await ruf('/api/mail/versand/entfernen', { methode: 'POST', mitSchluessel: true, koerper: { id } });
-    if (antwort.daten?.ok) entfernt += 1;
-  }
   for (const party of jetzt.parties || []) {
     if (!angelegt.reservierungen.has(party.id) && !String(party.name || '').startsWith(MARKE)) continue;
     const antwort = await ruf('/api/aktion', { methode: 'POST', mitSchluessel: true, koerper: { art: 'entfernen', id: party.id } });
@@ -196,6 +192,11 @@ async function raeumeAuf() {
   }
   for (const sperre of angelegt.sperren) {
     await ruf('/api/reservierung/zeitsperre', { methode: 'DELETE', mitSchluessel: true, koerper: sperre });
+  }
+  // Zuletzt: lassen sich die Mails nicht lesen, ist der Rest trotzdem weg.
+  for (const { id } of await eigenePost()) {
+    const antwort = await ruf('/api/mail/versand/entfernen', { methode: 'POST', mitSchluessel: true, koerper: { id } });
+    if (antwort.daten?.ok) entfernt += 1;
   }
   return entfernt;
 }
