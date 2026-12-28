@@ -15,9 +15,13 @@
 // DIENST_OHNE_PRUEFSUMME=1 spielt einen Dienst nach, dessen Sicherung noch
 // keine Pruefsumme traegt - der Stand vor dem 22.12.2026.
 
+import { readFileSync } from 'node:fs';
 import { baueHaus, dienst } from './dienst-im-speicher.mjs';
 
-const { haus, db, env } = baueHaus({ HAUS_TOKEN: process.env.HAUS_TOKEN });
+// Dieselben Einstellungen wie der Testdienst bei Cloudflare - nur sieht er hier
+// nicht nach den Terminen der Eventseite: das ginge ins Netz.
+const { vars } = JSON.parse(readFileSync(new URL('../server/wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')).env.probe;
+const { haus, db, env } = baueHaus({ ...vars, TERMINE_PROBE_ABGLEICH: '', HAUS_TOKEN: process.env.HAUS_TOKEN });
 // Ohne Karte gaebe es nichts zu bestellen. Der Plan darf alt sein: der Dienst
 // schreibt ihn auf die laufende Woche fort.
 await haus.setzeMenueplan({

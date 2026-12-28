@@ -40,13 +40,21 @@ export function istTestdienst(adresse, echt = '') {
 export const istWeiterleitung = status => Number(status) >= 300 && Number(status) < 400;
 
 /**
- * Sagt der Dienst selbst und ausdruecklich, dass er nie Mails verschickt?
- * Nur eine glatte Antwort (200) mit "ok" und "erlaubt: false" zaehlt. Alles
- * andere - ein Fehler, eine Weiterleitung, ein fehlendes Feld - heisst: die
- * Probe laeuft nicht.
+ * Sagt der Dienst selbst und ausdruecklich, dass kein Gast je eine Mail von
+ * ihm bekommt? Es zaehlt nur eine glatte Antwort (200) mit "ok", und darin
+ * entweder "erlaubt: false" (er verschickt nichts) oder ein Postausgang (jede
+ * Mail bleibt bei ihm liegen, server/src/postausgang.mjs - den gibt es nur im
+ * Testdienst). Alles andere - ein Fehler, eine Weiterleitung, ein fehlendes
+ * Feld - heisst: die Probe laeuft nicht.
+ *
+ * Hat das Haus dort sein Postfach eingetragen, kaeme jede Mail der Probe bei
+ * ihm an. Das geht nur auf ausdruecklichen Wunsch (`auchMitPostfach`).
  */
-export const verschicktNie = antwort =>
-  antwort?.status === 200 && antwort.daten?.ok === true && antwort.daten.erlaubt === false;
+export function verschicktNie(antwort, auchMitPostfach = false) {
+  if (antwort?.status !== 200 || antwort.daten?.ok !== true) return false;
+  const { erlaubt, ausgang, aktiv } = antwort.daten;
+  return erlaubt === false || (Array.isArray(ausgang) && (aktiv === false || auchMitPostfach === true));
+}
 
 /**
  * Ist das der Stand der Wirt-Ansicht - so vollstaendig, dass sich damit

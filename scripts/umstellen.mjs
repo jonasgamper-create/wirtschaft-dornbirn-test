@@ -90,7 +90,9 @@ await datei('server/wrangler.jsonc', text => {
       const fehlt = neu.filter(adresse => !liste.includes(adresse));
       return fehlt.length ? `"ALLOWED_ORIGINS": "${[...fehlt, ...liste].join(',')}"` : ganz;
     });
-    t = t.replace(/"GAESTE_SEITE": "[^"]*"/g, `"GAESTE_SEITE": "${seite}"`);
+    // Nur der echte Dienst (die erste Stelle): die Links in den Mails der
+    // Testseite fuehren weiter auf die Testseite.
+    t = t.replace(/"GAESTE_SEITE": "[^"]*"/, `"GAESTE_SEITE": "${seite}"`);
   }
   let n = 0;
   t = t.replace(/"DIENST_BASIS": "[^"]*"/g, treffer => {

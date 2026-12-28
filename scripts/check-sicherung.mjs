@@ -27,7 +27,10 @@ check('Neun Tabellen', Object.keys(TABELLEN).length === 9);
 // die Sicherung kannte, und keine Pruefung merkte es. Deshalb wird hier der
 // Dienst selbst gelesen. Wer eine Tabelle anlegt, muss sie entweder sichern
 // oder hier ausdruecklich ausnehmen - mit Begruendung.
-const BEWUSST_NICHT_GESICHERT = ['geheimnisse']; // Schluessel gehoeren in keine Datei
+const BEWUSST_NICHT_GESICHERT = [
+  'geheimnisse', // Schluessel gehoeren in keine Datei
+  'postausgang' // nur im Testdienst: Mails zum Ansehen, kein Bestand des Hauses
+];
 const dienst = await readFile(new URL('../server/src/index.js', import.meta.url), 'utf8');
 const imDienst = [...dienst.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(treffer => treffer[1]);
 check('Tabellen des Dienstes gefunden', imDienst.length >= 9, String(imDienst.length));

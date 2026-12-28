@@ -68,8 +68,9 @@ import {
 } from './sicherung.mjs';
 import {
   BREVO_API, HAUS_ABSENDER, PRUEFUNG_GILT_MS, PRUEFUNGEN_JE_STUNDE, VERSUCHE_JE_STUNDE, absenderFuer,
-  gueltigeEinrichtung, liesAdresse, liesSchluessel, pruefeVersand, pruefungGilt, schluesselEnde
+  gueltigeEinrichtung, liesAdresse, liesSchluessel, mitErsatz, pruefeSpaeter, pruefeVersand, pruefungGilt, schluesselEnde, wirksameAbsender
 } from './mailversand.mjs';
+import { POST_HOECHSTENS, POST_JE_TAG, POST_TAGE, anPostfach, postSeite, postZeile } from './postausgang.mjs';
 
 const HAUS = 'wirtschaft-dornbirn';
 
@@ -333,6 +334,18 @@ export class Haus extends DurableObject {
           wert TEXT NOT NULL
         )
       `);
+      // Nur im Testdienst: die Mails, die er statt an Gaeste hierher legt
+      // (postausgang.mjs). Der echte Dienst bewahrt keine Mail auf - er hat
+      // diese Tabelle nicht. In keiner Sicherung: kein Bestand des Hauses.
+      if (this.#nurPostausgang()) {
+        this.ctx.storage.sql.exec(`
+          CREATE TABLE IF NOT EXISTS postausgang (
+            id TEXT PRIMARY KEY,
+            zeit TEXT NOT NULL,
+            daten TEXT NOT NULL
+          )
+        `);
+      }
       // Der Wecker fuers Aufraeumen (alarm) gehoert zum Dienst, nicht zu
       // einer Buchung: gibt es keinen, wird er hier gestellt, danach stellt er
       // sich selbst weiter. Bis 22.12.2026 stellte ihn jede Buchung und jede
@@ -411,7 +424,7 @@ export class Haus extends DurableObject {
     // Hat das Haus den Versand selbst umgestellt (Wirt-Ansicht, 15.11.2026),
     // gelten seine Absender je Zweck - alle auf einmal, zusammen mit seinem
     // Schluessel (siehe #mailEnv).
-    const eigen = this.#mailHaus()?.absender;
+    const eigen = this.#eigeneAbsender();
     if (eigen) return absenderFuer(eigen, zweck === 'warteliste' ? 'warteliste' : 'service', haus);
     const wahl = zweck === 'warteliste'
       ? (haus === 'kulturhaus' ? this.env?.ABSENDER_KULTURHAUS : this.env?.ABSENDER_WARTELISTE)
@@ -426,15 +439,36 @@ export class Haus extends DurableObject {
   // der Tabelle geheimnisse - Schluessel und alle Absender gemeinsam, nie das
   // eine ohne das andere.
 
-  /** Nur im echten Dienst: die Testumgebung verschickt nie Mails. */
+  /**
+   * MAILVERSAND_EINRICHTEN in wrangler.jsonc: "ja" im echten Dienst, "probe" im
+   * Testdienst (alles liegt im Postausgang und geht hoechstens an ein Postfach,
+   * postausgang.mjs), "nein" verschickt nie.
+   */
+  #schalter() {
+    return String(this.env?.MAILVERSAND_EINRICHTEN || '').toLowerCase();
+  }
+
+  /** Der Testdienst: kein Gast bekommt je eine Mail. */
+  #nurPostausgang() {
+    return this.#schalter() === 'probe';
+  }
+
   #mailversandErlaubt() {
-    return String(this.env?.MAILVERSAND_EINRICHTEN || '').toLowerCase() === 'ja';
+    return this.#schalter() === 'ja' || this.#nurPostausgang();
   }
 
   /** Die Einrichtung des Hauses, wenn sie vollstaendig ist und gelten darf. */
   #mailHaus() {
     if (!this.#mailversandErlaubt()) return null;
     return gueltigeEinrichtung(this.#geheim('mailversand'));
+  }
+
+  /**
+   * Die Absender des Hauses je Zweck - im echten Dienst ab dem Umstellen, im
+   * Testdienst von Anfang an: er zeigt die Mails, wie sie danach aussehen.
+   */
+  #eigeneAbsender() {
+    return this.#mailHaus()?.absender || (this.#nurPostausgang() ? HAUS_ABSENDER : null);
   }
 
   /** Die Umgebung fuer sendeMail: mit Schluessel und Hausabsender des Hauses, sonst die aus Cloudflare. */
@@ -445,7 +479,7 @@ export class Haus extends DurableObject {
 
   /** Der Hausabsender: Tageszettel, Wochenbericht, Wochenkarte, Anfragen. */
   #hausAbsender() {
-    const eigen = this.#mailHaus()?.absender;
+    const eigen = this.#eigeneAbsender();
     return String((eigen && absenderFuer(eigen, 'haupt')) || this.env?.BREVO_ABSENDER || '');
   }
 
@@ -455,9 +489,58 @@ export class Haus extends DurableObject {
    * "Mailversand", ob es laeuft, und wenn nicht, warum.
    */
   async #sende(paket) {
-    // Die Testumgebung verschickt nie - auch dann nicht, wenn dort jemand
-    // Geheimnisse fuer den Versand setzt.
-    if (String(this.env?.MAILVERSAND_EINRICHTEN || '').toLowerCase() === 'nein') return { ok: false, grund: 'testumgebung' };
+    if (this.#schalter() === 'nein') return { ok: false, grund: 'testumgebung' };
+    const haus = this.#mailHaus();
+    const fertig = mitErsatz(paket, haus);
+    if (this.#nurPostausgang()) return this.#inDenPostausgang(fertig, haus);
+    return this.#anBrevo(fertig);
+  }
+
+  /**
+   * Der Testdienst: jede Mail liegt im Postausgang (postausgang.mjs), auch
+   * wenn in Cloudflare Geheimnisse fuer den Versand stehen. Hat das Haus hier
+   * umgestellt, geht sie zusaetzlich hinaus - nur an sein eigenes Postfach.
+   */
+  async #inDenPostausgang(paket, haus) {
+    const id = crypto.randomUUID();
+    const zeit = new Date().toISOString();
+    const { sql } = this.ctx.storage;
+    const lege = hinaus => sql.exec(
+      'INSERT INTO postausgang (id, zeit, daten) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET daten = excluded.daten',
+      id, zeit, JSON.stringify({ paket, hinaus })
+    );
+    const postfach = liesAdresse(haus?.testAn);
+    lege(postfach.ok ? 'unterwegs' : '');
+    sql.exec('DELETE FROM postausgang WHERE id NOT IN (SELECT id FROM postausgang ORDER BY zeit DESC, rowid DESC LIMIT ?)', POST_HOECHSTENS);
+    if (!postfach.ok) return { ok: true };
+    const tag = jetztImHaus().datum;
+    const bisher = this.#lies('postFenster', { tag: '', anzahl: 0 });
+    const heute = bisher.tag === tag ? bisher.anzahl : 0;
+    if (heute >= POST_JE_TAG) { lege('tagesgrenze'); return { ok: true }; }
+    this.#schreib('postFenster', { tag, anzahl: heute + 1 });
+    const ergebnis = await this.#anBrevo(anPostfach(paket, postfach.an));
+    lege(ergebnis.ok ? 'ja' : 'nein');
+    return ergebnis;
+  }
+
+  /** Eine Mail aus dem Postausgang zum Ansehen. Die Kennung kennt nur, wer die Liste sehen darf. */
+  postausgangMail(id) {
+    if (!this.#nurPostausgang()) return null;
+    const zeile = this.ctx.storage.sql.exec('SELECT daten FROM postausgang WHERE id = ?', String(id || '')).toArray()[0];
+    if (!zeile) return null;
+    const { paket } = JSON.parse(zeile.daten);
+    return { html: postSeite({ id, paket }), anhang: paket.attachment?.[0] || null };
+  }
+
+  /** Eine Mail aus dem Postausgang nehmen: so raeumt die Generalprobe hinter sich auf. */
+  postausgangEntfernen(id) {
+    if (!this.#nurPostausgang()) return { ok: false, grund: 'unbekannt' };
+    this.ctx.storage.sql.exec('DELETE FROM postausgang WHERE id = ?', String(id || ''));
+    return { ok: true };
+  }
+
+  /** Bei Brevo abgeben, mit dem Schluessel, der gerade gilt. */
+  async #anBrevo(paket) {
     const ergebnis = await sendeMail(this.#mailEnv(), paket);
     try {
       if (ergebnis?.grund !== 'nicht_eingerichtet') {
@@ -498,13 +581,25 @@ export class Haus extends DurableObject {
       seit: eigen?.seit || null,
       konto: eigen?.konto || null,
       schluessel: eigen ? schluesselEnde(eigen.schluessel) : '',
-      absender: eigen ? { ...eigen.absender } : null,
+      absender: eigen ? wirksameAbsender(eigen) : null,
+      // Domains, die bei Brevo noch fehlen: ihre Mails kommen vorerst vom
+      // Hausabsender (mitErsatz).
+      ersatz: eigen?.ersatz || [],
       bisher: Boolean(this.env?.BREVO_KEY && this.env?.BREVO_ABSENDER),
       pruefung: probe
-        ? { id: probe.id || '', an: probe.an, geprueftAm: probe.geprueftAm, gueltigBis: probe.gueltigBis, konto: probe.konto || null, schluessel: schluesselEnde(probe.schluessel) }
+        ? { id: probe.id || '', an: probe.an, geprueftAm: probe.geprueftAm, gueltigBis: probe.gueltigBis, konto: probe.konto || null,
+          schluessel: schluesselEnde(probe.schluessel), ersatz: probe.ersatz || [] }
         : null,
+      // Nur im Testdienst: das eine Postfach und die Mails zum Ansehen.
+      ...(this.#nurPostausgang() ? { postfach: eigen?.testAn || '', ausgang: this.#postausgang() } : {}),
       zuletzt: versand && (versand.ok || versand.fehler) ? { ok: versand.ok || null, fehler: versand.fehler || null } : null
     };
+  }
+
+  /** Der Postausgang des Testdienstes, das Neueste zuerst - ohne die Inhalte. */
+  #postausgang() {
+    return this.ctx.storage.sql.exec('SELECT id, zeit, daten FROM postausgang ORDER BY zeit DESC, rowid DESC').toArray()
+      .map(({ id, zeit, daten }) => postZeile({ id, zeit, ...JSON.parse(daten) }));
   }
 
   /**
@@ -523,28 +618,28 @@ export class Haus extends DurableObject {
     const an = liesAdresse(roh?.an);
     if (!an.ok) return { ok: false, grund: 'an' };
     const jetzt = Date.now();
-    const fenster = name => (this.#lies(name, []) || []).filter(t => Number.isFinite(t) && Date.now() - t < 3600000);
     // Zwei Grenzen: Anfragen bei Brevo (ein falscher Schluessel kostet keine
-    // Mail) und Pruefungen, die wirklich fuenf Testmails verschicken.
-    const versuche = fenster('mailversandVersuche');
-    if (versuche.length >= VERSUCHE_JE_STUNDE) return { ok: false, grund: 'zu_oft' };
-    this.#schreib('mailversandVersuche', [...versuche, jetzt]);
-    const vorDemVersand = () => {
-      const mails = fenster('mailversandFenster');
-      if (mails.length >= PRUEFUNGEN_JE_STUNDE) return false;
-      this.#schreib('mailversandFenster', [...mails, Date.now()]);
-      return true;
-    };
+    // Mail) und Pruefungen, die wirklich Testmails verschicken.
+    if (!this.#nochErlaubt('mailversandVersuche', VERSUCHE_JE_STUNDE)) return { ok: false, grund: 'zu_oft' };
+    const vorDemVersand = () => this.#nochErlaubt('mailversandFenster', PRUEFUNGEN_JE_STUNDE);
 
     const ergebnis = await pruefeVersand({ schluessel: schluessel.schluessel, an: an.an, vorDemVersand });
     if (!ergebnis.ok) return { ...ergebnis, an: an.an };
     const gueltigBis = new Date(jetzt + PRUEFUNG_GILT_MS).toISOString();
     const id = crypto.randomUUID();
     this.#geheimSchreib('mailversandProbe', {
-      id, schluessel: schluessel.schluessel, an: an.an, konto: ergebnis.konto, domains: ergebnis.domains,
+      id, schluessel: schluessel.schluessel, an: an.an, konto: ergebnis.konto, domains: ergebnis.domains, ersatz: ergebnis.ersatz,
       geprueftAm: new Date(jetzt).toISOString(), gueltigBis
     });
     return { ...ergebnis, an: an.an, gueltigBis, id, schluessel: schluesselEnde(schluessel.schluessel) };
+  }
+
+  /** Zaehlt einen Versuch mit - false, wenn in der letzten Stunde schon zu viele waren. */
+  #nochErlaubt(fenster, grenze) {
+    const bisher = (this.#lies(fenster, []) || []).filter(t => Number.isFinite(t) && Date.now() - t < 3600000);
+    if (bisher.length >= grenze) return false;
+    this.#schreib(fenster, [...bisher, Date.now()]);
+    return true;
   }
 
   /** Schritt 2: umstellen - Schluessel und alle Absender auf einmal. */
@@ -561,7 +656,7 @@ export class Haus extends DurableObject {
     if (!roh?.id || roh.id !== probe.id) return { ok: false, grund: 'pruefung_veraltet' };
     const einrichtung = {
       schluessel: probe.schluessel, absender: { ...HAUS_ABSENDER }, konto: probe.konto || null,
-      domains: probe.domains || null, testAn: probe.an, seit: new Date().toISOString()
+      domains: probe.domains || null, ersatz: probe.ersatz || [], testAn: probe.an, seit: new Date().toISOString()
     };
     if (!gueltigeEinrichtung(einrichtung)) return { ok: false, grund: 'unvollstaendig' };
     // Offene Reservierungen behalten im Kalender ihren Veranstalter: eine
@@ -581,6 +676,26 @@ export class Haus extends DurableObject {
     // Ein frischer Anfang fuer "zuletzt verschickt / letzter Fehler".
     this.#schreib('mailVersand', null);
     return { ...this.mailversandStand(), umgestellt: true };
+  }
+
+  /**
+   * Nachsehen, ob eine Domain, die beim Umstellen noch fehlte, inzwischen so
+   * weit ist: der Knopf in der Wirt-Ansicht, und jede Nacht von selbst (alarm).
+   * Schluessel und Postfach liegen schon hier - niemand muss sie noch einmal
+   * eintragen.
+   */
+  async mailversandNachsehen() {
+    const haus = this.#mailHaus();
+    if (!haus?.ersatz.length) return { ...this.mailversandStand(), fertig: [] };
+    if (!this.#nochErlaubt('mailversandVersuche', VERSUCHE_JE_STUNDE)) return { ok: false, grund: 'zu_oft' };
+    const { fertig, schritte } = await pruefeSpaeter({ schluessel: haus.schluessel, an: haus.testAn, ersatz: haus.ersatz, konto: haus.konto });
+    // Frisch gelesen: inzwischen kann das Haus zurueckgestellt oder einen
+    // neuen Schluessel eingetragen haben.
+    const jetzt = this.#mailHaus();
+    if (fertig.length && jetzt?.schluessel === haus.schluessel) {
+      this.#geheimSchreib('mailversand', { ...jetzt, ersatz: jetzt.ersatz.filter(name => !fertig.includes(name)) });
+    }
+    return { ...this.mailversandStand(), fertig, schritte };
   }
 
   /** Schritt 3, falls noetig: zurueck - es gilt wieder, was in Cloudflare steht. */
@@ -2084,12 +2199,9 @@ export class Haus extends DurableObject {
     // bricht mittendrin etwas ab, ist hoechstens einer zu viel anzurufen.
     const abgesagt = betroffen.map(party => ({ ...this.#storniere(party, grund), absageOffen: true }));
     for (const party of abgesagt) this.#sichere(party);
-    // Der Testdienst verschickt nie. Er soll sich verhalten wie das Original:
-    // dort steht auf der Liste nur, wer keine Mailadresse hat.
-    const testdienst = String(this.env?.MAILVERSAND_EINRICHTEN || '').toLowerCase() === 'nein';
     const nichtErreicht = await Promise.all(abgesagt.map(async party => {
       const ergebnis = await this.#schickeAbsage(party, { grund, vomHaus: true }).catch(() => ({ ok: false }));
-      if (!ergebnis.ok && (!testdienst || !party.kontakt?.email)) return [party];
+      if (!ergebnis.ok) return [party];
       // Frisch gelesen: waehrend der Mail kann das Haus den Eintrag geaendert
       // oder entfernt haben.
       const { absageOffen, ...frisch } = this.#amTag(party.date).find(eintrag => eintrag.id === party.id) || {};
@@ -2127,7 +2239,7 @@ export class Haus extends DurableObject {
     this.ctx.waitUntil((async () => {
       // Die Terminliste ist Sache von Emma & Eugen: sie bekommt ihren eigenen
       // Absender (EVENTS_ABSENDER, muss bei Brevo bestaetigt sein), sonst den des Hauses.
-      const eigen = this.#mailHaus()?.absender;
+      const eigen = this.#eigeneAbsender();
       const absender = eigen
         ? absenderFuer(eigen, eintrag.liste === 'events' ? 'events' : 'haupt')
         : String((eintrag.liste === 'events' && this.env?.EVENTS_ABSENDER) || this.env?.BREVO_ABSENDER || '');
@@ -2780,6 +2892,17 @@ export class Haus extends DurableObject {
       absender, an, kopie, betreff: inhalt.betreff, html: inhalt.html, text: inhalt.text
     }));
     return { ok: ergebnis.ok === true };
+  }
+
+  /**
+   * Die Wochenkarte auf Knopfdruck - nur im Testdienst: er hat keinen Zeitplan,
+   * und dort darf sie auch zweimal kommen. Im echten Dienst ginge sie an alle
+   * Abonnenten; dort schickt sie nur der Montagmorgen.
+   */
+  async wochenkarteJetzt(basis) {
+    if (!this.#nurPostausgang()) return { ok: false, grund: 'unbekannt' };
+    this.#schreib('wochenkarteMarke', null);
+    return this.wochenkarteVersand(basis);
   }
 
   async wochenkarteVersand(basis) {
@@ -4070,8 +4193,14 @@ export class Haus extends DurableObject {
       const probe = this.#geheim('mailversandProbe');
       if (probe && !pruefungGilt(probe)) this.#geheimSchreib('mailversandProbe', null);
     });
+    if (this.#nurPostausgang()) {
+      raeume('Postausgang', () => sql.exec('DELETE FROM postausgang WHERE zeit < ?', tagVersetzt(heute, -POST_TAGE)));
+    }
 
     await this.#stelleWecker();
+    // Erst wenn alles geraeumt und der naechste Lauf gestellt ist: fehlt beim
+    // Mailversand noch eine Domain, einmal am Tag nachsehen.
+    try { await this.mailversandNachsehen(); } catch { console.error('Mailversand: Nachsehen ist gescheitert'); }
   }
 }
 
@@ -4323,6 +4452,30 @@ export default {
           'Deine Adresse ist gelöscht. Wir schreiben dir nicht mehr.');
       }
 
+      // Eine Mail aus dem Postausgang des Testdienstes ansehen. Der echte
+      // Dienst hat keinen: dort gibt es diese Adresse nicht. Ohne Skript, und
+      // die Kennung steht nur in der Liste der Wirt-Ansicht.
+      const post = request.method === 'GET' && url.pathname.match(/^\/post\/([0-9a-f-]{36})(\/anhang)?$/);
+      if (post) {
+        const mail = await haus.postausgangMail(post[1]);
+        const anhang = post[2] ? mail?.anhang : null;
+        if (!mail || (post[2] && !anhang)) {
+          return seite('Diese Mail gibt es nicht mehr', 'Es liegen immer nur die neuesten hier.', null, 404);
+        }
+        return new Response(anhang ? Uint8Array.from(atob(anhang.content), zeichen => zeichen.charCodeAt(0)) : mail.html, {
+          headers: {
+            ...(anhang
+              ? { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `attachment; filename="${anhang.name}"` }
+              : { 'content-type': 'text/html; charset=utf-8' }),
+            'referrer-policy': 'no-referrer',
+            'cache-control': 'no-store',
+            'x-robots-tag': 'noindex',
+            'x-content-type-options': 'nosniff',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+          }
+        });
+      }
+
       // ---- Die Mittagskarte als PDF -----------------------------------
 
       // Oeffentlich: die Karte selbst. Mit nosniff und ohne Zwischenspeicher -
@@ -4565,6 +4718,10 @@ export default {
       if (url.pathname === '/api/wochenbericht' && request.method === 'POST') {
         if (!darf()) return json({ ok: false, grund: 'token' }, 401, kopf);
         return json(await haus.wochenbericht(), 200, kopf);
+      }
+      if (url.pathname === '/api/wochenkarte' && request.method === 'POST') {
+        if (!darf()) return json({ ok: false, grund: 'token' }, 401, kopf);
+        return json(await haus.wochenkarteJetzt(url.origin), 200, kopf);
       }
 
       // Die Mittags-Warteliste aus Sicht des Hauses: verstaendigen, Stand,
@@ -4827,6 +4984,8 @@ export default {
         const body = await request.json().catch(() => ({}));
         if (schritt === 'pruefen') return json(await haus.mailversandPruefen({ schluessel: body?.schluessel, an: body?.an }), 200, kopf);
         if (schritt === 'umstellen') return json(await haus.mailversandUmstellen({ id: String(body?.id || '') }), 200, kopf);
+        if (schritt === 'nachsehen') return json(await haus.mailversandNachsehen(), 200, kopf);
+        if (schritt === 'entfernen') return json(await haus.postausgangEntfernen(body?.id), 200, kopf);
         if (schritt === 'abbrechen') return json(await haus.mailversandAbbrechen(), 200, kopf);
         if (schritt === 'zurueck') return json(await haus.mailversandZurueck(), 200, kopf);
         return json({ ok: false, grund: 'unbekannt' }, 404, kopf);

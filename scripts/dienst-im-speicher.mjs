@@ -84,8 +84,8 @@ export function baueHaus(umgebung = {}, speicher = {}) {
       sockets.push(socket);
     }
   };
-  // Wie die Testumgebung: der Dienst verschickt nichts.
-  const env = { HAUS_TOKEN: 'test', OFFEN: 'nein', MAILVERSAND_EINRICHTEN: 'nein', GAESTE_SEITE: 'https://seite.example.org', ...umgebung };
+  // Wie der Testdienst: jede Mail liegt im Postausgang, keine geht hinaus.
+  const env = { HAUS_TOKEN: 'test', OFFEN: 'nein', MAILVERSAND_EINRICHTEN: 'probe', GAESTE_SEITE: 'https://seite.example.org', ...umgebung };
   const haus = new Haus(ctx, env);
   // Der Worker davor (die Adressen des Dienstes) erreicht das Haus ueber
   // env.HAUS. Hier ohne Umweg: dasselbe Haus, dieselbe Datenbank.

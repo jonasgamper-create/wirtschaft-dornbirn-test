@@ -5,8 +5,10 @@
 //   1. die reinen Bausteine (Eingaben, Brevos Antworten, Domains);
 //   2. die Pruefung mit gespieltem Brevo - jede Weggabelung einmal;
 //   3. der Dienst selbst (Durable Object) mit nachgebauter Datenbank
-//      (node:sqlite) und gespieltem Brevo: vorher, pruefen, umstellen, die
-//      echten Mails, die Sicherung, zurueck - und die Testumgebung.
+//      (node:sqlite) und gespieltem Brevo: vorher, pruefen, umstellen (auch
+//      ohne eugen.family), die echten Mails, die Sicherung, zurueck - und ein
+//      Dienst, der nie verschickt. Den Testdienst mit seinem Postausgang
+//      prueft check-postausgang.mjs.
 // Dazu der Quelltext: jeder Versand laeuft ueber denselben Weg, und die
 // Wirt-Ansicht laesst den Schluessel nirgends liegen. Und die Anleitung fuer
 // Sarah (docs/mailversand-selbst-umstellen.md): jeder Knopf, jede Meldung,
@@ -21,7 +23,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import {
   ABSENDER_NAME, HAUS_ABSENDER, HAUS_DOMAINS, PRUEFUNG_GILT_MS, TEST_ABSENDER, VERSUCHE_JE_STUNDE, absenderFuer, beglaubigeDomain, bewerteDomains,
-  deuteBrevo, dnsLuecken, gueltigeEinrichtung, istEndgueltig, kontoKurz, liesAdresse, liesSchluessel, pruefeVersand, pruefungGilt, schluesselEnde
+  deuteBrevo, dnsLuecken, gueltigeEinrichtung, istEndgueltig, kontoKurz, liesAdresse, liesSchluessel, mitErsatz, pruefeVersand, pruefungGilt,
+  schluesselEnde, wirksameAbsender
 } from '../server/src/mailversand.mjs';
 import { TABELLEN } from '../server/src/sicherung.mjs';
 
@@ -104,6 +107,24 @@ check('Einrichtung: mit fehlendem Absender gilt nicht', !gueltigeEinrichtung({ .
   const g = gueltigeEinrichtung({ schluessel: SCHLUESSEL_HAUS, absender: alt });
   check('Einrichtung: ein spaeter dazugekommener Zweck bekommt die Vorgabe statt still wegzufallen', g?.absender?.events === HAUS_ABSENDER.events);
 }
+// Fehlt eugen.family bei Brevo noch, springt der Hausabsender ein (28.12.2026).
+{
+  const mitLuecke = gueltigeEinrichtung({ ...voll, ersatz: ['eugen.family', 'wirtschaft-dornbirn.at', 'example.org'] });
+  check('Ersatz: nur die Domain, auf die es nicht ankommt - nie die eigene, nie eine fremde', JSON.stringify(mitLuecke.ersatz) === JSON.stringify(['eugen.family']));
+  check('Ersatz: ohne Angabe oder mit Unsinn keiner', gueltigeEinrichtung(voll).ersatz.length === 0 && gueltigeEinrichtung({ ...voll, ersatz: 'eugen.family' }).ersatz.length === 0);
+  const mail = (von, mehr = {}) => ({ sender: { email: von, name: ABSENDER_NAME }, to: [{ email: 'gast@example.org' }], subject: 's', ...mehr });
+  const kulturhaus = mitErsatz(mail(HAUS_ABSENDER.kulturhaus), mitLuecke);
+  check('Ersatz: die Mail kommt vom Hausabsender, Antworten gehen an die eigentliche Adresse, der Rest bleibt',
+    JSON.stringify(kulturhaus) === JSON.stringify({ ...mail(HAUS_ABSENDER.haupt), replyTo: { email: HAUS_ABSENDER.kulturhaus } }), JSON.stringify(kulturhaus));
+  const antwortAn = { email: 'gast@example.org', name: 'Gast' };
+  check('Ersatz: eine Antwortadresse, die schon dasteht, bleibt', mitErsatz(mail(HAUS_ABSENDER.events, { replyTo: antwortAn }), mitLuecke).replyTo === antwortAn);
+  const eigene = mail(HAUS_ABSENDER.service);
+  check('Ersatz: Mails der eigenen Domain bleiben unberuehrt', mitErsatz(eigene, mitLuecke) === eigene);
+  const ohneLuecke = mail(HAUS_ABSENDER.events);
+  check('Ersatz: ohne Luecke und ohne Einrichtung aendert sich nichts', mitErsatz(ohneLuecke, gueltigeEinrichtung(voll)) === ohneLuecke && mitErsatz(ohneLuecke, null) === ohneLuecke);
+  check('Ersatz: der Stand nennt, von wo die Mails wirklich kommen', JSON.stringify(wirksameAbsender(mitLuecke))
+    === JSON.stringify({ ...HAUS_ABSENDER, kulturhaus: HAUS_ABSENDER.haupt, events: HAUS_ABSENDER.haupt }) && JSON.stringify(wirksameAbsender(gueltigeEinrichtung(voll))) === JSON.stringify(HAUS_ABSENDER));
+}
 check('Pruefung gilt bis zum Ablauf', pruefungGilt({ schluessel: SCHLUESSEL_HAUS, gueltigBis: new Date(Date.now() + 60000).toISOString() }));
 check('Pruefung abgelaufen', !pruefungGilt({ schluessel: SCHLUESSEL_HAUS, gueltigBis: new Date(Date.now() - 1).toISOString() }));
 
@@ -144,6 +165,7 @@ function brevo({ konto = 'ok', domains = 'beide', beglaubige = 'ok', sende = [] 
       if (domains === 'offen') return antwort(200, { domains: [beide.domains[0], { domain_name: 'eugen.family', authenticated: false }] });
       if (domains === 'keine') return antwort(200, { domains: beide.domains.map(d => ({ ...d, authenticated: false, verified: false })) });
       if (domains === 'fehlt') return antwort(200, { domains: [beide.domains[1]] });
+      if (domains === 'nurHaus') return antwort(200, { domains: [beide.domains[0]] });
       // wirtschaft-dornbirn.at fehlt, dafuer eine fremde Domain - die nie beglaubigt werden darf.
       if (domains === 'fremd') return antwort(200, { domains: [{ domain_name: 'example.org', authenticated: false }, { domain_name: 'eugen.family', authenticated: false }] });
     }
@@ -209,7 +231,7 @@ for (const [fall, opt, grund] of [
   ['IP-Sperre', { konto: 'ip' }, 'ip_gesperrt'],
   ['Netz weg', { konto: 'netz' }, 'netz'],
   ['Domain fehlt', { domains: 'fehlt' }, 'domain_fehlt'],
-  ['Beglaubigen: Brevo findet die Eintraege nicht', { domains: 'offen', beglaubige: 'dns' }, 'dns_unvollstaendig'],
+  ['Beglaubigen: Brevo findet die Eintraege nicht', { domains: 'keine', beglaubige: 'dns' }, 'dns_unvollstaendig'],
   ['Beglaubigen: Schluessel ohne Recht', { domains: 'offen', beglaubige: 'rechte' }, 'darf_nicht_beglaubigen'],
   ['Beglaubigen: 401 ohne Worte = fehlendes Recht (der Schluessel durfte eben noch lesen)', { domains: 'offen', beglaubige: 'rechte401' }, 'darf_nicht_beglaubigen'],
   ['Beglaubigen: Konto in Pruefung', { domains: 'offen', beglaubige: 'gesperrt' }, 'konto_gesperrt'],
@@ -217,14 +239,35 @@ for (const [fall, opt, grund] of [
   ['Beglaubigen: Stoerung bei Brevo', { domains: 'offen', beglaubige: 'stoerung' }, 'brevo_stoerung'],
   ['Beglaubigen: Netz weg', { domains: 'offen', beglaubige: 'netz' }, 'netz'],
   ['Beglaubigen: Bremse bei der Nachfrage', { domains: 'offen', beglaubige: 'nachfrage' }, 'zu_viele'],
-  ['Beglaubigen: "geklappt", aber Brevo fuehrt sie nicht als beglaubigt', { domains: 'offen', beglaubige: 'halb' }, 'dns_unvollstaendig'],
-  ['Beglaubigen: unklare Ablehnung, alle Eintraege in Ordnung', { domains: 'offen', beglaubige: 'unklar' }, 'nicht_beglaubigt']
+  ['Beglaubigen: "geklappt", aber Brevo fuehrt sie nicht als beglaubigt', { domains: 'keine', beglaubige: 'halb' }, 'dns_unvollstaendig'],
+  ['Beglaubigen: unklare Ablehnung, alle Eintraege in Ordnung', { domains: 'keine', beglaubige: 'unklar' }, 'nicht_beglaubigt']
 ]) {
   const b = brevo(opt);
   const r = await pruefeVersand({ schluessel: SCHLUESSEL_HAUS, an: SARAH, fetchImpl: b.fetchImpl });
   check(`${fall}: abgelehnt mit ${grund} (war ${r.grund})`, r.ok === false && r.grund === grund);
   check(`${fall}: keine Testmail`, b.mails().length === 0);
   check(`${fall}: nur lesen und beglaubigen`, b.nurErlaubtes());
+}
+// Fehlt nur eugen.family, haelt das nicht auf (28.12.2026): Brevos eigene
+// Eintraege fuer diese Domain gab es wochenlang nicht.
+for (const [fall, opt, grund] of [
+  ['Brevo findet die Eintraege nicht', { domains: 'offen', beglaubige: 'dns' }, 'dns_unvollstaendig'],
+  ['Brevo fuehrt sie nicht als beglaubigt', { domains: 'offen', beglaubige: 'unklar' }, 'nicht_beglaubigt'],
+  ['sie steht gar nicht im Konto', { domains: 'nurHaus' }, 'domain_fehlt']
+]) {
+  const b = brevo(opt);
+  const r = await pruefeVersand({ schluessel: SCHLUESSEL_HAUS, an: SARAH, fetchImpl: b.fetchImpl });
+  const mails = b.mails().map(m => m.koerper);
+  const schritt = r.schritte.find(s => s.was === 'domain' && s.name === 'eugen.family');
+  check(`Nur eugen.family offen (${fall}): bestanden, vermerkt als Ersatz`, r.ok === true && JSON.stringify(r.ersatz) === JSON.stringify(['eugen.family']));
+  check(`Nur eugen.family offen (${fall}): der Schritt nennt den Grund, ohne ein Fehler zu sein`, schritt?.ok === null && schritt.grund === grund);
+  check(`Nur eugen.family offen (${fall}): drei Testmails, alle von der eigenen Domain, und jede sagt "von 3"`,
+    mails.length === 3 && mails.every((m, i) => m.sender.email.endsWith('@wirtschaft-dornbirn.at') && m.subject.startsWith(`Testmail ${i + 1} von 3 `) && m.textContent.includes('alle 3 Testmails')));
+  check(`Nur eugen.family offen (${fall}): nur lesen, beglaubigen, Testmails`, b.nurErlaubtes());
+}
+{
+  const b = brevo();
+  check('Alles gut: kein Ersatz', JSON.stringify((await pruefeVersand({ schluessel: SCHLUESSEL_HAUS, an: SARAH, fetchImpl: b.fetchImpl })).ersatz) === '[]');
 }
 {
   // Der Normalfall fuer Sarah: Einträge bei Hetzner stehen, der Klick fehlt - der Dienst beglaubigt.
@@ -266,7 +309,7 @@ for (const [fall, opt, grund] of [
   const d = brevo({ domains: 'offen', beglaubige: 'dns' });
   const rd = await pruefeVersand({ schluessel: SCHLUESSEL_HAUS, an: SARAH, fetchImpl: d.fetchImpl });
   const sd = rd.schritte.find(x => x.was === 'domain' && x.name === 'eugen.family');
-  check('Eintraege fehlen: die Wirt-Ansicht bekommt sie beim Namen', JSON.stringify(sd?.fehlt) === JSON.stringify(['Brevo-Code', 'DMARC']) && sd?.ok === false);
+  check('Eintraege fehlen: die Wirt-Ansicht bekommt sie beim Namen', JSON.stringify(sd?.fehlt) === JSON.stringify(['Brevo-Code', 'DMARC']) && sd?.ok === null);
   check('Eintraege fehlen: Brevo wurde nach dem Grund gefragt', d.aufrufe.some(a => a.methode === 'GET' && a.pfad === '/senders/domains/eugen.family'));
   const sch = brevo({ domains: 'offen', beglaubige: 'schon' });
   const rs = await pruefeVersand({ schluessel: SCHLUESSEL_HAUS, an: SARAH, fetchImpl: sch.fetchImpl });
@@ -496,6 +539,63 @@ const veranstalterIn = mail => {
 }
 
 {
+  // Umstellen, solange Brevo bei eugen.family haengt - und spaeter von selbst nachziehen.
+  const { haus, db, fertig } = baueHaus(echtEnv);
+  const meldetSichAn = async (email, liste) => { await haus.newsletterAnmeldung({ email, einwilligung: true, liste }, 'https://dienst.example.org'); await fertig(); return letzteMail()?.koerper; };
+  spiel = brevo({ domains: 'offen', beglaubige: 'dns' });
+  const p = await haus.mailversandPruefen({ schluessel: SCHLUESSEL_HAUS, an: SARAH });
+  check('Ohne eugen.family: geprueft mit drei Testmails, der Stand weiss es', p.ok && spiel.mails().length === 3 && haus.mailversandStand().pruefung?.ersatz.join() === 'eugen.family');
+  const u = haus.mailversandUmstellen({ id: p.id });
+  check('Ohne eugen.family: umgestellt, der Stand nennt die wirklichen Absender',
+    u.aktiv && u.ersatz.join() === 'eugen.family' && u.absender.service === HAUS_ABSENDER.service && u.absender.kulturhaus === HAUS_ABSENDER.haupt && u.absender.events === HAUS_ABSENDER.haupt);
+  spiel = brevo();
+  const vorerst = await meldetSichAn('eins@example.org', 'events');
+  check('Ohne eugen.family: die Terminliste kommt von willkommen@, Antworten gehen an uri@',
+    letzteMail().schluessel === SCHLUESSEL_HAUS && vorerst.to[0].email === 'eins@example.org' && vorerst.sender.email === HAUS_ABSENDER.haupt && vorerst.replyTo?.email === HAUS_ABSENDER.events);
+  const mittag = await meldetSichAn('zwei@example.org', 'mittagskarte');
+  check('Ohne eugen.family: eine Mail, die ohnehin von willkommen@ kommt, bekommt keine Antwortadresse dazu', mittag.sender.email === HAUS_ABSENDER.haupt && !mittag.replyTo);
+
+  spiel = brevo({ domains: 'offen', beglaubige: 'dns' });
+  const nochNicht = await haus.mailversandNachsehen();
+  check('Nachsehen, noch nicht so weit: gesagt, was fehlt - keine Mail, nichts geaendert',
+    nochNicht.ok && nochNicht.fertig.length === 0 && JSON.stringify(nochNicht.schritte[0]?.fehlt) === JSON.stringify(['Brevo-Code', 'DMARC'])
+    && spiel.mails().length === 0 && haus.mailversandStand().ersatz.join() === 'eugen.family' && !JSON.stringify(nochNicht).includes(SCHLUESSEL_HAUS));
+  spiel = brevo({ domains: 'offen', sende: ['ok', 'absender'] });
+  const halb = await haus.mailversandNachsehen();
+  check('Nachsehen, Brevo nimmt eine der beiden Adressen nicht: es bleibt beim Ersatz', halb.fertig.length === 0 && spiel.mails().length === 2 && haus.mailversandStand().ersatz.join() === 'eugen.family');
+
+  // Der Wecker in der Nacht zieht nach: beglaubigen, zwei Testmails ans Postfach von damals, eigene Adressen.
+  spiel = brevo({ domains: 'offen' });
+  await haus.alarm();
+  const nachtrag = spiel.mails().map(m => m.koerper);
+  check('In der Nacht: eugen.family ist so weit - von ihren beiden Adressen je eine Testmail, beide mit dem Hausschluessel an das Postfach vom Umstellen',
+    nachtrag.map(m => m.sender.email).join() === `${HAUS_ABSENDER.kulturhaus},${HAUS_ABSENDER.events}` && nachtrag.every(m => m.to[0].email === SARAH) && spiel.aufrufe.every(a => a.schluessel === SCHLUESSEL_HAUS));
+  check('In der Nacht: die Testmail sagt, dass nichts zu tun ist', nachtrag.every(m => m.textContent.includes('Es ist nichts weiter zu tun') && !m.textContent.includes('jetzt umstellen')));
+  check('In der Nacht: danach gilt jede eigene Adresse', haus.mailversandStand().ersatz.length === 0 && JSON.stringify(haus.mailversandStand().absender) === JSON.stringify(HAUS_ABSENDER));
+  spiel = brevo();
+  const eigene = await meldetSichAn('drei@example.org', 'events');
+  check('Danach: die Terminliste kommt von uri@', eigene.sender.email === HAUS_ABSENDER.events && !eigene.replyTo);
+  spiel = brevo();
+  await haus.alarm();
+  check('Danach fragt der Wecker Brevo nicht mehr', spiel.aufrufe.length === 0);
+  check('Der Schluessel liegt auch danach nur in geheimnisse', !JSON.stringify(db.prepare('SELECT * FROM einstellungen').all()).includes(SCHLUESSEL_HAUS));
+}
+{
+  // Waehrend der Dienst nachsieht, stellt das Haus zurueck: dabei bleibt es.
+  const { haus, db } = baueHaus(echtEnv);
+  spiel = brevo({ domains: 'offen', beglaubige: 'dns' });
+  const p = await haus.mailversandPruefen({ schluessel: SCHLUESSEL_HAUS, an: SARAH });
+  haus.mailversandUmstellen({ id: p.id });
+  const bereit = brevo({ domains: 'offen' });
+  spiel = { ...bereit, fetchImpl: async (...args) => { haus.mailversandZurueck(); return bereit.fetchImpl(...args); } };
+  await haus.mailversandNachsehen();
+  check('Zurueckgestellt, waehrend der Dienst nachsieht: der Schluessel kommt nicht wieder',
+    !haus.mailversandStand().aktiv && !db.prepare('SELECT wert FROM geheimnisse WHERE name = ?').get('mailversand'));
+  spiel = brevo();
+  check('Nicht umgestellt: nachsehen fragt niemanden', (await haus.mailversandNachsehen()).fertig.length === 0 && spiel.aufrufe.length === 0);
+}
+
+{
   // Jeder neue Versuch macht eine fruehere Pruefung ungueltig; Abbrechen und Ablauf raeumen sie weg.
   const { haus, db } = baueHaus(echtEnv);
   const probe = () => db.prepare('SELECT wert FROM geheimnisse WHERE name = ?').get('mailversandProbe');
@@ -546,25 +646,25 @@ const veranstalterIn = mail => {
 }
 
 {
-  // Die Testumgebung: nie Mails, auch nicht mit eingetragenem Schluessel.
-  const probeEnv = { ...basisEnv, MAILVERSAND_EINRICHTEN: 'nein' };
-  const { haus, db } = baueHaus(probeEnv);
+  // Der Schalter auf "nein": nie Mails, auch nicht mit eingetragenem Schluessel.
+  const neinEnv = { ...basisEnv, MAILVERSAND_EINRICHTEN: 'nein' };
+  const { haus, db } = baueHaus(neinEnv);
   spiel = brevo();
   const p = await haus.mailversandPruefen({ schluessel: SCHLUESSEL_HAUS, an: SARAH });
-  check('Probe: Pruefen abgelehnt', p.grund === 'testumgebung' && spiel.aufrufe.length === 0);
-  check('Probe: Umstellen abgelehnt', haus.mailversandUmstellen({ id: 'x' }).grund === 'testumgebung');
+  check('Schalter nein: Pruefen abgelehnt', p.grund === 'testumgebung' && spiel.aufrufe.length === 0);
+  check('Schalter nein: Umstellen abgelehnt', haus.mailversandUmstellen({ id: 'x' }).grund === 'testumgebung');
   db.prepare('INSERT INTO geheimnisse (name, wert) VALUES (?, ?)').run('mailversand', JSON.stringify({ schluessel: SCHLUESSEL_HAUS, absender: { ...HAUS_ABSENDER }, seit: new Date().toISOString() }));
   const t = await haus.tageszettel();
-  check('Probe: eine eingeschmuggelte Einrichtung verschickt trotzdem nichts', t.ok === false && spiel.mails().length === 0);
+  check('Schalter nein: eine eingeschmuggelte Einrichtung verschickt trotzdem nichts', t.ok === false && spiel.mails().length === 0);
   const s = haus.mailversandStand();
-  check('Probe: Stand sagt "nicht erlaubt"', s.erlaubt === false && s.aktiv === false);
+  check('Schalter nein: der Stand sagt "nicht erlaubt"', s.erlaubt === false && s.aktiv === false);
   const ohne = baueHaus({ ...basisEnv });
   check('Ohne Schalter gilt "nein"', ohne.haus.mailversandStand().erlaubt === false);
-  // Selbst wenn jemand der Probe die Geheimnisse aus Cloudflare gibt: sie verschickt nichts.
-  const mitGeheimnissen = baueHaus({ ...probeEnv, BREVO_KEY: SCHLUESSEL_JONAS, BREVO_ABSENDER: PRIVAT });
+  // Selbst mit den Geheimnissen aus Cloudflare verschickt er nichts.
+  const mitGeheimnissen = baueHaus({ ...neinEnv, BREVO_KEY: SCHLUESSEL_JONAS, BREVO_ABSENDER: PRIVAT });
   spiel = brevo();
   const t2 = await mitGeheimnissen.haus.tageszettel();
-  check('Probe mit Geheimnissen: trotzdem keine Mail', t2.ok === false && spiel.aufrufe.length === 0);
+  check('Schalter nein mit Geheimnissen: trotzdem keine Mail', t2.ok === false && spiel.aufrufe.length === 0);
 }
 
 // ---- 4. Quelltext ------------------------------------------------------------
@@ -575,16 +675,18 @@ const veranstalterIn = mail => {
   const seite = await liesDatei('site/wirt.html', 'utf8');
   const ansicht = await liesDatei('site/wirt-ansicht.mjs', 'utf8');
   check('Jeder Versand laeuft ueber #sende', !/sendeMail\(this\.env/.test(dienst) && (dienst.match(/sendeMail\(/g) || []).length === 1);
-  check('#sende nimmt die gerade gueltige Umgebung', /async #sende\(paket\) \{[\s\S]{0,400}?const ergebnis = await sendeMail\(this\.#mailEnv\(\), paket\)/.test(dienst));
-  check('#sende verschickt in der Testumgebung nie', /async #sende\(paket\) \{[\s\S]{0,300}?MAILVERSAND_EINRICHTEN[^\n]*=== 'nein'\) return \{ ok: false, grund: 'testumgebung' \}/.test(dienst));
+  check('Verschickt wird mit der gerade gueltigen Umgebung', /async #anBrevo\(paket\) \{\s*const ergebnis = await sendeMail\(this\.#mailEnv\(\), paket\)/.test(dienst));
+  check('#sende: der Schalter "nein" steht vor allem anderen, und der Testdienst kommt nie bis zum Versand an Gaeste',
+    /async #sende\(paket\) \{\s*if \(this\.#schalter\(\) === 'nein'\) return \{ ok: false, grund: 'testumgebung' \};[\s\S]{0,200}?if \(this\.#nurPostausgang\(\)\) return this\.#inDenPostausgang\(fertig, haus\);\s*return this\.#anBrevo\(fertig\);\s*\}/.test(dienst)
+    && (dienst.match(/this\.#anBrevo\(/g) || []).length === 2 && dienst.includes('this.#anBrevo(anPostfach(paket, postfach.an))'));
   // Erlaubt: #absender, #hausAbsender, Terminliste (je als Rueckfall), der
   // Stand ("bisher") und der Veranstalter offener Reservierungen beim Umstellen.
   check('Kein direkter Griff mehr auf BREVO_ABSENDER ausser in den Weichen',
     (dienst.match(/this\.env\?\.BREVO_ABSENDER/g) || []).length === 5);
   const posten = (wrangler.match(/"MAILVERSAND_EINRICHTEN": "([^"]*)"/g) || []).map(z => z.match(/"([^"]*)"$/)[1]);
-  check('Schalter: echt "ja", Probe "nein"', posten.length === 2 && posten[0] === 'ja' && posten[1] === 'nein');
-  check('Schalter in der Probe steht im probe-Abschnitt',
-    wrangler.indexOf('"MAILVERSAND_EINRICHTEN": "nein"') > wrangler.indexOf('"probe": {'));
+  check('Schalter: echt "ja", Testdienst "probe"', posten.length === 2 && posten[0] === 'ja' && posten[1] === 'probe');
+  check('Der Schalter des Testdienstes steht in seinem Abschnitt',
+    wrangler.indexOf('"MAILVERSAND_EINRICHTEN": "probe"') > wrangler.indexOf('"probe": {'));
   check('Pruefen/Umstellen/Abbrechen/Zurueck nur mit echtem Hausschluessel (nicht mit OFFEN)',
     /startsWith\('\/api\/mail\/versand\/'\) && request\.method === 'POST'\) \{\s*if \(!echterSchluessel\(\)\)/.test(dienst)
     && /const echterSchluessel = \(\) => gleich\(request\.headers\.get\('x-haus-token'\), env\.HAUS_TOKEN\);/.test(dienst));
@@ -608,7 +710,7 @@ const veranstalterIn = mail => {
   check('#absender nimmt die gemeinsame Regel', /#absender\(zweck, haus = 'wirtschaft'\) \{[\s\S]{0,500}absenderFuer\(eigen, zweck === 'warteliste' \? 'warteliste' : 'service', haus\)/.test(dienst));
   check('Terminliste nimmt die gemeinsame Regel', /absenderFuer\(eigen, eintrag\.liste === 'events' \? 'events' : 'haupt'\)/.test(dienst));
   check('Bestaetigung und Absage tragen den gemerkten Veranstalter', (dienst.match(/absender: organisator\n/g) || []).length === 2);
-  for (const [id, typ] of [['mailPruefen', 'submit'], ['mailUmstellen', 'button'], ['mailAbbrechen', 'button'], ['mailZurueck', 'button']]) {
+  for (const [id, typ] of [['mailPruefen', 'submit'], ['mailUmstellen', 'button'], ['mailAbbrechen', 'button'], ['mailZurueck', 'button'], ['mailNachsehen', 'button']]) {
     check(`Knopf ${id} hat type="${typ}"`, new RegExp(`type="${typ}" id="${id}"`).test(seite));
   }
   check('Block steht im Reiter haus', /id: 'mailKasten'[^}]*reiter: 'haus'/.test(ansicht) && /data-block="mailKasten"/.test(seite));
@@ -725,4 +827,4 @@ if (fehler) {
   console.error(`Mailversand-Prüfung FEHLGESCHLAGEN: ${fehler} Punkt(e).`);
   process.exit(1);
 }
-console.log('Mailversand-Prüfung OK: Eingaben, Brevos Antworten, alle Wege der Prüfung samt Beglaubigen der Domains, der Dienst vorher/geprüft/umgestellt/zurück, Sicherung ohne Schlüssel, Testumgebung ohne Mails, Quelltext, Wirt-Ansicht und Anleitung geprüft.');
+console.log('Mailversand-Prüfung OK: Eingaben, Brevos Antworten, alle Wege der Prüfung samt Beglaubigen der Domains, der Dienst vorher/geprüft/umgestellt/zurück, Umstellen ohne eugen.family und das Nachziehen in der Nacht, Sicherung ohne Schlüssel, der Schalter „nein“, Quelltext, Wirt-Ansicht und Anleitung geprüft.');

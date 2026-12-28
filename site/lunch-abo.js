@@ -4,7 +4,7 @@
 // zurueckkommt. Die Anmeldung nach einer Reservierung und der
 // Dienst-Endpunkt bleiben davon unberuehrt.
 
-import { holeKarteInfo, holeTakeawayKarte, karteAdresse, neuAnEinemAnderenTag } from './haus-api.js?v=99741771';
+import { holeKarteInfo, holeTakeawayKarte, karteAdresse, neuAnEinemAnderenTag } from './haus-api.js?v=cb396279';
 
 // ---- Die aktuelle Mittagskarte vom Haus ------------------------------------
 //

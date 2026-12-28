@@ -17,8 +17,8 @@ import {
   holeTermine, legeEventWartelisteEintrag, sendeEventWartelisteAktion,
   frischeWarteliste, gibAbendHer, nimmAbendAuf, sendeMittagWartelisteAktion,
   holeHinweis, setzeHinweis, sendeAnfrageAktion,
-  brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, stelleMailversandUm
-} from './haus-api.js?v=99741771';
+  brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, schickeJetzt, seheMailversandNach, stelleMailversandUm
+} from './haus-api.js?v=cb396279';
 import { liesMenueplan, stellePlanWoche, zeichneMenueplan, zeigeTageslage } from './wirt-menueplan.mjs?v=6828d7ee';
 import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=f17ee0d8';
 import { istOffenerTag, mittageZwischen, naechsterOffenerTag, zeitraeume } from './feiertage.mjs?v=e093f2cb';
@@ -144,6 +144,7 @@ async function start() {
     // Vielleicht hat ein anderes Geraet zugesperrt oder den Menueplan geaendert.
     ladeGeschlossene();
     ladePlan();
+    frischeMailAusgang();
   }, zustand => {
     byId('verbindung').dataset.zustand = zustand;
     byId('verbindungText').textContent = zustand === 'verbunden' ? 'Live verbunden' : 'Getrennt – verbinde neu …';
@@ -2957,6 +2958,10 @@ async function verdrahteHinweis() {
 // nachsehen, umstellen. Der Dienst stellt nur um, was er vorher bewiesen hat
 // (server/src/mailversand.mjs). Der Schluessel steht danach nirgends mehr im
 // Browser - das Feld wird sofort geleert.
+//
+// Seit 28.12.2026 zwei Dinge mehr: fehlt bei Brevo nur eugen.family, haelt das
+// nicht mehr auf (`ersatz`), und hat der Dienst einen Postausgang, liegt jede
+// Mail zum Ansehen da (`ausgang`, server/src/postausgang.mjs).
 
 const MAIL_GRUENDE = {
   leer: 'Bitte den API-Schlüssel aus Brevo einfügen.',
@@ -3008,7 +3013,12 @@ const mailUhr = iso => {
   return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '';
 };
 
-function maleMailSchritte(schritte) {
+// Fuenf Absender - fehlt eugen.family bei Brevo noch, sind es drei.
+const testmails = ersatz => (ersatz?.length
+  ? { zahl: 'drei', von: 'willkommen@, service@ und veranstaltungen@wirtschaft-dornbirn.at' }
+  : { zahl: 'fünf', von: 'willkommen@, service@, veranstaltungen@wirtschaft-dornbirn.at, tickets@ und uri@eugen.family' });
+
+function maleMailSchritte(schritte, nachgesehen = false) {
   const liste = byId('mailSchritte');
   liste.textContent = '';
   for (const s of schritte || []) {
@@ -3025,6 +3035,7 @@ function maleMailSchritte(schritte) {
       else if (s.grund === 'darf_nicht_beglaubigen') text = `${s.name}: Der Schlüssel darf die Domain nicht beglaubigen`;
       else if (s.grund === 'nicht_beglaubigt') text = `${s.name} ist noch nicht beglaubigt`;
       else text = `${s.name}: ${mailKurz(s.grund)}`;
+      if (s.ok === null && !nachgesehen) text += ' – das hält nicht auf';
     } else if (s.was === 'domains') {
       text = s.ok === null
         ? 'Domains: Der Schlüssel darf sie nicht lesen – deshalb entscheiden die Testmails.'
@@ -3046,9 +3057,60 @@ function maleMailSchritte(schritte) {
 let mailStandZuletzt = null;
 let mailPruefung = '';
 
+const MAIL_HINAUS = {
+  ja: ' · an euer Postfach geschickt', nein: ' · von Brevo nicht angenommen', tagesgrenze: ' · heute nicht mehr verschickt (Tagesgrenze)'
+};
+
+/** Die Mails zum Ansehen - nur, wenn der Dienst einen Postausgang hat. */
+async function maleMailAusgang(ausgang) {
+  byId('mailAusgangKasten').hidden = !ausgang;
+  if (!ausgang) return;
+  const basis = await apiAdresse();
+  const zeilen = ausgang.map(mail => {
+    const li = document.createElement('li');
+    const wer = document.createElement('div');
+    wer.className = 'wer';
+    const betreff = document.createElement('b');
+    betreff.textContent = mail.betreff;
+    const wann = document.createElement('span');
+    wann.textContent = `${mailZeit(mail.zeit)} · von ${mail.von} an ${mail.an}${MAIL_HINAUS[mail.hinaus] || ''}`;
+    wer.append(betreff, wann);
+    const link = document.createElement('a');
+    link.className = 'knopf leise';
+    link.href = `${basis}/post/${mail.id}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'ansehen';
+    link.setAttribute('aria-label', `${mail.betreff} ansehen`);
+    li.append(wer, link);
+    return li;
+  });
+  if (!zeilen.length) {
+    const leer = document.createElement('li');
+    leer.className = 'leer';
+    leer.textContent = 'Noch keine – zum Beispiel einen Tisch reservieren, dann liegt die Bestätigung hier.';
+    zeilen.push(leer);
+  }
+  byId('mailAusgang').replaceChildren(...zeilen);
+}
+
+/** Es hat sich etwas getan, und der Kasten steht offen: die Liste neu holen. */
+let mailAusgangUhr = 0;
+function frischeMailAusgang() {
+  if (!mailStandZuletzt?.ausgang || !byId('mailKasten').open) return;
+  clearTimeout(mailAusgangUhr);
+  // Eine Sekunde spaeter: die Mail entsteht erst nach der Buchung.
+  mailAusgangUhr = setTimeout(async () => {
+    const stand = await holeMailversand(hausToken());
+    if (stand?.ausgang) maleMailAusgang(stand.ausgang);
+  }, 1000);
+}
+
 function maleMailStand(stand) {
   mailStandZuletzt = stand;
   mailPruefung = stand?.pruefung?.id || '';
+  maleMailAusgang(stand?.ausgang);
+  byId('mailErsatzKasten').hidden = !stand?.ersatz?.length;
   const feld = byId('mailStand');
   const form = byId('mailForm');
   const zuletzt = byId('mailZuletzt');
@@ -3071,14 +3133,20 @@ function maleMailStand(stand) {
   if (stand.aktiv) {
     const konto = stand.konto?.name ? ` „${stand.konto.name}“` : '';
     const absender = stand.absender
-      ? ` Absender: ${stand.absender.haupt} (Haus), ${stand.absender.service}, ${stand.absender.warteliste}, ${stand.absender.kulturhaus}, ${stand.absender.events}.`
+      ? ` Absender: ${[...new Set([`${stand.absender.haupt} (Haus)`, stand.absender.service, stand.absender.warteliste, stand.absender.kulturhaus, stand.absender.events])]
+        .filter(adresse => adresse !== stand.absender.haupt).join(', ')}.`
       : '';
-    feld.textContent = `Umgestellt: Seit ${mailZeit(stand.seit)} gehen alle Mails über euer Brevo-Konto${konto} (Schlüssel ${stand.schluessel}).${absender}`;
+    const wohin = stand.ausgang ? ` Unter dieser Adresse kommen sie nur bei ${stand.postfach} an – kein Gast bekommt eine.` : '';
+    feld.textContent = `Umgestellt: Seit ${mailZeit(stand.seit)} gehen alle Mails über euer Brevo-Konto${konto} (Schlüssel ${stand.schluessel}).${wohin}${absender}`;
     feld.dataset.art = 'gut';
+    byId('mailErsatz').textContent = `Bei Brevo fehlt noch ${stand.ersatz.join(' und ')}. Bis dahin kommen die Mails der Kulturhaus-Warteliste und der Terminliste `
+      + `von ${stand.absender.haupt}; Antworten gehen trotzdem an tickets@ und uri@eugen.family. Die Webseite sieht jede Nacht nach und stellt dann von selbst um.`;
     byId('mailZurueckKasten').hidden = false;
     byId('mailPruefen').textContent = 'Neuen Schlüssel prüfen';
   } else {
-    feld.textContent = stand.bisher
+    feld.textContent = stand.ausgang
+      ? 'Unter dieser Adresse bekommt kein Gast eine Mail. Jede liegt unten zum Ansehen, so wie sie ankäme. Mit Schlüssel und Adresse kommt sie auch wirklich an – aber nur bei euch.'
+      : stand.bisher
       ? 'Noch nicht umgestellt: Die Mails gehen über das Brevo-Konto von Jonas, mit seiner privaten Adresse als Absender – deshalb landen sie oft im Spam.'
       : 'Noch nicht umgestellt: Im Dienst ist noch kein Mailversand eingerichtet.';
     feld.dataset.art = 'entwurf';
@@ -3086,8 +3154,9 @@ function maleMailStand(stand) {
   }
   if (stand.pruefung) {
     byId('mailUmstellenKasten').hidden = false;
-    sag('mailInfo', `Geprüft um ${mailUhr(stand.pruefung.geprueftAm)} mit dem Schlüssel ${stand.pruefung.schluessel}: Fünf Testmails sind an ${stand.pruefung.an} unterwegs. `
-      + `Sind alle fünf angekommen, jede mit ihrem Absender (bitte auch im Spam-Ordner nachsehen)? Dann jetzt umstellen. Die Prüfung gilt bis ${mailUhr(stand.pruefung.gueltigBis)} Uhr.`, 'gut');
+    const { zahl, von } = testmails(stand.pruefung.ersatz);
+    sag('mailInfo', `Geprüft um ${mailUhr(stand.pruefung.geprueftAm)} mit dem Schlüssel ${stand.pruefung.schluessel}: An ${stand.pruefung.an} sind ${zahl} Testmails unterwegs, je eine von ${von}. `
+      + `Sind alle ${zahl} angekommen, jede mit ihrem Absender (bitte auch im Spam-Ordner nachsehen)? Dann jetzt umstellen. Die Prüfung gilt bis ${mailUhr(stand.pruefung.gueltigBis)} Uhr.`, 'gut');
   }
   const z = stand.zuletzt;
   if (z?.fehler || z?.ok) {
@@ -3105,6 +3174,38 @@ async function verdrahteMailversand() {
   const form = byId('mailForm');
   if (!form) return;
   const lade = async () => maleMailStand(await holeMailversand(hausToken()));
+
+  // Der Postausgang: beim Aufklappen und beim Zurueckkommen auf dem neuesten Stand.
+  byId('mailKasten').addEventListener('toggle', frischeMailAusgang);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) frischeMailAusgang(); });
+  for (const knopf of document.querySelectorAll('[data-jetzt]')) {
+    knopf.addEventListener('click', async () => {
+      knopf.disabled = true;
+      const antwort = await schickeJetzt(hausToken(), knopf.dataset.jetzt);
+      knopf.disabled = false;
+      frischeMailAusgang();
+      const warum = {
+        keine_karte: 'Es gibt noch keine Mittagskarte – zuerst im Reiter karte eine veröffentlichen.',
+        kommende_woche: 'Der Menüplan gilt erst ab einem späteren Montag – so lange wartet auch diese Mail.',
+        woche_zu: 'Diese Woche ist zu – dann kommt auch keine Wochenkarte.'
+      }[antwort?.grund];
+      if (!antwort?.ok || warum) return sag('mailAusgangInfo', warum || mailGrund(antwort?.grund), 'fehler');
+      if (antwort.abonnenten === 0) return sag('mailAusgangInfo', 'Noch niemand hat die Mittagskarte abonniert und die Anmeldung in der Mail bestätigt.', 'fehler');
+      sag('mailAusgangInfo', 'Liegt gleich hier in der Liste.', 'gut');
+    });
+  }
+  byId('mailNachsehen').addEventListener('click', async () => {
+    const knopf = byId('mailNachsehen');
+    knopf.disabled = true;
+    sag('mailInfo', 'Frage bei Brevo nach …');
+    const antwort = await seheMailversandNach(hausToken());
+    knopf.disabled = false;
+    if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
+    maleMailStand(antwort);
+    maleMailSchritte(antwort.schritte, true);
+    if (antwort.fertig.length) sag('mailInfo', `${antwort.fertig.join(' und ')} ist jetzt freigeschaltet: Ab sofort kommen auch diese Mails von der eigenen Adresse.`, 'gut');
+    else sag('mailInfo', 'Bei Brevo ist es noch nicht so weit (siehe oben). Die Webseite sieht jede Nacht von selbst nach.');
+  });
 
   // Erst die Knoepfe verdrahten, dann laden: sonst schickte ein frueher
   // Druck auf Enter das Formular als Seite ab.
@@ -3125,8 +3226,9 @@ async function verdrahteMailversand() {
     if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
     mailPruefung = antwort.id || '';
     byId('mailUmstellenKasten').hidden = false;
-    sag('mailInfo', `Alles geprüft (Schlüssel ${antwort.schluessel}). Bitte jetzt im Postfach ${antwort.an} nachsehen (auch im Spam-Ordner): Es müssen fünf Testmails da sein, `
-      + 'je eine von willkommen@, service@, veranstaltungen@wirtschaft-dornbirn.at, tickets@ und uri@eugen.family – und bei jeder muss genau diese Adresse als Absender stehen. '
+    const { zahl, von } = testmails(antwort.ersatz);
+    sag('mailInfo', `Alles geprüft (Schlüssel ${antwort.schluessel}). Bitte jetzt im Postfach ${antwort.an} nachsehen (auch im Spam-Ordner): Es müssen ${zahl} Testmails da sein, `
+      + `je eine von ${von} – und bei jeder muss genau diese Adresse als Absender stehen. `
       + `Stimmt alles, auf „jetzt umstellen“ drücken. Die Prüfung gilt bis ${mailUhr(antwort.gueltigBis)} Uhr.`, 'gut');
   });
 
@@ -3143,7 +3245,9 @@ async function verdrahteMailversand() {
     }
     byId('mailSchritte').hidden = true;
     maleMailStand(antwort);
-    sag('mailInfo', 'Umgestellt. Ab sofort gehen alle Mails über euer Brevo-Konto, mit euren Adressen als Absender.', 'gut');
+    sag('mailInfo', antwort.ausgang
+      ? `Umgestellt. Ab sofort kommt jede Mail von hier bei ${antwort.postfach} an – und nur dort.`
+      : 'Umgestellt. Ab sofort gehen alle Mails über euer Brevo-Konto, mit euren Adressen als Absender.', 'gut');
   });
 
   byId('mailAbbrechen').addEventListener('click', async () => {
@@ -3161,13 +3265,16 @@ async function verdrahteMailversand() {
 
   byId('mailZurueck').addEventListener('click', async () => {
     const ohneVersand = mailStandZuletzt && !mailStandZuletzt.bisher;
-    const frage = ohneVersand
+    const frage = mailStandZuletzt?.ausgang
+      ? 'Zurück zum Ansehen ohne Versand? Der Schlüssel eures Kontos wird dabei aus dem Dienst gelöscht.'
+      : ohneVersand
       ? 'Achtung: Im Dienst ist sonst kein Mailversand eingerichtet. Nach dem Zurückstellen geht KEINE Mail mehr hinaus – auch keine Bestätigung. Trotzdem zurückstellen?'
       : 'Zurück zum bisherigen Versand über das Konto von Jonas? Der Schlüssel eures Kontos wird dabei aus dem Dienst gelöscht.';
     if (!confirm(frage)) return;
     const antwort = await mailversandZurueck(hausToken());
     if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
     maleMailStand(antwort);
+    if (antwort.ausgang) return sag('mailInfo', 'Zurückgestellt: Die Mails liegen wieder nur hier zum Ansehen.', 'gut');
     sag('mailInfo', antwort.bisher
       ? 'Zurückgestellt: Es gilt wieder der bisherige Versand.'
       : 'Zurückgestellt. Es ist jetzt kein Mailversand eingerichtet – bitte neu prüfen und umstellen.', antwort.bisher ? 'gut' : 'fehler');

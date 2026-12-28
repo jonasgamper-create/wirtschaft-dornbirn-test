@@ -285,8 +285,8 @@ if (heute) {
     }
   }
   const seiten = gaesteSeiten(umzug.danach['server/wrangler.jsonc']);
-  pruefe(`Nach dem Umstellen: die Links in den Mails zeigen nicht auf die neue Adresse (${seiten.join(', ')})`,
-    seiten.length === 2 && seiten.every(seite => seite === ZIEL));
+  pruefe(`Nach dem Umstellen: die Links in den Mails zeigen nicht auf die neue Adresse, oder die der Testseite nicht mehr auf die Testseite (${seiten.join(', ')})`,
+    seiten.length === 2 && seiten[0] === ZIEL && seiten[1] === 'https://probe-wirtschaft-dornbirn.pages.dev');
   const qr = JSON.parse(umzug.danach['site/data/qr-ziele.json']);
   pruefe(`Nach dem Umstellen: die QR-Ziele zeigen nicht auf die neue Adresse (${qr.events?.url}, ${qr.takeaway?.url})`,
     qr.events?.url === `${ZIEL}/events` && qr.takeaway?.url === `${ZIEL}/takeaway`);
@@ -322,7 +322,7 @@ if (heute) {
     const seiten = gaesteSeiten(lauf.danach['server/wrangler.jsonc']);
     const qr = JSON.parse(lauf.danach['site/data/qr-ziele.json']);
     pruefe(`Umstellen auf ${getippt}: Mail-Links oder QR-Ziele tragen die Adresse nicht so, wie der Browser sie schreibt (${seiten.join(', ')}, ${qr.events?.url})`,
-      seiten.length === 2 && seiten.every(seite => seite === fremd) && qr.events?.url === `${fremd}/events`);
+      seiten.length === 2 && seiten[0] === fremd && seiten[1] === gaesteSeiten(vorher['server/wrangler.jsonc'])[1] && qr.events?.url === `${fremd}/events`);
   }
   for (const unsinn of ['http://beispiel.example.org', 'https://beispiel.example.org/pfad', 'https://beispiel.example.org:8443', 'beispiel.example.org']) {
     const lauf = await stelleUm(unsinn);

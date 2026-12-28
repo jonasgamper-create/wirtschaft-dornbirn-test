@@ -138,7 +138,7 @@ check('haus.json: der eingetragene echte Dienst besteht sie nicht', istTestdiens
 const schranke1 = skript.indexOf('if (!istTestdienst(DIENST, haus.api)) abbruch(');
 const ersteNetzstelle = skript.indexOf('fetch(');
 const ersteFrage = skript.indexOf("const gesund = await ruf('/api/gesundheit')");
-const schranke2 = skript.indexOf('if (!verschicktNie(versand)) {');
+const schranke2 = skript.indexOf('if (!verschicktNie(versand, MIT_POSTFACH)) {');
 const weiterleitungVerworfen = skript.indexOf('if (istWeiterleitung(antwort.status)) {');
 const ersterEingriff = skript.indexOf('const vorher = await raeumeAuf();');
 check('Skript: die Schranke steht vor jeder Stelle, die ins Netz geht', schranke1 > 0 && ersteNetzstelle > schranke1);
@@ -162,7 +162,8 @@ check('Skript: zwischen Schranke und erster Frage stehen nur Werkzeuge, kein Auf
 check('Skript: vor dem ersten Eingriff fragt es, ob der Dienst Mails verschicken darf',
   schranke2 > ersteFrage && ersterEingriff > schranke2 && !/methode:/.test(skript.slice(ersteFrage, schranke2)));
 check('Skript: sagt der Dienst nicht ausdruecklich nein, bricht es ab',
-  /if \(!verschicktNie\(versand\)\) \{\n\s*abbruch\(/.test(skript));
+  /if \(!verschicktNie\(versand, MIT_POSTFACH\)\) \{\n\s*abbruch\(/.test(skript)
+  && /^const MIT_POSTFACH = process\.argv\.includes\('--mit-postfach'\);$/m.test(skript));
 check('Skript: die Sicherung wird nie auf die Platte geschrieben', !/writeFile|createWriteStream|appendFile/.test(skript));
 check('Skript: der Schluessel wird nie ausgegeben', !/console\.(log|error)\([^)]*schluessel\b/.test(skript));
 
@@ -224,6 +225,12 @@ const MAILFRAGE = [
   [{ status: 301, daten: NEIN }, false, 'dieselbe Antwort in einer dauerhaften Weiterleitung'],
   [{ status: 500, daten: NEIN }, false, 'dieselbe Antwort in einem Fehler'],
   [{ status: 200, daten: { ok: true, erlaubt: true } }, false, 'der Dienst darf verschicken'],
+  [{ status: 200, daten: { ok: true, erlaubt: true, aktiv: false } }, false, 'der Dienst darf verschicken, das Haus hat noch nicht umgestellt'],
+  [{ status: 200, daten: { ok: true, erlaubt: true, aktiv: false, ausgang: [] } }, true, 'jede Mail bleibt im Postausgang'],
+  [{ status: 200, daten: { ok: true, erlaubt: true, aktiv: true, ausgang: [] } }, false, 'jede Mail ginge auch an das Testpostfach'],
+  [{ status: 200, daten: { ok: true, erlaubt: true, ausgang: [] } }, false, 'Postausgang, aber ob ein Postfach eingetragen ist, fehlt'],
+  [{ status: 200, daten: { ok: true, erlaubt: true, aktiv: false, ausgang: 'ja' } }, false, 'Postausgang als Text statt als Liste'],
+  [{ status: 500, daten: { ok: true, erlaubt: true, aktiv: false, ausgang: [] } }, false, 'Postausgang in einem Fehler'],
   [{ status: 200, daten: { ok: true } }, false, 'die Angabe fehlt'],
   [{ status: 200, daten: { ok: true, erlaubt: null } }, false, 'die Angabe ist leer'],
   [{ status: 200, daten: { ok: true, erlaubt: 'false' } }, false, 'nein als Text statt als Wert'],
@@ -236,6 +243,11 @@ const MAILFRAGE = [
 ];
 for (const [antwort, erwartet, was] of MAILFRAGE) {
   check(`Mailfrage: ${was}`, verschicktNie(antwort) === erwartet);
+}
+{
+  const mitPostfach = { status: 200, daten: { ok: true, erlaubt: true, aktiv: true, ausgang: [] } };
+  check('Mailfrage: mit Testpostfach nur auf ausdruecklichen Wunsch', verschicktNie(mitPostfach, true) === true && verschicktNie(mitPostfach, 'ja') === false);
+  check('Mailfrage: den echten Dienst laesst auch der Wunsch nicht durch', verschicktNie({ status: 200, daten: { ok: true, erlaubt: true, aktiv: true } }, true) === false);
 }
 const GANZ = { parties: [], takeaway: [], anfragen: [], annahme: { voll: [], sperren: [] } };
 const STAND = [
@@ -397,7 +409,7 @@ mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEUTE}T09:00:00Z`) });
     (await haus.gastAbsage(erste.token)).schon === true && reservierungen(db).filter(r => r.status !== 'storniert').length === 1);
 }
 // Das Haus sagt einen ganzen Mittag ab - auch mittendrin, wenn schon wer sitzt.
-// Im Testdienst, der nie eine Mail verschickt; mit echtem Versand siehe 3t.
+// Im Testdienst, wo jede Mail im Postausgang bleibt; mit echtem Versand siehe 3t.
 {
   const { haus, db, fertig } = baueHaus();
   const bucht = (name, kontakt) => haus.buche({ name, date: DIENSTAG, time: '12:00', guests: 2, kontakt }, HEUTE, '');
@@ -874,7 +886,7 @@ mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEUTE}T09:00:00Z`) });
   const dienstQuelle = readFileSync(new URL('../server/src/index.js', import.meta.url), 'utf8');
   const gelesenMit = muster => [...new Set([...dienstQuelle.matchAll(muster)].map(treffer => treffer[1]))].sort();
   // Zwei Listen liest der Dienst ueber ein eigenes Werkzeug: die Stundenfenster der Mailpruefung.
-  const alsListe = [...gelesenMit(/#lies\('([A-Za-z]+)', \[\]\)/g), ...gelesenMit(/\bfenster\('([A-Za-z]+)'\)/g)].sort();
+  const alsListe = [...gelesenMit(/#lies\('([A-Za-z]+)', \[\]\)/g), ...gelesenMit(/#nochErlaubt\('([A-Za-z]+)'/g)].sort();
   check('Jede Einstellung, die der Dienst als Liste liest, wird beim Einspielen als Liste verlangt',
     alsListe.length >= 13 && JSON.stringify(alsListe) === JSON.stringify([...EINSTELLUNG_LISTEN].sort()), alsListe.join(','));
   check('Keine Einstellung wird mit einem Namen gelesen, den diese Pruefung nicht sieht',
@@ -3131,7 +3143,7 @@ for (const [was, antwort, erwartet] of [
   const ohneVersand = await sagtAb({ MAILVERSAND_EINRICHTEN: 'ja' });
   check('Tagesabsage: ohne eingerichteten Versand sind alle anzurufen', ohneVersand.anrufen === 'Hubert Beispiel,Rosa Beispiel', ohneVersand.anrufen);
   const testdienst = await sagtAb({});
-  check('Tagesabsage: der Testdienst verschickt nie und sagt trotzdem dasselbe wie das Original', testdienst.anrufen === 'Rosa Beispiel' && testdienst.briefe.length === 0, testdienst.anrufen);
+  check('Tagesabsage: vom Testdienst geht nie etwas hinaus, und er sagt trotzdem dasselbe wie das Original', testdienst.anrufen === 'Rosa Beispiel' && testdienst.briefe.length === 0, testdienst.anrufen);
   const { sendeMail } = await import('../server/src/mail.mjs');
   const ohneNetz = globalThis.fetch;
   globalThis.fetch = async (_, sendung) => { if (sendung.signal instanceof AbortSignal) throw new DOMException('zu lange', 'TimeoutError'); return new Response('{}', { status: 201 }); };

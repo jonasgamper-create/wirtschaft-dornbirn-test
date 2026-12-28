@@ -498,6 +498,10 @@ export const pruefeMailversand = (token, schluessel, an) =>
 export const stelleMailversandUm = (token, id) => ruf('/api/mail/versand/umstellen', { methode: 'POST', koerper: { id }, token });
 export const brecheMailversandAb = token => ruf('/api/mail/versand/abbrechen', { methode: 'POST', koerper: {}, token });
 export const mailversandZurueck = token => ruf('/api/mail/versand/zurueck', { methode: 'POST', koerper: {}, token });
+/** Fehlte beim Umstellen noch eine Domain bei Brevo: ist sie jetzt so weit? */
+export const seheMailversandNach = token => ruf('/api/mail/versand/nachsehen', { methode: 'POST', koerper: {}, token });
+/** Tageszettel, Wochenbericht oder Wochenkarte sofort statt zur gewohnten Zeit. */
+export const schickeJetzt = (token, was) => ruf(`/api/${was}`, { methode: 'POST', koerper: {}, token });
 
 export const sendeMittagWartelisteAktion = (token, befehl) =>
   ruf('/api/warteliste/aktion', { methode: 'POST', koerper: befehl, token });

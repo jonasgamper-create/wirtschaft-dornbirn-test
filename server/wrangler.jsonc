@@ -133,7 +133,8 @@
     // um: Wirt-Ansicht -> haus -> Mailversand (server/src/mailversand.mjs,
     // Anleitung docs/mailversand-selbst-umstellen.md). Danach gelten dessen
     // Schluessel und die Absender aus dem Hausentscheid, die vier Felder oben
-    // nicht mehr. "ja" nur hier im echten Dienst - die Probe verschickt nie.
+    // nicht mehr. "ja" nur hier im echten Dienst: in der Probe steht "probe",
+    // dort bekommt nie ein Gast eine Mail (siehe unten).
     "MAILVERSAND_EINRICHTEN": "ja",
     // Die Gaesteseite - fuer Links in Mails (Warteliste).
     "GAESTE_SEITE": "https://wirtschaft-dornbirn.pages.dev"
@@ -162,7 +163,7 @@
   // ===== Die Probe: derselbe Dienst noch einmal, zum Herzeigen ============
   //
   // Wunsch vom 17.09.: der Kunde soll die Seite durchklicken duerfen, ohne
-  // dass eine echte Reservierung entsteht oder eine Mail hinausgeht. Dafuer
+  // dass eine echte Reservierung entsteht oder ein Gast eine Mail bekommt. Dafuer
   // laeuft derselbe Code ein zweites Mal unter eigenem Namen. Weil jede
   // Umgebung bei Cloudflare ein eigenes Skript ist, hat sie auch ihre eigene
   // Datenbank - der echte Bestand wird nicht beruehrt.
@@ -175,9 +176,10 @@
   //    oben sind vergeben. Ein sechster haette den Abgleich stillschweigend
   //    scheitern lassen (siehe oben, 05.09.). Die Probe braucht keine:
   //    Wochenkarte, Erinnerungen und Berichte sind nichts, was man vorfuehrt.
-  //  - Die Brevo-Geheimnisse. Ohne sie versendet der Dienst nichts und
-  //    arbeitet ansonsten unveraendert weiter (siehe oben). Genau das wollen
-  //    wir: niemand bekommt Post, weil jemand ausprobiert hat.
+  //  - Die Brevo-Geheimnisse. Die Probe braucht sie nicht: ihre Mails liegen
+  //    im Postausgang der Wirt-Ansicht zum Ansehen, und wirklich hinaus gehen
+  //    sie hoechstens an ein einziges Postfach, das das Haus dort selbst
+  //    eintraegt. Kein Gast bekommt Post, weil jemand ausprobiert hat.
   "env": {
     "probe": {
       "durable_objects": {
@@ -198,7 +200,7 @@
         // an, nicht den echten (29.10.2026).
         //
         // probe-wirtschaft-dornbirn.pages.dev ist die Sandkiste: eigene
-        // leere Datenbank, keine Mails, kein Eingriff in die echte Domain.
+        // Datenbank, keine Mail an Gaeste, kein Eingriff in die echte Domain.
         // neu.wirtschaft-dornbirn.at steht BEWUSST nicht hier - das ist die
         // echte Seite und gehoert oben zum echten Dienst.
         "ALLOWED_ORIGINS": "https://probe-wirtschaft-dornbirn.pages.dev,https://test.wirtschaft-dornbirn.at,https://staging.wirtschaft-dornbirn.at,https://wirtschaft-dornbirn.at,https://www.wirtschaft-dornbirn.at,https://wirtschaft-dornbirn.pages.dev,https://jonasgamper-create.github.io,http://localhost:4321,http://localhost:4322,http://localhost:4323",
@@ -206,8 +208,8 @@
         "OFFEN": "nein",
         "VAPID_OEFFENTLICH": "BPLEbe0YGZChaS1PY-NtqMLW32AC_PVQ2QTDAYhwnqd6iyQ9V28etINQVmUloVHlLgwQPtiUwCjwnSCtlnvPQTw",
         "VAPID_KONTAKT": "mailto:willkommen@wirtschaft-dornbirn.at",
-        // Wie in der Produktion (Hausentscheid 27.10.2026). Die Probe
-        // versendet ohnehin nichts: ihr fehlen die Brevo-Geheimnisse.
+        // Wie in der Produktion (Hausentscheid 27.10.2026) - so steht es auch
+        // auf den Mails im Postausgang. Hinaus geht dorthin nichts.
         "WIRT_MAIL": "veranstaltungen@wirtschaft-dornbirn.at",
         "TAKEAWAY_MAIL": "service@wirtschaft-dornbirn.at",
         "ANFRAGE_MAIL": "uri@eugen.family",
@@ -215,11 +217,16 @@
         "ABSENDER_WARTELISTE": "",
         "ABSENDER_KULTURHAUS": "",
         "EVENTS_ABSENDER": "",
-        // Die Probe verschickt nie Mails - auch nicht, wenn jemand dort einen
-        // Brevo-Schluessel eintraegt.
         "TERMINE_PROBE_ABGLEICH": "ja",
-        "MAILVERSAND_EINRICHTEN": "nein",
-        "GAESTE_SEITE": "https://wirtschaft-dornbirn.pages.dev"
+        // "probe" (28.12.2026, server/src/postausgang.mjs): jede Mail wird
+        // gebaut wie im Original und liegt dann in der Wirt-Ansicht unter
+        // "Mailversand" zum Ansehen. Traegt das Haus dort Schluessel und
+        // Adresse ein, geht sie auch hinaus - aber nur an diese eine Adresse.
+        // "nein" hiesse: gar keine Mails.
+        "MAILVERSAND_EINRICHTEN": "probe",
+        // Die Links in diesen Mails fuehren auf die Testseite, auch nach dem
+        // Umzug (npm run umstellen laesst diese Zeile stehen).
+        "GAESTE_SEITE": "https://probe-wirtschaft-dornbirn.pages.dev"
       }
     }
   }

@@ -14,8 +14,11 @@
 //      Dienstes sein. Der Hausschluessel geht nur an genau diese Adresse:
 //      einer Weiterleitung folgt die Probe nicht, und sie wertet sie auch
 //      nicht aus - sie bricht ab.
-//   2. Vor dem ersten Schreiben fragt das Skript den Dienst, ob er Mails
-//      verschicken darf. Nur wenn er selbst "nein" sagt, geht es weiter.
+//   2. Vor dem ersten Schreiben fragt das Skript den Dienst, ob je ein Gast
+//      eine Mail von ihm bekommt. Nur wenn er selbst "nein" sagt, geht es
+//      weiter: im Testdienst bleibt jede Mail in seinem Postausgang liegen.
+//      Hat das Haus dort sein Testpostfach eingetragen, kaeme jede Mail der
+//      Probe bei ihm an - dann laeuft sie nur mit --mit-postfach.
 //   3. Jeder Eintrag heisst "TEST Generalprobe ...", die Mailadresse liegt auf
 //      example.com, die Telefonnummer ist keine waehlbare Nummer. Am Ende wird
 //      alles entfernt - auch nach einem Abbruch (naechster Lauf raeumt nach).
@@ -34,6 +37,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { HAUS_ABSENDER } from '../server/src/mailversand.mjs';
 import { TABELLEN, pruefeSicherung, pruefsummeVon, widerspruchIn } from '../server/src/sicherung.mjs';
 import { istFeiertag } from '../site/feiertage.mjs';
 import { istTestdienst, istWeiterleitung, standAus, verschicktNie } from './generalprobe-schranke.mjs';
@@ -45,6 +49,7 @@ const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.
 const DIENST = String(haus.probe || '').replace(/\/+$/, '');
 const SEITE = String(process.env.SEITE || 'https://probe-wirtschaft-dornbirn.pages.dev').replace(/\/+$/, '');
 const MIT_WIEDERHERSTELLUNG = process.argv.includes('--mit-wiederherstellung');
+const MIT_POSTFACH = process.argv.includes('--mit-postfach');
 const MARKE = 'TEST Generalprobe';
 
 const abbruch = text => { console.error(`Generalprobe NICHT gestartet: ${text}`); process.exit(2); };
@@ -144,10 +149,29 @@ async function absageSchluessel(id) {
   try { return JSON.parse(zeile.daten).token || ''; } catch { return ''; }
 }
 
+/**
+ * Die Mails der Probe im Postausgang des Testdienstes (server/src/postausgang.mjs):
+ * je Zeile der Liste mit dem Inhalt der Mail. Erkannt am Namen "TEST
+ * Generalprobe", der in jeder steht - Mails von anderen bleiben unberuehrt.
+ */
+async function eigenePost() {
+  const { daten } = await ruf('/api/mail/versand', { mitSchluessel: true });
+  const mails = [];
+  for (const zeile of daten?.ausgang || []) {
+    const { text } = await ruf(`/post/${zeile.id}`);
+    if (text.includes(MARKE)) mails.push({ ...zeile, text });
+  }
+  return mails;
+}
+
 /** Alles entfernen, was "TEST Generalprobe" heisst oder von diesem Lauf stammt. */
 async function raeumeAuf() {
   const jetzt = await stand();
   let entfernt = 0;
+  for (const { id } of await eigenePost()) {
+    const antwort = await ruf('/api/mail/versand/entfernen', { methode: 'POST', mitSchluessel: true, koerper: { id } });
+    if (antwort.daten?.ok) entfernt += 1;
+  }
   for (const party of jetzt.parties || []) {
     if (!angelegt.reservierungen.has(party.id) && !String(party.name || '').startsWith(MARKE)) continue;
     const antwort = await ruf('/api/aktion', { methode: 'POST', mitSchluessel: true, koerper: { art: 'entfernen', id: party.id } });
@@ -172,7 +196,7 @@ async function raeumeAuf() {
   return entfernt;
 }
 
-// ---- Schranke 2: der Dienst sagt selbst, dass er nichts verschickt -----------
+// ---- Schranke 2: der Dienst sagt selbst, dass kein Gast eine Mail bekommt -----
 
 console.log(`Generalprobe gegen ${DIENST}`);
 console.log(`Herkunft der Aufrufe: ${SEITE}`);
@@ -183,8 +207,10 @@ if (gesund.daten.offen !== false) abbruch('Der Testdienst läuft im offenen Betr
 const versand = await ruf('/api/mail/versand', { mitSchluessel: true }).catch(fehler => abbruch(fehler.message));
 if (versand.status === 401) abbruch('Der Schlüssel passt nicht zum Testdienst.');
 // Nur eine glatte Antwort (200) des Dienstes selbst zaehlt als sein "nein".
-if (!verschicktNie(versand)) {
-  abbruch('Dieser Dienst darf Mails verschicken. Die Generalprobe läuft nur gegen einen Dienst, der nie verschickt.');
+if (!verschicktNie(versand, MIT_POSTFACH)) {
+  abbruch(verschicktNie(versand, true)
+    ? 'Der Testdienst schickt gerade jede Mail an das Testpostfach des Hauses. Soll die Probe trotzdem laufen, dort also ein gutes Dutzend Mails ankommen: mit --mit-postfach starten.'
+    : 'Dieser Dienst darf Mails verschicken. Die Generalprobe läuft nur gegen einen Dienst, der nie an Gäste verschickt.');
 }
 
 let fehlerBeimLauf = null;
@@ -413,7 +439,6 @@ try {
     if (gespeichert) angelegt.anfragen.add(gespeichert.id);
     melde(antwort.status === 200 && antwort.daten?.ok === true && gespeichert?.status === 'neu' && gespeichert?.art === art,
       `Anfrage „${art}“ ist gespeichert und steht in der Wirt-Ansicht als neu`);
-    melde(antwort.daten?.mail === false, `Der Testdienst hat für „${art}“ keine Mail verschickt`);
   }
   const vorFalle = (await stand()).anfragen?.length || 0;
   const falle = await frageAn('feste', { name: name('Fangfeld'), website: 'https://example.com' });
@@ -430,9 +455,39 @@ try {
     melde(erledigt.daten?.ok === true && danach?.status === 'erledigt', 'Das Haus hakt eine Anfrage ab');
   }
 
-  // ---- 6. Sicherung --------------------------------------------------------------
+  // ---- 6. Mails ------------------------------------------------------------------
 
-  beginne('6 · Rückweg der Daten: Sicherung');
+  if (Array.isArray(versand.daten.ausgang)) {
+    beginne('6 · Mails (sie liegen im Postausgang des Testdienstes, kein Gast bekommt eine)');
+    // Elf hat der Lauf bis hierher ausgeloest: fuenf Bestaetigungen, eine
+    // Absage, eine Bestellung, je zwei zu den beiden Anfragen. Sie entstehen
+    // erst nach der Antwort an den Gast - deshalb ein paar Sekunden Geduld.
+    let post = await eigenePost();
+    for (let versuch = 0; versuch < 10 && post.length < 11; versuch += 1) {
+      await new Promise(weiter => setTimeout(weiter, 1000));
+      post = await eigenePost();
+    }
+    melde(post.length === 11, `Jede Buchung, Absage, Bestellung und Anfrage hat ihre Mail ausgelöst (${post.length} von 11)`);
+    const { service, haupt } = HAUS_ABSENDER;
+    // Eine Reservierung, die noch steht: ihr Link muss gehen, so wie er in der Mail steht.
+    const bestaetigung = post.find(mail => mail.betreff.startsWith('Tisch reserviert') && mail.text.includes(name('Neben der')));
+    melde(bestaetigung?.von === service && bestaetigung.an === MAIL, `Die Bestätigung geht an den Gast, von ${service}`);
+    const absageLink = bestaetigung?.text.match(/href="([^"]*\/absage\?t=[^"]+)"/)?.[1] || '';
+    const absageSeite = absageLink.startsWith(`${DIENST}/`) ? await ruf(absageLink.slice(DIENST.length)) : null;
+    melde(absageSeite?.status === 200 && absageSeite.text.includes('Ja, absagen'), 'Der Absage-Link, so wie er in der Mail steht, führt zur Absage');
+    const kalender = bestaetigung ? await ruf(`/post/${bestaetigung.id}/anhang`) : null;
+    melde(kalender?.text.startsWith('BEGIN:VCALENDAR') && kalender.text.includes(`mailto:${service}`), 'Der Kalendereintrag hängt an der Bestätigung');
+    melde(post.some(mail => mail.betreff.startsWith('Absage bestätigt') && mail.an === MAIL && mail.von === service), 'Wer absagt, bekommt es schriftlich');
+    const bestellt = post.find(mail => mail.betreff.startsWith('Takeaway Nr.'));
+    melde(bestellt?.von === service, `Die Bestellung geht ans Haus (${bestellt?.an || 'fehlt'})`);
+    const zuAnfragen = post.filter(mail => mail.von === haupt);
+    const ansHaus = zuAnfragen.filter(mail => mail.an !== MAIL);
+    melde(zuAnfragen.length === 4 && ansHaus.length === 2, `Jede Anfrage geht ans Haus (${ansHaus[0]?.an || 'fehlt'}), und der Gast bekommt eine Bestätigung`);
+  }
+
+  // ---- 7. Sicherung --------------------------------------------------------------
+
+  beginne('7 · Rückweg der Daten: Sicherung');
   const ohneKey = await ruf('/api/sicherung');
   melde(ohneKey.status === 401, 'Ohne Hausschlüssel gibt der Dienst keine Sicherung heraus');
   const sicherung = (await ruf('/api/sicherung', { mitSchluessel: true })).daten;
@@ -512,7 +567,7 @@ try {
   fehlerBeimLauf = fehler;
 } finally {
   // ---- Aufraeumen: der Testdienst sieht danach aus wie vorher ----------------
-  beginne('7 · Aufräumen');
+  beginne('8 · Aufräumen');
   try {
     const entfernt = await raeumeAuf();
     const rest = await stand();

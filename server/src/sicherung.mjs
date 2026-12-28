@@ -60,7 +60,7 @@ export const EINSTELLUNG_LISTEN = [
   'anfragen', 'blocked', 'eigeneKennungen', 'entfernteKennungen', 'eventWarteliste', 'geschlosseneTage', 'mailversandFenster',
   'mailversandVersuche', 'pushHaus', 'reservierungVoll', 'takeawayKarte', 'warteliste', 'wirtEvents', 'zeitSperren'
 ];
-export const EINSTELLUNG_OBJEKTE = ['anfrageFenster', 'fenster', 'quellSeiten', 'taFenster', 'taNummern', 'termine'];
+export const EINSTELLUNG_OBJEKTE = ['anfrageFenster', 'fenster', 'postFenster', 'quellSeiten', 'taFenster', 'taNummern', 'termine'];
 
 /** Was doppelt dasteht: als Spalte und noch einmal im Inhalt (widerspruchIn). */
 const DOPPELT_GEFUEHRT = {
