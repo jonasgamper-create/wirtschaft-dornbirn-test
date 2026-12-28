@@ -153,13 +153,17 @@ async function absageSchluessel(id) {
  * Die Mails der Probe im Postausgang des Testdienstes (server/src/postausgang.mjs):
  * je Zeile der Liste mit dem Inhalt der Mail. Erkannt am Namen "TEST
  * Generalprobe", der in jeder steht - Mails von anderen bleiben unberuehrt.
+ * Wie beim Stand gilt: was sich nicht lesen laesst, ist nicht leer.
  */
 async function eigenePost() {
-  const { daten } = await ruf('/api/mail/versand', { mitSchluessel: true });
+  if (!Array.isArray(versand.daten.ausgang)) return [];
+  const { status, daten } = await ruf('/api/mail/versand', { mitSchluessel: true });
+  if (status !== 200 || !Array.isArray(daten?.ausgang)) throw new Error(`Der Postausgang des Testdienstes ist nicht lesbar (Antwort ${status}).`);
   const mails = [];
-  for (const zeile of daten?.ausgang || []) {
-    const { text } = await ruf(`/post/${zeile.id}`);
-    if (text.includes(MARKE)) mails.push({ ...zeile, text });
+  for (const zeile of daten.ausgang) {
+    const mail = await ruf(`/post/${zeile.id}`);
+    if (![200, 404].includes(mail.status)) throw new Error(`Eine Mail im Postausgang des Testdienstes ist nicht lesbar (Antwort ${mail.status}).`);
+    if (mail.text.includes(MARKE)) mails.push({ ...zeile, text: mail.text });
   }
   return mails;
 }
@@ -219,7 +223,10 @@ try {
   if (vorher) console.log(`Reste eines früheren Laufs entfernt: ${vorher}`);
 
   const zuBeginn = await stand();
-  const belegt = new Set([...(zuBeginn.annahme?.voll || []), ...(zuBeginn.annahme?.sperren || []).map(sperre => sperre.datum)]);
+  // Auch kein Tag, fuer den jemand auf der Warteliste steht: sagt die Probe
+  // dort ab, verstaendigt der Dienst diese Person.
+  const belegt = new Set([...(zuBeginn.annahme?.voll || []), ...(zuBeginn.annahme?.sperren || []).map(sperre => sperre.datum),
+    ...(zuBeginn.mittagWarteliste || []).map(gruppe => gruppe.datum)]);
   const geschlossen = new Set((await ruf('/api/geschlossen')).daten?.tage || []);
   const offenerTag = tag => istWerktag(tag) && !istFeiertag(tag) && !geschlossen.has(tag) && !belegt.has(tag);
   // Beide Tage liegen in den naechsten drei Wochen: so weit reicht die
@@ -572,8 +579,8 @@ try {
     const entfernt = await raeumeAuf();
     const rest = await stand();
     const uebrig = [...(rest.parties || []), ...(rest.takeaway || []), ...(rest.anfragen || [])]
-      .filter(eintrag => String(eintrag.name || '').startsWith(MARKE)).length;
-    melde(uebrig === 0, `Alle Probe-Einträge entfernt (${entfernt}): keine Reservierung, Bestellung oder Anfrage der Probe steht mehr im Testdienst`);
+      .filter(eintrag => String(eintrag.name || '').startsWith(MARKE)).length + (await eigenePost()).length;
+    melde(uebrig === 0, `Alle Probe-Einträge entfernt (${entfernt}): keine Reservierung, Bestellung, Anfrage oder Mail der Probe steht mehr im Testdienst`);
     // Auch was der Lauf am Tag selbst gestellt hat: die Probetage waren
     // vorher weder voll gemeldet noch gesperrt, also muessen sie es wieder sein.
     const nochVoll = [...angelegt.voll].filter(tag => (rest.annahme?.voll || []).includes(tag));
@@ -587,6 +594,7 @@ try {
   // Was die Probe nicht zuruecknimmt - damit "aufgeraeumt" nicht mehr
   // verspricht, als stimmt.
   console.log('  · Es bleiben die Zähler des Testdienstes: Monatszahlen, die Stundenbremse und die laufenden Nummern haben die Probe mitgezählt.');
+  console.log('  · Lagen im Postausgang schon fast vierzig Mails, haben die der Probe die ältesten davon verdrängt.');
 }
 
 if (fehlerBeimLauf) {

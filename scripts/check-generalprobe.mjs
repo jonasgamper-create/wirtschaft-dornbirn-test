@@ -177,7 +177,7 @@ check('Skript: der Schluessel wird nie ausgegeben', !/console\.(log|error)\([^)]
 const trocken = (wahl, umgebung = {}) => {
   const lauf = spawnSync(process.execPath, ['--import', './scripts/generalprobe-trocken.mjs', 'scripts/generalprobe.mjs', ...wahl], {
     cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8', timeout: 60000,
-    env: { ...process.env, HAUS_TOKEN: 'trockenlauf', HAUS_TOKEN_DATEI: '', DIENST_OHNE_PRUEFSUMME: '', ...umgebung }
+    env: { ...process.env, HAUS_TOKEN: 'trockenlauf', HAUS_TOKEN_DATEI: '', DIENST_OHNE_PRUEFSUMME: '', JEMAND_WARTET: '', POST_UNLESBAR: '', ...umgebung }
   });
   const zeile = art => JSON.parse(lauf.stdout.split('\n').find(eine => eine.startsWith(`${art} `))?.slice(art.length + 1) || 'null');
   const aufrufe = zeile('AUFRUFE') || [];
@@ -209,6 +209,17 @@ check('Probe gegen einen Dienst ohne Pruefsumme: endet mit Fehler, aber nicht mi
   ohneSumme.ende === 1 && ohneSumme.text.includes('Zurückspielen ist ausgelassen') && ohneSumme.text.includes('Alle Probe-Einträge entfernt'), ohneSumme.detail);
 check('Probe gegen einen Dienst ohne Pruefsumme: spielt nichts zurueck und laesst nichts liegen',
   ohneSumme.ersetzen === '400' && ohneSumme.bestand === LEER, `${ohneSumme.ersetzen} ${ohneSumme.bestand}`);
+
+// Jemand probiert auf der Testseite die Warteliste aus. Die Probe nimmt einen
+// anderen Tag: sonst rueckte diese Person nach und bekaeme eine Mail.
+const jemandWartet = trocken([], { JEMAND_WARTET: '1' });
+const probetage = lauf => lauf.text.match(/^Probetage: (.*)$/m)?.[1];
+check('Probe neben jemandem auf der Warteliste: besteht an anderen Tagen, und niemand wird verstaendigt',
+  jemandWartet.ende === 0 && jemandWartet.bestand === '{"zeilen":0,"listen":["warteliste"],"spuren":0}' && probetage(jemandWartet) !== probetage(ohneWunsch), `${jemandWartet.detail} ${jemandWartet.bestand} ${probetage(jemandWartet)}`);
+// Kann sie den Postausgang beim Aufraeumen nicht lesen, meldet sie nicht "alles entfernt".
+const unlesbar = trocken([], { POST_UNLESBAR: '1' });
+check('Probe, die beim Aufraeumen den Postausgang nicht lesen kann: sagt es und besteht nicht',
+  unlesbar.ende === 1 && unlesbar.text.includes('Der Postausgang des Testdienstes ist nicht lesbar (Antwort 500)') && !unlesbar.text.includes('Alle Probe-Einträge entfernt'), unlesbar.detail);
 
 // ---- 1b. Was die Probe als Antwort gelten laesst - an Beispielen ---------------
 

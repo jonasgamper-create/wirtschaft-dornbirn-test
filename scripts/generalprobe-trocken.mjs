@@ -14,8 +14,12 @@
 //
 // DIENST_OHNE_PRUEFSUMME=1 spielt einen Dienst nach, dessen Sicherung noch
 // keine Pruefsumme traegt - der Stand vor dem 22.12.2026.
+// JEMAND_WARTET=1: am ersten Tag, den die Probe naehme, steht schon jemand auf
+// der Warteliste. POST_UNLESBAR=1: beim Aufraeumen gibt der Dienst seinen
+// Postausgang nicht heraus.
 
 import { readFileSync } from 'node:fs';
+import { istFeiertag } from '../site/feiertage.mjs';
 import { baueHaus, dienst } from './dienst-im-speicher.mjs';
 
 // Dieselben Einstellungen wie der Testdienst bei Cloudflare - nur sieht er hier
@@ -30,9 +34,24 @@ await haus.setzeMenueplan({
   tage: Array.from({ length: 5 }, () => ({ gerichte: [{ name: 'Testgericht', beilage: 'Reis' }] }))
 });
 
+if (process.env.JEMAND_WARTET === '1') {
+  // Heute im Haus, nicht in UTC - so rechnet die Probe.
+  const tag = new Date(`${new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' })}T12:00:00Z`);
+  const datum = () => tag.toISOString().slice(0, 10);
+  tag.setUTCDate(tag.getUTCDate() + 7);
+  while ([0, 6].includes(tag.getUTCDay()) || istFeiertag(datum())) tag.setUTCDate(tag.getUTCDate() + 1);
+  await dienst.fetch(new Request('https://dienst.example.org/api/warteliste', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Dora Beispiel', email: 'dora@example.org', datum: datum(), personen: 2, einwilligung: true })
+  }), env, { waitUntil() {}, passThroughOnException() {} });
+}
+
 const aufrufe = [];
 globalThis.fetch = async (adresse, wahl = {}) => {
   const ruf = `${wahl.method || 'GET'} ${adresse}`;
+  if (process.env.POST_UNLESBAR === '1' && ruf.endsWith('/api/mail/versand') && aufrufe.some(aufruf => /^POST \S+\/api\/sicherung/.test(aufruf))) {
+    return new Response('{"ok":false}', { status: 500 });
+  }
   let antwort = await dienst.fetch(new Request(adresse, wahl), env, { waitUntil() {}, passThroughOnException() {} });
   aufrufe.push(`${ruf} ${antwort.status}`);
   if (process.env.DIENST_OHNE_PRUEFSUMME === '1' && /^GET \S+\/api\/sicherung$/.test(ruf) && antwort.status === 200) {
