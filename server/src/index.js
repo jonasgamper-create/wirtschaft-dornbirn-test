@@ -503,23 +503,22 @@ export class Haus extends DurableObject {
    */
   async #inDenPostausgang(paket, haus) {
     const id = crypto.randomUUID();
-    const zeit = new Date().toISOString();
     const { sql } = this.ctx.storage;
-    const lege = hinaus => sql.exec(
-      'INSERT INTO postausgang (id, zeit, daten) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET daten = excluded.daten',
-      id, zeit, JSON.stringify({ paket, hinaus })
-    );
     const postfach = liesAdresse(haus?.testAn);
-    lege(postfach.ok ? 'unterwegs' : '');
+    sql.exec('INSERT INTO postausgang (id, zeit, daten) VALUES (?, ?, ?)', id, new Date().toISOString(),
+      JSON.stringify({ paket, hinaus: postfach.ok ? 'unterwegs' : '' }));
+    // Nur nachtragen, nie neu anlegen: waehrend Brevo antwortet, kann die Mail
+    // schon entfernt sein.
+    const trageNach = hinaus => sql.exec('UPDATE postausgang SET daten = ? WHERE id = ?', JSON.stringify({ paket, hinaus }), id);
     sql.exec('DELETE FROM postausgang WHERE id NOT IN (SELECT id FROM postausgang ORDER BY zeit DESC, rowid DESC LIMIT ?)', POST_HOECHSTENS);
     if (!postfach.ok) return { ok: true };
     const tag = jetztImHaus().datum;
     const bisher = this.#lies('postFenster', { tag: '', anzahl: 0 });
     const heute = bisher.tag === tag ? bisher.anzahl : 0;
-    if (heute >= POST_JE_TAG) { lege('tagesgrenze'); return { ok: true }; }
+    if (heute >= POST_JE_TAG) { trageNach('tagesgrenze'); return { ok: true }; }
     this.#schreib('postFenster', { tag, anzahl: heute + 1 });
     const ergebnis = await this.#anBrevo(anPostfach(paket, postfach.an));
-    lege(ergebnis.ok ? 'ja' : 'nein');
+    trageNach(ergebnis.ok ? 'ja' : 'nein');
     return ergebnis;
   }
 
@@ -537,6 +536,15 @@ export class Haus extends DurableObject {
     if (!this.#nurPostausgang()) return { ok: false, grund: 'unbekannt' };
     this.ctx.storage.sql.exec('DELETE FROM postausgang WHERE id = ?', String(id || ''));
     return { ok: true };
+  }
+
+  /**
+   * Jemand hat sich abgemeldet oder ausgetragen, und die Seite sagt "deine
+   * Adresse ist geloescht": dann liegt sie auch hier nicht mehr. Die Mails zu
+   * einem Eintrag erkennt man an seinem Token im Abmeldelink.
+   */
+  #postVergessen(token) {
+    if (token && this.#nurPostausgang()) this.ctx.storage.sql.exec('DELETE FROM postausgang WHERE instr(daten, ?) > 0', token);
   }
 
   /** Bei Brevo abgeben, mit dem Schluessel, der gerade gilt. */
@@ -682,20 +690,28 @@ export class Haus extends DurableObject {
    * Nachsehen, ob eine Domain, die beim Umstellen noch fehlte, inzwischen so
    * weit ist: der Knopf in der Wirt-Ansicht, und jede Nacht von selbst (alarm).
    * Schluessel und Postfach liegen schon hier - niemand muss sie noch einmal
-   * eintragen.
+   * eintragen. Druecken zwei Geraete zugleich, ist es eine Nachfrage: sonst
+   * kaeme jede Testmail doppelt.
    */
   async mailversandNachsehen() {
+    this.nachsehen ||= this.#seheNach().finally(() => { this.nachsehen = null; });
+    return this.nachsehen;
+  }
+
+  async #seheNach() {
     const haus = this.#mailHaus();
     if (!haus?.ersatz.length) return { ...this.mailversandStand(), fertig: [] };
     if (!this.#nochErlaubt('mailversandVersuche', VERSUCHE_JE_STUNDE)) return { ok: false, grund: 'zu_oft' };
-    const { fertig, schritte } = await pruefeSpaeter({ schluessel: haus.schluessel, an: haus.testAn, ersatz: haus.ersatz, konto: haus.konto });
+    const { fertig, schritte } = await pruefeSpaeter({
+      schluessel: haus.schluessel, an: haus.testAn, ersatz: haus.ersatz, konto: haus.konto,
+      vorDemVersand: () => this.#nochErlaubt('mailversandFenster', PRUEFUNGEN_JE_STUNDE)
+    });
     // Frisch gelesen: inzwischen kann das Haus zurueckgestellt oder einen
-    // neuen Schluessel eingetragen haben.
+    // neuen Schluessel eingetragen haben. Dann gilt das Ergebnis nicht mehr.
     const jetzt = this.#mailHaus();
-    if (fertig.length && jetzt?.schluessel === haus.schluessel) {
-      this.#geheimSchreib('mailversand', { ...jetzt, ersatz: jetzt.ersatz.filter(name => !fertig.includes(name)) });
-    }
-    return { ...this.mailversandStand(), fertig, schritte };
+    const gilt = jetzt?.schluessel === haus.schluessel;
+    if (gilt && fertig.length) this.#geheimSchreib('mailversand', { ...jetzt, ersatz: jetzt.ersatz.filter(name => !fertig.includes(name)) });
+    return { ...this.mailversandStand(), fertig: gilt ? fertig : [], schritte };
   }
 
   /** Schritt 3, falls noetig: zurueck - es gilt wieder, was in Cloudflare steht. */
@@ -716,13 +732,15 @@ export class Haus extends DurableObject {
    * Fuer die Pruef-Endpunkte (/api/mail/domain, /api/mail/pruefung): der
    * Aufruf bei Brevo mit dem Schluessel, mit dem gerade verschickt wird. Er
    * passiert hier im Dienst, damit der Schluessel ihn nie verlaesst - und nur
-   * fuer diese Pfade.
+   * fuer diese Pfade. Der Testdienst fragt nicht: im Konto des Hauses stehen
+   * auch die Mails an echte Gaeste, und er hat ein anderes Passwort.
    */
   async mailBrevo(pfad, { methode = 'GET', koerper = null } = {}) {
     const erlaubt = methode === 'GET'
       ? /^\/senders(\/domains)?$|^\/smtp\/statistics\/events\?[\w=&%.@+-]*$/.test(String(pfad))
       : methode === 'POST' && pfad === '/senders/domains';
     if (!erlaubt) return { ok: false, grund: 'pfad' };
+    if (this.#nurPostausgang()) return { ok: false, grund: 'testumgebung' };
     const env = this.#mailEnv();
     const schluessel = String(env?.BREVO_KEY || '');
     if (!schluessel) return { ok: false, grund: 'nicht_eingerichtet' };
@@ -1950,6 +1968,7 @@ export class Haus extends DurableObject {
     const ergebnis = antwortVomGast(this.#eventWarteliste(), token, art, new Date().toISOString());
     if (!ergebnis.ok) return ergebnis;
     this.#eventWartelisteSchreib(ergebnis.liste);
+    if (art === 'austragen') this.#postVergessen(ergebnis.eintrag.token);
     return { ok: true, art, titel: ergebnis.eintrag.titel };
   }
 
@@ -2280,6 +2299,7 @@ export class Haus extends DurableObject {
     const eintrag = this.#newsletterMitToken(String(token || ''));
     if (!eintrag) return { ok: false, grund: 'unbekannt' };
     const abdruck = await sperrschluessel(eintrag.email);
+    for (const { token: auch } of this.#newsletterVon(eintrag.email)) this.#postVergessen(auch);
     this.#newsletterLoesche(eintrag.email);
     this.ctx.storage.sql.exec(
       'INSERT INTO sperrliste (fingerabdruck, seit) VALUES (?, ?) ON CONFLICT(fingerabdruck) DO NOTHING',
@@ -4194,7 +4214,8 @@ export class Haus extends DurableObject {
       if (probe && !pruefungGilt(probe)) this.#geheimSchreib('mailversandProbe', null);
     });
     if (this.#nurPostausgang()) {
-      raeume('Postausgang', () => sql.exec('DELETE FROM postausgang WHERE zeit < ?', tagVersetzt(heute, -POST_TAGE)));
+      // Der Wecker kommt einmal am Tag: was bis zum naechsten Mal zu alt wuerde, geht jetzt.
+      raeume('Postausgang', () => sql.exec('DELETE FROM postausgang WHERE zeit < ?', new Date(Date.now() - (POST_TAGE - 1) * 86400000).toISOString()));
     }
 
     await this.#stelleWecker();

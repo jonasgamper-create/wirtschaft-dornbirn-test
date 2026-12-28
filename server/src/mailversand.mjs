@@ -261,6 +261,8 @@ export async function beglaubigeDomain(schluessel, name, { fetchImpl = fetch } =
   // Brevo hat "beglaubigt" gesagt und laesst sich nur nicht nachfragen: dann
   // gilt seine Antwort - die Testmails pruefen den Versand ohnehin.
   if (versuch.ok && !stand.ok) return { beglaubigt: true };
+  // Brevo kennt sie gar nicht (mehr): da hilft kein Warten, sie gehoert neu angelegt.
+  if (stand.status === 404) return { beglaubigt: false, grund: 'domain_fehlt' };
   const fehlt = stand.ok ? dnsLuecken(stand.daten) : [];
   return fehlt.length ? { beglaubigt: false, grund: 'dns_unvollstaendig', fehlt } : { beglaubigt: false, grund: 'nicht_beglaubigt' };
 }
@@ -276,7 +278,7 @@ export function testMail({ absender, nummer, gesamt, konto, nachtrag = false }) 
   const absaetze = [
     `Diese Testmail kommt von ${absender}. Steht oben als Absender genau diese Adresse? Dann ist sie in Ordnung.`,
     ...(nachtrag ? [
-      `Die Domain ${domainVon(absender)} ist jetzt auch im Brevo-Konto ${wessen} freigeschaltet. Ab sofort kommen ihre Mails von der eigenen Adresse.`,
+      `Die Domain ${domainVon(absender)} ist jetzt auch im Brevo-Konto ${wessen} freigeschaltet. Nimmt Brevo alle ${gesamt} Testmails an, kommen ihre Mails ab sofort von der eigenen Adresse.`,
       'Es ist nichts weiter zu tun, und diese Mail braucht keine Antwort.'
     ] : [
       `Der Dienst der Webseite hat sie über das Brevo-Konto ${wessen} verschickt, um zu prüfen, ob der Versand klappt. Am laufenden Versand hat sich dabei noch nichts geändert.`,
@@ -394,7 +396,10 @@ export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemV
     schluessel, an, konto: kontoInfo, fetchImpl, absender: TEST_ABSENDER.filter(({ email }) => !ersatz.includes(domainVon(email)))
   });
   schritte.push(...mails.schritte);
-  if (mails.grund) return ende(mails.grund, { konto: kontoInfo, domains });
+  // Ohne das Recht "Account" weiss der Dienst nicht, dass eugen.family noch
+  // fehlt, und verlangt sie. Mit dem Recht ginge es ohne sie: dann ist das der
+  // Handgriff, nicht die Domain.
+  if (mails.grund) return ende(!domains && mails.grund === 'absender_ungueltig' ? 'keine_berechtigung' : mails.grund, { konto: kontoInfo, domains });
   return { ok: true, schritte, konto: kontoInfo, domains, ersatz };
 }
 
@@ -402,16 +407,21 @@ export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemV
  * Nach dem Umstellen: ist eine Domain, die damals noch fehlte, jetzt so weit?
  * Dann beglaubigt der Dienst sie und schickt von ihren Adressen je eine
  * Testmail an dasselbe Postfach. Fertig ist sie erst, wenn Brevo alle annimmt.
+ * `vorDemVersand` ist dieselbe Grenze fuer Testmails wie in pruefeVersand.
  *
  * @returns {{ fertig: string[], schritte: object[] }}
  */
-export async function pruefeSpaeter({ schluessel, an, ersatz, konto = null, fetchImpl = fetch }) {
+export async function pruefeSpaeter({ schluessel, an, ersatz, konto = null, fetchImpl = fetch, vorDemVersand = null }) {
   const fertig = [];
   const schritte = [];
   for (const name of ersatz) {
     const b = await beglaubigeDomain(schluessel, name, { fetchImpl });
     schritte.push({ was: 'domain', name, ok: b.beglaubigt || null, grund: b.beglaubigt ? null : b.grund, ...(b.fehlt?.length ? { fehlt: b.fehlt } : {}) });
     if (!b.beglaubigt) continue;
+    if (vorDemVersand && !(await vorDemVersand())) {
+      schritte.push({ was: 'testmails', ok: false, grund: 'zu_oft' });
+      continue;
+    }
     const mails = await schickeTestmails({
       schluessel, an, konto, fetchImpl, nachtrag: true, absender: TEST_ABSENDER.filter(({ email }) => domainVon(email) === name)
     });

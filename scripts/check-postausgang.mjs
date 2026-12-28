@@ -170,6 +170,8 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   await loestAus('Wochenbericht', jetzt('/api/wochenbericht'), [{ von: haupt, an: 'veranstaltungen@wirtschaft-dornbirn.at', betreff: 'Wochenbericht: ' }]);
   check('Ohne Schluessel ist dabei nichts hinausgegangen', hinaus.length === 0, hinaus.map(ruf => ruf.adresse).join());
 
+  check('Die Wochenkarte schickt auf Knopfdruck nur, wer das Passwort des Hauses hat', (await ruf('/api/wochenkarte', {}, { schluessel: 'falsch' })).status === 401);
+
   // Jeder Link in jeder Mail fuehrt irgendwohin: beim Dienst selbst, oder auf
   // eine Seite, die es unter der Testadresse gibt.
   const weiterleitungen = lies('site/_redirects').split('\n').filter(zeile => zeile.startsWith('/')).map(zeile => zeile.split(/\s+/)[0]);
@@ -215,6 +217,19 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   check('Entfernen: nur mit dem Hausschluessel', (await ruf('/api/mail/versand/entfernen', { id: vorher[3] }, { schluessel: 'falsch' })).status === 401);
   await ruf('/api/mail/versand/entfernen', { id: vorher[3] });
   check('Entfernen: genau die eine', (await d.stand()).ausgang.map(mail => mail.id).join() === vorher.filter((_, i) => i !== 3).join());
+
+  // Wer sich abmeldet oder austraegt, liest "deine Adresse ist geloescht" - dann ist sie es auch hier.
+  const anZeilen = async an => (await d.stand()).ausgang.filter(mail => mail.an === an).map(mail => mail.betreff);
+  const abmelden = seiten.findLast(seite => seite.was.startsWith('Wochenkarte')).text.match(/\/newsletter\/weg\?t=([^"&]+)/)[1];
+  check('Vor dem Abmelden liegen zwei Anmeldungen und die Wochenkarte da', (await anZeilen('gerda@example.org')).length === 3, (await anZeilen('gerda@example.org')).join(' | '));
+  await d.haus.newsletterWeg(abmelden);
+  check('Abgemeldet: keine Mail an diese Adresse liegt mehr da - auch nicht von der anderen Liste', (await anZeilen('gerda@example.org')).length === 0, (await anZeilen('gerda@example.org')).join(' | '));
+  const uebrig = (await d.stand()).ausgang.length;
+  const [erster] = d.liesEinstellung('eventWarteliste');
+  await d.haus.eventWartelisteAntwort(erster.token, 'austragen');
+  check('Ausgetragen: genau die Mails zu diesem Eintrag sind weg', (await d.stand()).ausgang.length === uebrig - 2 && (await anZeilen('emil@example.org')).length === 2 && !(await anZeilen('emil@example.org')).some(betreff => betreff.includes(erster.titel)),
+    (await anZeilen('emil@example.org')).join(' | '));
+  check('Und alle anderen Mails liegen noch da', (await anZeilen('anna@example.org')).length === 2 && (await anZeilen('uri@eugen.family')).length === 2);
   check('Der Postausgang steht in keiner Sicherung', !JSON.stringify(await d.haus.sicherung()).includes('Tisch reserviert: '));
 }
 
@@ -265,6 +280,24 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   const zettel = await d.ruf(`/post/${ausgang.find(mail => mail.hinaus === 'ja' && mail.betreff.startsWith('Tageszettel')).id}`, null, { schluessel: '' });
   check('Mit Postfach: die Kopie des Tageszettels steht im Kopf der Mail', zettel.text.includes('kopie: kopie@example.org'));
 
+  // Im Brevo-Konto des Hauses stehen auch die Mails an echte Gaeste. Der
+  // Testdienst hat ein anderes Passwort und schlaegt dort nichts nach.
+  hinaus = [];
+  const nachschlagen = [await d.ruf('/api/mail/pruefung?email=gast@example.org'), await d.ruf('/api/mail/domain'), await d.ruf('/api/mail/domain', { domain: 'example.org' })];
+  check('Mit Postfach: der Testdienst fragt das Brevo-Konto nicht nach Mails und legt dort nichts an',
+    nachschlagen.every(antwort => antwort.daten.ok === false && antwort.daten.grund === 'testumgebung') && hinaus.length === 0, JSON.stringify(nachschlagen.map(antwort => antwort.daten)));
+
+  // Waehrend Brevo antwortet, wird die Mail entfernt: sie kommt nicht wieder.
+  const ruhig = globalThis.fetch;
+  globalThis.fetch = async (...args) => {
+    for (const mail of (await d.stand()).ausgang.filter(zeile => zeile.hinaus === 'unterwegs')) await d.ruf('/api/mail/versand/entfernen', { id: mail.id });
+    return ruhig(...args);
+  };
+  const davor = (await d.stand()).ausgang.map(mail => mail.id).join();
+  await d.ruf('/api/wochenbericht', {});
+  globalThis.fetch = ruhig;
+  check('Entfernt, waehrend sie hinausgeht: sie taucht nicht wieder auf', (await d.stand()).ausgang.map(mail => mail.id).join() === davor);
+
   // Nimmt Brevo eine nicht an, steht das in der Liste - und der Kopf des Kastens nennt den Grund.
   brevo = () => [403, { code: 'permission_denied', message: 'Your SMTP account is not yet activated' }];
   const laut = console.error;
@@ -278,12 +311,17 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   // Das Tageskontingent gehoert den echten Gaesten: vierzig am Tag, dann ist Schluss - bis morgen.
   hinaus = [];
   for (let i = 0; i < POST_JE_TAG; i += 1) await d.ruf('/api/tageszettel', {});
-  const amTag = 5 + mailsHinaus().length;
+  const amTag = 6 + mailsHinaus().length;
   check('Hoechstens vierzig am Tag gehen hinaus, die uebrigen liegen da und sagen es', amTag === POST_JE_TAG && (await d.stand()).ausgang[0].hinaus === 'tagesgrenze', String(amTag));
   uhrAuf(`${DIENSTAG}T07:00:00Z`);
   hinaus = [];
   await d.ruf('/api/tageszettel', {});
   check('Am naechsten Tag geht es weiter', mailsHinaus().length === 1 && (await d.stand()).ausgang[0].hinaus === 'ja');
+  // Auch wenn sie alle zugleich hinauswollen: nicht mehr als vierzig hinaus, nicht mehr als vierzig im Postausgang.
+  hinaus = [];
+  await Promise.all(Array.from({ length: POST_JE_TAG + 15 }, () => d.haus.tageszettel()));
+  check('Alle zugleich: die Tagesgrenze haelt, und es liegen hoechstens vierzig da',
+    mailsHinaus().length === POST_JE_TAG - 1 && (await d.stand()).ausgang.length === POST_HOECHSTENS, `${mailsHinaus().length} hinaus, ${(await d.stand()).ausgang.length} liegen`);
 
   await d.ruf('/api/mail/versand/zurueck', {});
   hinaus = [];
@@ -302,14 +340,15 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   }
   const ausgang = (await d.stand()).ausgang;
   check('Es bleiben die vierzig neuesten, die neueste oben', ausgang.length === POST_HOECHSTENS && ausgang[0].zeit > ausgang.at(-1).zeit && ausgang.at(-1).zeit === `${HEUTE}T09:00:03.000Z`, `${ausgang.length} ${ausgang.at(-1)?.zeit}`);
-  // Aufgeraeumt wird nachts um drei: am 14. Tag liegen sie noch, am Tag darauf nicht mehr.
+  // Aufgeraeumt wird einmal am Tag, nachts um drei. Keine wird aelter als vierzehn Tage:
+  // was es bis zum naechsten Mal wuerde, geht schon jetzt.
   const nach = tage => new Date(Date.parse(`${HEUTE}T03:00:05Z`) + tage * 86400000).toISOString();
-  uhrAuf(nach(POST_TAGE));
+  uhrAuf(nach(POST_TAGE - 1));
   await d.klingle();
   const noch = (await d.stand()).ausgang.length;
-  uhrAuf(nach(POST_TAGE + 1));
+  uhrAuf(nach(POST_TAGE));
   await d.klingle();
-  check('Nach vierzehn Tagen sind sie weg', noch === POST_HOECHSTENS && (await d.stand()).ausgang.length === 0, String(noch));
+  check('Nach dreizehn Tagen liegen sie noch da, nach vierzehn nicht mehr', noch === POST_HOECHSTENS && (await d.stand()).ausgang.length === 0, String(noch));
   check('Und Brevo hat davon nichts gehoert', hinaus.length === 0);
 }
 

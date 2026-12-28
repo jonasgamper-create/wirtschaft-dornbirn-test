@@ -3094,29 +3094,63 @@ async function maleMailAusgang(ausgang) {
   byId('mailAusgang').replaceChildren(...zeilen);
 }
 
-/** Es hat sich etwas getan, und der Kasten steht offen: die Liste neu holen. */
+/** Wann zuletzt etwas geklappt hat, und woran es seither scheitert. */
+function maleMailZuletzt(z) {
+  const teile = [];
+  if (z?.ok) teile.push(`Zuletzt erfolgreich verschickt: ${mailZeit(z.ok)}.`);
+  if (z?.fehler && (!z.ok || Date.parse(z.fehler.zeit) > Date.parse(z.ok))) {
+    teile.push(`Letzter Fehler beim Versand (${mailZeit(z.fehler.zeit)}): ${mailGrund(z.fehler.art)}`);
+  }
+  byId('mailZuletzt').textContent = teile.join(' ');
+  byId('mailZuletzt').hidden = !teile.length;
+}
+
+/**
+ * Es hat sich etwas getan, und der Kasten steht offen: die Liste neu holen.
+ * War der Dienst beim Laden nicht erreichbar, holt das den ganzen Kasten nach.
+ */
 let mailAusgangUhr = 0;
+let mailAbruf = 0;
 function frischeMailAusgang() {
-  if (!mailStandZuletzt?.ausgang || !byId('mailKasten').open) return;
+  if ((mailStandZuletzt?.ok && !mailStandZuletzt.ausgang) || !byId('mailKasten').open) return;
   clearTimeout(mailAusgangUhr);
   // Eine Sekunde spaeter: die Mail entsteht erst nach der Buchung.
   mailAusgangUhr = setTimeout(async () => {
+    mailAbruf += 1;
+    const nummer = mailAbruf;
     const stand = await holeMailversand(hausToken());
-    if (stand?.ausgang) maleMailAusgang(stand.ausgang);
+    // Inzwischen kam etwas Neueres: die alte Antwort zaehlt nicht mehr.
+    if (nummer !== mailAbruf || !stand?.ok) return;
+    if (!mailStandZuletzt?.ok) return maleMailStand(stand);
+    maleMailAusgang(stand.ausgang);
+    maleMailZuletzt(stand.zuletzt);
   }, 1000);
 }
 
+/** Was „Jetzt nachsehen“ ergeben hat - als Meldung unter dem Kasten. */
+function mailNachgesehen({ aktiv, ersatz, fertig, schritte = [] }) {
+  if (!aktiv) return ['Inzwischen wurde zurückgestellt – hier ist nichts mehr nachzusehen.'];
+  if (fertig.length) return [`${fertig.join(' und ')} ist jetzt freigeschaltet: Ab sofort kommen auch diese Mails von der eigenen Adresse.`, 'gut'];
+  if (!ersatz.length) return ['Schon erledigt: Alle Mails kommen inzwischen von der eigenen Adresse.', 'gut'];
+  // Nur was bei Brevo oder im DNS liegt, erledigt sich von selbst. Alles andere
+  // braucht einen Handgriff, und der Text dazu steht schon oben (MAIL_GRUENDE).
+  const grund = schritte.find(s => !s.ok)?.grund;
+  return ['dns_unvollstaendig', 'nicht_beglaubigt'].includes(grund)
+    ? ['Bei Brevo ist es noch nicht so weit (siehe oben). Die Webseite sieht jede Nacht von selbst nach.']
+    : [mailGrund(grund), 'fehler'];
+}
+
 function maleMailStand(stand) {
+  mailAbruf += 1;
   mailStandZuletzt = stand;
   mailPruefung = stand?.pruefung?.id || '';
   maleMailAusgang(stand?.ausgang);
   byId('mailErsatzKasten').hidden = !stand?.ersatz?.length;
   const feld = byId('mailStand');
   const form = byId('mailForm');
-  const zuletzt = byId('mailZuletzt');
   byId('mailUmstellenKasten').hidden = true;
   byId('mailZurueckKasten').hidden = true;
-  zuletzt.hidden = true;
+  maleMailZuletzt(stand?.erlaubt ? stand.zuletzt : null);
   if (!stand?.ok) {
     feld.textContent = mailGrund(stand?.grund);
     feld.dataset.art = 'offen';
@@ -3139,7 +3173,7 @@ function maleMailStand(stand) {
     const wohin = stand.ausgang ? ` Unter dieser Adresse kommen sie nur bei ${stand.postfach} an – kein Gast bekommt eine.` : '';
     feld.textContent = `Umgestellt: Seit ${mailZeit(stand.seit)} gehen alle Mails über euer Brevo-Konto${konto} (Schlüssel ${stand.schluessel}).${wohin}${absender}`;
     feld.dataset.art = 'gut';
-    byId('mailErsatz').textContent = `Bei Brevo fehlt noch ${stand.ersatz.join(' und ')}. Bis dahin kommen die Mails der Kulturhaus-Warteliste und der Terminliste `
+    byId('mailErsatz').textContent = `Bei Brevo fehlt noch ${(stand.ersatz || []).join(' und ')}. Bis dahin kommen die Mails der Kulturhaus-Warteliste und der Terminliste `
       + `von ${stand.absender.haupt}; Antworten gehen trotzdem an tickets@ und uri@eugen.family. Die Webseite sieht jede Nacht nach und stellt dann von selbst um.`;
     byId('mailZurueckKasten').hidden = false;
     byId('mailPruefen').textContent = 'Neuen Schlüssel prüfen';
@@ -3157,16 +3191,6 @@ function maleMailStand(stand) {
     const { zahl, von } = testmails(stand.pruefung.ersatz);
     sag('mailInfo', `Geprüft um ${mailUhr(stand.pruefung.geprueftAm)} mit dem Schlüssel ${stand.pruefung.schluessel}: An ${stand.pruefung.an} sind ${zahl} Testmails unterwegs, je eine von ${von}. `
       + `Sind alle ${zahl} angekommen, jede mit ihrem Absender (bitte auch im Spam-Ordner nachsehen)? Dann jetzt umstellen. Die Prüfung gilt bis ${mailUhr(stand.pruefung.gueltigBis)} Uhr.`, 'gut');
-  }
-  const z = stand.zuletzt;
-  if (z?.fehler || z?.ok) {
-    const teile = [];
-    if (z.ok) teile.push(`Zuletzt erfolgreich verschickt: ${mailZeit(z.ok)}.`);
-    if (z.fehler && (!z.ok || Date.parse(z.fehler.zeit) > Date.parse(z.ok))) {
-      teile.push(`Letzter Fehler beim Versand (${mailZeit(z.fehler.zeit)}): ${mailGrund(z.fehler.art)}`);
-    }
-    zuletzt.textContent = teile.join(' ');
-    zuletzt.hidden = !teile.length;
   }
 }
 
@@ -3187,7 +3211,7 @@ async function verdrahteMailversand() {
       const warum = {
         keine_karte: 'Es gibt noch keine Mittagskarte – zuerst im Reiter karte eine veröffentlichen.',
         kommende_woche: 'Der Menüplan gilt erst ab einem späteren Montag – so lange wartet auch diese Mail.',
-        woche_zu: 'Diese Woche ist zu – dann kommt auch keine Wochenkarte.'
+        woche_zu: 'Diese Woche wird nicht mehr gekocht – dann kommt auch keine Wochenkarte.'
       }[antwort?.grund];
       if (!antwort?.ok || warum) return sag('mailAusgangInfo', warum || mailGrund(antwort?.grund), 'fehler');
       if (antwort.abonnenten === 0) return sag('mailAusgangInfo', 'Noch niemand hat die Mittagskarte abonniert und die Anmeldung in der Mail bestätigt.', 'fehler');
@@ -3203,8 +3227,7 @@ async function verdrahteMailversand() {
     if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
     maleMailStand(antwort);
     maleMailSchritte(antwort.schritte, true);
-    if (antwort.fertig.length) sag('mailInfo', `${antwort.fertig.join(' und ')} ist jetzt freigeschaltet: Ab sofort kommen auch diese Mails von der eigenen Adresse.`, 'gut');
-    else sag('mailInfo', 'Bei Brevo ist es noch nicht so weit (siehe oben). Die Webseite sieht jede Nacht von selbst nach.');
+    sag('mailInfo', ...mailNachgesehen(antwort));
   });
 
   // Erst die Knoepfe verdrahten, dann laden: sonst schickte ein frueher
