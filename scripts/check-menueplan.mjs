@@ -301,8 +301,37 @@ for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/men
   check('Die Karte bekommt die geschlossenen Tage vom Dienst', (await ladePlan()).plan.geschlossen?.join() === woche.join());
 }
 
+// Das Tageskaestchen im Takeaway zeigt genau, was der Dienst an dem Tag
+// verkauft. Bis 29.12.2026 stand nur das erste Gericht da, auch wenn es zwei
+// gab, und auch eines, das es nur am Tisch gibt.
+{
+  const seite = await readFile(path.join(root, 'site/takeaway.js'), 'utf8');
+  const stueck = seite.slice(seite.indexOf('async function zeigeWochengerichte('), seite.indexOf('/** Wird von zeigeTage() gesetzt'));
+  const gericht = (name, takeaway = true) => ({ name, beilage: '', allergene: '', takeaway });
+  const woche = {
+    montag: '2027-01-11', preise: { mittag: 12.5, vital: 13.5 }, fenster: '', alacarte: [], alacarteFenster: '',
+    tage: [[gericht('gulasch')], [gericht('kalbsleber'), gericht('käshörnle')], [gericht('backhendl', false), gericht('lasagne')], [gericht('fondue', false)], []]
+      .map(gerichte => ({ gerichte })),
+    vital: [{ titel: 'vital-gericht', ...gericht('lachs') }, { titel: 'vegi-gericht', ...gericht('maultaschen', false) }]
+  };
+  const element = () => ({ dataset: {}, kinder: [], append(...kinder) { this.kinder.push(...kinder); } });
+  const zeige = new Function('holeMenueplan', 'document', 'alsPreis', `${stueck}; return zeigeWochengerichte;`)(
+    async () => ({ ok: true, plan: woche }), { createElement: element }, wert => `€ ${wert}`);
+  const knoepfe = Array.from({ length: 5 }, element);
+  await zeige(knoepfe, '2027-01-11');
+  knoepfe.forEach((knopf, i) => {
+    const steht = knopf.kinder.map(zeile => zeile.kinder.map(teil => teil.textContent).join(' ')).join(', ');
+    const verkauft = takeawayAusPlan(woche, `2027-01-${11 + i}`).gruppen.flatMap(gruppe => gruppe.gerichte)
+      .map(eintrag => `${eintrag.name.replace(/^[\w-]+: /, '')} € ${eintrag.preis}`).join(', ');
+    check(`Takeaway, Tag ${i + 1}: im Kaestchen steht, was es zu bestellen gibt`, steht === verkauft && steht.includes('lachs'), `${steht} / ${verkauft}`);
+  });
+  const zu = Object.assign(element(), { dataset: { zu: '' } });
+  await zeige([zu], '2027-01-11');
+  check('Takeaway: an einem geschlossenen Tag steht nichts', zu.kinder.length === 0);
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Woche, Ersatzwoche, Fortschreibung, geschlossene Tage und QR-Ziele geprüft (${kennungen.length} Kennungen).`);
+console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Tageskästchen, Woche, Ersatzwoche, Fortschreibung, geschlossene Tage und QR-Ziele geprüft (${kennungen.length} Kennungen).`);

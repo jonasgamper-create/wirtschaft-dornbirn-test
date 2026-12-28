@@ -107,6 +107,9 @@ const kopf = (kicker, titel) => `<tr><td style="padding:28px 28px 8px;">
 
 const zeile = (was, wert) => `<tr><td style="padding:2px 28px;"><p style="margin:0;font:400 15px/1.7 Helvetica,Arial,sans-serif;color:#11110f;"><span style="color:#6a655c;">${escapeHtml(was)}:</span> ${escapeHtml(wert)}</p></td></tr>`;
 
+/** „1 Gast“, „2 Gäste“ – und „0 Gäste“. */
+const mehrzahl = (zahl, eins, viele) => `${zahl} ${zahl === 1 ? eins : viele}`;
+
 const knopf = (adresse, beschriftung, farbe = '#244635') => `<tr><td style="padding:18px 28px 4px;">
 <a href="${escapeHtml(adresse)}" style="display:inline-block;padding:14px 26px;background:${farbe};color:#ffffff;font:800 12px/1 Helvetica,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-radius:999px;">${escapeHtml(beschriftung)}</a></td></tr>`;
 
@@ -350,7 +353,7 @@ export function wartelisteFreiMail({ name, tag, personen, buchungsLink }) {
   return {
     betreff: `Frei geworden: ${langesDatum(tag)} mittags`,
     html,
-    text: `${name}, für ${langesDatum(tag)} ist mittags Platz für ${personen} Personen frei geworden.\n\n`
+    text: `${name}, für ${langesDatum(tag)} ist mittags Platz für ${mehrzahl(personen, 'Person', 'Personen')} frei geworden.\n\n`
       + `Jetzt reservieren: ${buchungsLink}\n\nDer Platz ist nicht reserviert – wer zuerst bucht, hat ihn.\n`
   };
 }
@@ -361,20 +364,22 @@ export function wartelisteFreiMail({ name, tag, personen, buchungsLink }) {
  * Dienstes: bleibt diese Mail aus, klemmt etwas.
  */
 export function tageszettelMail({ tag, reservierungen, personen, vorbestellungen, portionen, karteDa, warteliste, geschlossen }) {
+  const amTisch = `${reservierungen} (${mehrzahl(personen, 'Person', 'Personen')})`;
+  const mitgenommen = `${vorbestellungen} (${mehrzahl(portionen, 'Portion', 'Portionen')})`;
   const zeilen = [
     kopf('Tageszettel', langesDatum(tag)),
-    zeile('Reservierungen', `${reservierungen} (${personen} Personen)`),
-    zeile('Takeaway-Vorbestellungen', `${vorbestellungen} (${portionen} Portionen)`),
+    zeile('Reservierungen', amTisch),
+    zeile('Takeaway-Vorbestellungen', mitgenommen),
     zeile('Mittagskarte', karteDa ? 'liegt bereit' : 'FEHLT – bitte hochladen'),
   ];
   if (warteliste > 0) zeilen.push(zeile('Warteliste heute', String(warteliste)));
   if (geschlossen) zeilen.push(zeile('Achtung', 'Dieser Tag ist als GESCHLOSSEN markiert'));
   zeilen.push(`<tr><td style="padding:14px 28px 18px;"><p style="margin:0;font:400 12px/1.6 Helvetica,Arial,sans-serif;color:#8f887b;">Diese Mail kommt werktags um 8 Uhr, solange der Dienst läuft. Bleibt sie aus, bitte nachsehen.</p></td></tr>`);
   return {
-    betreff: `Tageszettel ${langesDatum(tag)}: ${reservierungen} Reservierungen, ${vorbestellungen} Vorbestellungen${karteDa ? '' : ' – KARTE FEHLT'}`,
+    betreff: `Tageszettel ${langesDatum(tag)}: ${mehrzahl(reservierungen, 'Reservierung', 'Reservierungen')}, ${mehrzahl(vorbestellungen, 'Vorbestellung', 'Vorbestellungen')}${karteDa ? '' : ' – KARTE FEHLT'}`,
     html: rahmen('Tageszettel', zeilen.join('')),
-    text: `Tageszettel ${langesDatum(tag)}\n\nReservierungen: ${reservierungen} (${personen} Personen)\n`
-      + `Takeaway-Vorbestellungen: ${vorbestellungen} (${portionen} Portionen)\n`
+    text: `Tageszettel ${langesDatum(tag)}\n\nReservierungen: ${amTisch}\n`
+      + `Takeaway-Vorbestellungen: ${mitgenommen}\n`
       + `Mittagskarte: ${karteDa ? 'liegt bereit' : 'FEHLT'}\n`
       + (warteliste > 0 ? `Warteliste: ${warteliste}\n` : '')
       + (geschlossen ? 'ACHTUNG: Tag ist als geschlossen markiert\n' : '')
@@ -387,25 +392,27 @@ export function tageszettelMail({ tag, reservierungen, personen, vorbestellungen
  * das, wofuer die teuren Werkzeuge ihre Premium-Stufe verlangen.
  */
 export function wochenberichtMail({ von, bis, tage, gaeste, reservierungen, nichtDa, bestellungen, portionen, umsatz, bestseller }) {
+  const alsGaeste = zahl => mehrzahl(zahl, 'Gast', 'Gäste');
+  const alsPortionen = zahl => mehrzahl(zahl, 'Portion', 'Portionen');
   const zeilen = [
     kopf('Wochenbericht', `${langesDatum(von)} – ${langesDatum(bis)}`),
-    zeile('Reservierungen', `${reservierungen} (${gaeste} Gäste)`),
+    zeile('Reservierungen', `${reservierungen} (${alsGaeste(gaeste)})`),
     zeile('Nicht erschienen', String(nichtDa)),
-    zeile('Takeaway-Bestellungen', `${bestellungen} (${portionen} Portionen, € ${umsatz.toFixed(2).replace('.', ',')})`),
+    zeile('Takeaway-Bestellungen', `${bestellungen} (${alsPortionen(portionen)}, ${preis(umsatz)})`),
   ];
   for (const eintragTag of tage) {
-    zeilen.push(zeile(eintragTag.name, `${eintragTag.gaeste} Gäste · ${eintragTag.portionen} Portionen Takeaway`));
+    zeilen.push(zeile(eintragTag.name, `${alsGaeste(eintragTag.gaeste)} · ${alsPortionen(eintragTag.portionen)} Takeaway`));
   }
   if (bestseller.length) {
     zeilen.push(`<tr><td style="padding:14px 28px 2px;"><p style="margin:0;font:800 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8c292b;">Bestseller</p></td></tr>`);
-    for (const gericht of bestseller) zeilen.push(zeile(gericht.name, `${gericht.portionen} Portionen`));
+    for (const gericht of bestseller) zeilen.push(zeile(gericht.name, alsPortionen(gericht.portionen)));
   }
   return {
-    betreff: `Wochenbericht: ${gaeste} Gäste, ${portionen} Portionen Takeaway`,
+    betreff: `Wochenbericht: ${alsGaeste(gaeste)}, ${alsPortionen(portionen)} Takeaway`,
     html: rahmen('Wochenbericht', zeilen.join('')),
-    text: `Wochenbericht ${von} bis ${bis}\n\nReservierungen: ${reservierungen} (${gaeste} Gäste)\n`
-      + `Nicht erschienen: ${nichtDa}\nTakeaway: ${bestellungen} Bestellungen, ${portionen} Portionen, € ${umsatz.toFixed(2)}\n`
-      + tage.map(t => `${t.name}: ${t.gaeste} Gäste, ${t.portionen} Portionen`).join('\n')
+    text: `Wochenbericht ${von} bis ${bis}\n\nReservierungen: ${reservierungen} (${alsGaeste(gaeste)})\n`
+      + `Nicht erschienen: ${nichtDa}\nTakeaway: ${mehrzahl(bestellungen, 'Bestellung', 'Bestellungen')}, ${alsPortionen(portionen)}, ${preis(umsatz)}\n`
+      + tage.map(t => `${t.name}: ${alsGaeste(t.gaeste)}, ${alsPortionen(t.portionen)}`).join('\n')
       + (bestseller.length ? `\n\nBestseller:\n${bestseller.map(b => `${b.name}: ${b.portionen}`).join('\n')}` : '')
   };
 }

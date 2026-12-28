@@ -1348,10 +1348,13 @@ async function zeigeWochengerichte(knoepfe, streifenMontag) {
   const antwort = await holeMenueplan().catch(() => null);
   const plan = antwort?.ok ? antwort.plan : null;
   if (!plan || plan.montag > streifenMontag || !Array.isArray(plan.tage)) return;
+  // Was nur am Tisch zu haben ist, steht hier nicht - bestellen laesst es
+  // sich nicht (server/src/menueplan.mjs nimmt dieselbe Regel).
+  const zumMitnehmen = liste => (Array.isArray(liste) ? liste : [])
+    .filter(gericht => gericht?.name && gericht.takeaway !== false);
   // Vital und Vegi gelten die ganze Woche - sie stehen als leise Begleiter
   // unter dem Tagesgericht in jedem Kaestchen (Wunsch vom 09.09.).
-  const begleiter = (Array.isArray(plan.vital) ? plan.vital : [])
-    .filter(extra => extra?.name);
+  const begleiter = zumMitnehmen(plan.vital);
 
   const gerichtZeile = (titel, wert, leise = false) => {
     const zeile = document.createElement('span');
@@ -1365,13 +1368,15 @@ async function zeigeWochengerichte(knoepfe, streifenMontag) {
   };
 
   knoepfe.forEach((knopf, index) => {
-    const gericht = plan.tage[index]?.gerichte?.[0];
-    if (!gericht?.name || 'zu' in knopf.dataset) return;
-    // "mittagsgericht:" ist im Kaestchen Rauschen - der Streifen heisst schon so.
-    knopf.append(gerichtZeile(
-      String(gericht.name).replace(/^mittagsgericht:\s*/i, ''),
-      Number(gericht.preis ?? plan.preise?.mittag)
-    ));
+    if ('zu' in knopf.dataset) return;
+    // An manchen Tagen gibt es zwei Tagesgerichte - beide stehen da.
+    for (const gericht of zumMitnehmen(plan.tage[index]?.gerichte)) {
+      knopf.append(gerichtZeile(
+        // "mittagsgericht:" ist im Kaestchen Rauschen - der Streifen heisst schon so.
+        String(gericht.name).replace(/^mittagsgericht:\s*/i, ''),
+        Number(gericht.preis ?? plan.preise?.mittag)
+      ));
+    }
     for (const extra of begleiter) {
       knopf.append(gerichtZeile(
         String(extra.name),
