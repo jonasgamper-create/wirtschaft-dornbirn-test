@@ -72,7 +72,11 @@
     // nicht unter der Hauptadresse. Wer dort bucht, hat gebucht.
     // Die Sandkiste heisst dagegen probe-wirtschaft-dornbirn.pages.dev und
     // steht unten bei der Probe. Siehe docs/vorgehen-webseite.md.
-    "ALLOWED_ORIGINS": "https://wirtschaft-dornbirn.at,https://www.wirtschaft-dornbirn.at,https://neu.wirtschaft-dornbirn.at,https://wirtschaft-dornbirn.pages.dev,https://jonasgamper-create.github.io,http://localhost:4321,http://localhost:4322,http://localhost:4323",
+    //
+    // wirtschaft-dornbirn-haus.pages.dev ist die eigene Adresse des Projekts,
+    // das die Domain bekommt (Etappe 5). So laesst es sich ganz pruefen,
+    // bevor die Domain bei Cloudflare liegt.
+    "ALLOWED_ORIGINS": "https://wirtschaft-dornbirn.at,https://www.wirtschaft-dornbirn.at,https://neu.wirtschaft-dornbirn.at,https://wirtschaft-dornbirn-haus.pages.dev,https://wirtschaft-dornbirn.pages.dev,https://jonasgamper-create.github.io,http://localhost:4321,http://localhost:4322,http://localhost:4323",
 
     // Die eigene Adresse fuer Links in automatisch versendeten Mails - der
     // Wochenkarten-Versand hat keine Anfrage, aus der er sie lesen koennte.

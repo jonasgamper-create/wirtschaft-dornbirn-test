@@ -63,6 +63,7 @@ const FAELLE = [
   ['www.wirtschaft-dornbirn.at', '', false],
   ['wirtschaft-dornbirn.pages.dev', '', false],
   ['067146d4.wirtschaft-dornbirn.pages.dev', '', false],
+  ['wirtschaft-dornbirn-haus.pages.dev', '', false],
   ['jonasgamper-create.github.io', '', false],
   ['wirtschaft-dornbirn.at', '?probe=1', true],
   ['neu.wirtschaft-dornbirn.at', '', false],
@@ -333,13 +334,14 @@ if (heute) {
   // Nach Etappe 7 (docs/uebergabe-wirtschaft.md) sind die alten Adressen von
   // Hand aus der ERSTEN Liste genommen. Der Befehl darf sie bei einem
   // spaeteren Lauf nicht zurueckbringen, und beide Schranken stehen weiter.
-  const ALT = ['https://wirtschaft-dornbirn.pages.dev', 'https://jonasgamper-create.github.io'];
+  const ALT = ['https://wirtschaft-dornbirn.pages.dev', 'https://wirtschaft-dornbirn-haus.pages.dev', 'https://jonasgamper-create.github.io'];
   const nachEtappe7 = umzug.danach['server/wrangler.jsonc'].replace(/"ALLOWED_ORIGINS": "([^"]*)"/,
     (ganz, liste) => `"ALLOWED_ORIGINS": "${liste.split(',').filter(eintrag => !ALT.includes(eintrag.trim())).join(',')}"`);
   const spaeter = await stelleUm(ZIEL, { wranglerVorher: nachEtappe7 });
   const listenSpaeter = pruefeSchranke2(spaeter.danach['server/wrangler.jsonc'], 'Nach Etappe 7: ');
   pruefe('Nach Etappe 7: das Beispiel nimmt die alten Adressen nicht aus der ersten Liste (und nur aus ihr)',
-    herkuenfte(nachEtappe7).length === 2 && ALT.every(alt => !herkuenfte(nachEtappe7)[0].includes(alt) && herkuenfte(nachEtappe7)[1].includes(alt)));
+    herkuenfte(nachEtappe7).length === 2 && ALT.every(alt => !herkuenfte(nachEtappe7)[0].includes(alt))
+    && herkuenfte(nachEtappe7)[1].join() === herkuenfte(umzug.danach['server/wrangler.jsonc'])[1].join());
   pruefe('Nach Etappe 7: ein weiterer Lauf des Umstell-Befehls bricht ab oder aendert die Listen',
     spaeter.status === 0 && spaeter.danach['server/wrangler.jsonc'] === nachEtappe7);
   pruefe('Nach Etappe 7: die neue Adresse erreicht den echten Dienst nicht mehr',
@@ -359,7 +361,8 @@ if (heute) {
     ['https://wirtschaft-dornbirn.pages.dev', true, true], // die echte Seite heute, ?probe=1 laeuft dort
     ['https://wirtschaft-dornbirn.at', true, true], // die echte Seite nach dem Umzug
     ['https://www.wirtschaft-dornbirn.at', true, true],
-    ['https://neu.wirtschaft-dornbirn.at', true, false] // echt, steht bewusst nicht bei der Probe
+    ['https://neu.wirtschaft-dornbirn.at', true, false], // echt, steht bewusst nicht bei der Probe
+    ['https://wirtschaft-dornbirn-haus.pages.dev', true, false] // das Projekt des Hauses, bevor die Domain dazukommt
   ]) {
     pruefe(`Umzugspruefung: der ECHTE Dienst soll ${adresse} ${echterDienst ? 'annehmen' : 'abweisen'} - die Regel sagt das Gegenteil`,
       sollAnnehmen('Echtbetrieb', adresse, heute[1]) === echterDienst);
