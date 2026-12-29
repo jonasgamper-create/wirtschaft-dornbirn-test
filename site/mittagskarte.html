@@ -166,8 +166,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .laden{color:var(--grau)}
 
 /* Am Handy nur die Knoepfe: der Satz kostete 60 px, die Knoepfe sind Weg
-   genug. Die Leiste war 179 px hoch - ein Fuenftel des Bildschirms. */
-@media(max-width:560px){.leiste p{display:none}.leiste{gap:10px}}
+   genug. Die Leiste war 179 px hoch - ein Fuenftel des Bildschirms. Was das
+   Haus vor dem Drucken wissen muss (data-art, mittagskarte.js), bleibt stehen. */
+@media(max-width:560px){.leiste p:not([data-art]){display:none}.leiste{gap:10px}}
 @media print{.leiste{display:none}}
 
 /* Zum Lesen auf Telefon und Tablet (29.12.2026): dieselbe Karte in einer
@@ -177,7 +178,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    wird immer das Blatt; am Bildschirm sieht es hier nur, wer aus der
    Wirt-Ansicht kommt (mittagskarte.js nimmt dann die Klasse weg). */
 @media screen and (max-width:1000px){
-  .lesen .leiste p{display:none}
+  .lesen .leiste p:not([data-art]){display:none}
   .lesen .blaetter{width:auto;max-width:640px;padding:0}
   .lesen .blatt-rahmen{width:auto;height:auto;margin:0}
   .lesen .page{display:block;width:auto;height:auto;overflow:visible;font-size:16px;transform:none;box-shadow:none;border-radius:0}
@@ -192,6 +193,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .lesen .karte-zeile{max-height:none;padding:11px 0}
   .lesen .fuss{margin-top:22px;padding-top:12px;font-size:14px}
   .lesen .legende{margin-top:10px;font-size:13px}
+  /* Platz halten, bis die Gerichte da sind, sonst springt der Rest nach unten. */
+  .lesen .laden{min-height:100vh}
 }
   </style>
 </head>
@@ -204,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="leiste-wege">
       <a href="tischreservierung.html">Zur Reservierung</a>
       <a href="takeaway.html">Zum Takeaway</a>
-      <button type="button" id="drucken">Als PDF speichern / drucken</button>
+      <button type="button" id="drucken" hidden>Als PDF speichern / drucken</button>
     </div>
     <!-- Kopf- und Fusszeile im Ausdruck (Adresse der Seite, Datum,
          "Seite 1 von 2") kommen vom Browser, nicht von dieser Seite: das
@@ -259,6 +262,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
        Dienst - der weist eine Testadresse ab, und die Karte zeigte dann nicht
        den Menueplan der Probe, sondern den hinterlegten Stand (22.12.). -->
   <script src="probe.js?v=7ffb777b" defer></script>
-  <script type="module" src="mittagskarte.js?v=54f25dbf"></script>
+  <script type="module" src="mittagskarte.js?v=2e198e76"></script>
 </body>
 </html>

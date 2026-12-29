@@ -2403,7 +2403,10 @@ async function zeigeKarte() {
   byId('karteAnsehen').hidden = !da;
   byId('karteWeg').hidden = !da;
   if (!da) { byId('karteStand').textContent = 'Noch keine Karte hochgeladen.'; return; }
-  byId('karteAnsehen').href = await karteAdresse(info);
+  // Aus dem Menueplan ist die Karte eine Seite der Webseite - von der
+  // Einzeldatei unter /tischplan/ aus eine Ebene hoeher (wie planAnsehen).
+  const eineHoeher = info.art === 'plan' && /\/tischplan\//.test(location.pathname);
+  byId('karteAnsehen').href = `${eineHoeher ? '../' : ''}${await karteAdresse(info)}`;
   const von = new Date(info.stand);
   byId('karteStand').textContent = Number.isNaN(von.getTime())
     ? 'Eine Karte ist hinterlegt.'

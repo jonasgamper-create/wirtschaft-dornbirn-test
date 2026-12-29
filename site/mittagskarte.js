@@ -56,11 +56,10 @@ addEventListener('resize', passeZoomAn, { passive: true });
 
 const druckKnopf = byId('drucken');
 if (imHaus) {
+  druckKnopf.hidden = false;
   druckKnopf.addEventListener('click', () => window.print());
   const hinweis = byId('druckHinweis');
   if (hinweis) hinweis.hidden = false;
-} else {
-  druckKnopf.hidden = true;
 }
 
 // Der Browser schreibt seine Kopfzeile aus dem Titel des Fensters. Der
@@ -98,7 +97,10 @@ fetch('data/qr-ziele.json', { cache: 'no-store' })
     // Noch kein Plan veroeffentlicht: die Vorschau zeigt die hinterlegte
     // Woche, damit man das Blatt sieht - gedruckt werden sollte sie so nicht.
     const hinweis = document.getElementById('leisteHinweis');
-    if (hinweis) hinweis.textContent = 'Noch kein Menüplan veröffentlicht – das ist die hinterlegte Beispielwoche. Erst in der Wirt-Ansicht veröffentlichen, dann drucken.';
+    if (hinweis) {
+      hinweis.textContent = 'Noch kein Menüplan veröffentlicht – das ist die hinterlegte Beispielwoche. Erst in der Wirt-Ansicht veröffentlichen, dann drucken.';
+      hinweis.dataset.art = 'hinweis';
+    }
   }
   if (!plan) {
     byId('woche').textContent = 'Die Karte lässt sich gerade nicht laden – bitte den Menüplan in der Wirt-Ansicht veröffentlichen.';
