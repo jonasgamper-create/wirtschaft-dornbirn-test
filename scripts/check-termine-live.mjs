@@ -11,9 +11,14 @@
 // schickt bei einem Fehlschlag eine Mail. Abende ohne eigenes Pressefoto
 // sind nur ein Hinweis: sie stehen mit Ersatzbild auf der Seite, bis
 // `npm run sync:termine` gelaufen ist.
+import { readFile } from 'node:fs/promises';
 import { entdecke, holeTermin, QUELLSEITEN } from '../server/src/ticketist.mjs';
 
-const DIENST = process.env.DIENST || 'https://wirtschaft-reservierung.jonas-gamper.workers.dev';
+// Dieselbe Adresse, mit der die Seite spricht. Bis 29.12.2026 stand sie hier
+// noch einmal fest: nach dem Umzug des Dienstes (umstellen --dienst) haette
+// der taegliche Abgleich weiter den alten gefragt und waere gruen geblieben.
+const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.meta.url), 'utf8'));
+const DIENST = process.env.DIENST || haus.api;
 const SEITE = process.env.SEITE || 'https://wirtschaft-dornbirn.pages.dev';
 const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
 

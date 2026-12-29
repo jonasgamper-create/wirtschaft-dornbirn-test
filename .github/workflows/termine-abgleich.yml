@@ -1,7 +1,8 @@
 name: Termine-Abgleich
 
-# Jeden Morgen um 07:30 (Wien) und auf Knopfdruck: steht jeder Abend, den
-# die eigenen Eventseiten auf Ticketist verlinken, auch auf der Webseite?
+# Jeden Morgen gegen 06:30 Uhr in Wien, in der Sommerzeit gegen 07:30 (GitHub
+# rechnet in Weltzeit), und auf Knopfdruck: steht jeder Abend, den die eigenen
+# Eventseiten auf Ticketist verlinken, auch auf der Webseite?
 # Schlaegt der Lauf fehl, schickt GitHub eine Mail an den Besitzer des Repos.
 on:
   schedule:

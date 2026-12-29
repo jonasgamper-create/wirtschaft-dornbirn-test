@@ -9,10 +9,10 @@
 // Sitemap der WordPress-Seite), ob die alten Eventadressen bei ihrem Abend
 // landen, die Hauptseiten, die QR-Ziele (auf die gepruefte Seite
 // umgerechnet), ob der Dienst diese Herkunft annimmt, ob http:// und www.
-// auf die neue Seite fuehren und ob Cloudflare nichts in die Seiten schreibt.
+// auf die neue Seite fuehren und ob die Schalter bei Cloudflare richtig stehen.
 import { readFile } from 'node:fs/promises';
 import { DOMAIN } from './seiten-fuer-google.mjs';
-import { herkuenfte, istTestname, sollAnnehmen } from './umzug-erwartung.mjs';
+import { cloudflareSchalter, herkuenfte, istTestname, liesRobots, sollAnnehmen } from './umzug-erwartung.mjs';
 
 const SEITE = (process.env.SEITE || 'https://wirtschaft-dornbirn.pages.dev').replace(/\/+$/, '');
 const haus = JSON.parse(await readFile(new URL('../site/data/haus.json', import.meta.url), 'utf8'));
@@ -21,10 +21,14 @@ const qr = JSON.parse(await readFile(new URL('../site/data/qr-ziele.json', impor
 
 let fehler = 0;
 const zeile = (ok, text) => { if (!ok) fehler += 1; console.log(`${ok ? '  ✓' : '  ✗'} ${text}`); };
+// Mit dieser Kopfzeile sagt Cloudflare, dass die Antwort eine Rueckfrage an
+// ein Programm ist und nicht unsere Seite.
+let gebremst = false;
 
 async function landet(pfad) {
   try {
     const antwort = await fetch(SEITE + pfad, { redirect: 'follow', headers: { 'user-agent': 'Wirtschaft-Umzugspruefung' } });
+    if (antwort.headers.has('cf-mitigated')) gebremst = true;
     const ziel = antwort.url;
     const fremd = !ziel.startsWith(SEITE);
     const text = fremd ? '' : await antwort.text();
@@ -206,24 +210,26 @@ if (SEITE.startsWith('https://')) {
   }
 }
 
-// ---- Was Cloudflare in die Seiten schreibt ----------------------------------
+// ---- Schalter bei Cloudflare ------------------------------------------------
 //
-// Unter einer eigenen Domain schaltet Cloudflare zwei Dinge von selbst ein.
-// Der Schutz fuer Mailadressen ersetzt sichtbare Adressen durch einen
-// Platzhalter, den erst ein Skript wieder lesbar macht - Impressum und
-// Datenschutz erlauben aber kein Skript, und die Adresse dort ist Pflicht.
-// Der Besucherzaehler schreibt ein Skript in jede Seite, obwohl die
-// Datenschutzseite sagt: keine Analyse. Unter pages.dev gibt es beides nicht.
-console.log('\nWas Cloudflare in die Seiten schreibt');
+// Unter einer eigenen Domain schaltet Cloudflare einiges von selbst ein, das
+// zu dieser Seite nicht passt. Woran man jeden Schalter erkennt, steht in
+// umzug-erwartung.mjs. Unter pages.dev greift keiner davon.
+console.log('\nSchalter bei Cloudflare');
 try {
-  const lies = async pfad => (await fetch(SEITE + pfad, { headers: { 'user-agent': 'Wirtschaft-Umzugspruefung' } })).text();
-  const [start, ...rechtliches] = await Promise.all(['/', '/impressum', '/datenschutz-sicherheit'].map(lies));
-  const lesbar = rechtliches.every(text => text.includes('>willkommen@wirtschaft-dornbirn.at<')) && !/email-protection/.test([start, ...rechtliches].join(''));
-  zeile(lesbar, `Mailadressen stehen ${lesbar ? '' : 'NICHT '}im Klartext da (Startseite, Impressum, Datenschutz)`);
-  if (!lesbar) console.log('     → In Cloudflare bei der Domain: Security → Settings → „Email Address Obfuscation“ ausschalten');
-  const zaehler = /cloudflareinsights/.test([start, ...rechtliches].join(''));
-  zeile(!zaehler, zaehler ? 'Cloudflare zaehlt Besucher mit' : 'kein Besucherzaehler von Cloudflare');
-  if (zaehler) console.log('     → In Cloudflare: Web Analytics → wirtschaft-dornbirn.at → ausschalten');
+  const hole = async pfad => {
+    const antwort = await fetch(SEITE + pfad, { headers: { 'user-agent': 'Wirtschaft-Umzugspruefung', accept: 'text/html' } });
+    if (antwort.headers.has('cf-mitigated')) gebremst = true;
+    return antwort;
+  };
+  const text = async pfad => (await hole(pfad)).text();
+  const seiten = await Promise.all(['/', '/impressum', '/datenschutz-sicherheit'].map(text));
+  const robots = await text('/robots.txt');
+  const stil = (await hole('/styles.css')).headers.get('cache-control') || '';
+  for (const schalter of cloudflareSchalter({ seiten, robots, stil, gebremst })) {
+    zeile(schalter.ok, schalter.text);
+    if (!schalter.ok) console.log(`     → In Cloudflare bei der Domain: ${schalter.hilfe}`);
+  }
 } catch (e) { zeile(false, `nicht pruefbar (${e.message})`); }
 
 // ---- Sichtbarkeit bei Google ------------------------------------------------
@@ -249,7 +255,7 @@ try {
   const start = await fetch(SEITE + '/');
   const inDerSeite = /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(await start.text());
   const imKopf = /noindex/i.test(start.headers.get('x-robots-tag') || '');
-  const robotsZu = /^\s*Disallow:\s*\/\s*$/m.test(await (await fetch(SEITE + '/robots.txt')).text());
+  const robotsZu = liesRobots(await (await fetch(SEITE + '/robots.txt')).text()).zu;
   if (echteDomain) {
     zeile(!inDerSeite && !imKopf, 'Startseite ist fuer Google freigegeben (kein noindex, weder in der Seite noch in der Kopfzeile)');
     zeile(!robotsZu, 'robots.txt sperrt nicht die ganze Seite');

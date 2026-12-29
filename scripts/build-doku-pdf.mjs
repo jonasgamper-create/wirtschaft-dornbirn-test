@@ -51,6 +51,11 @@ function bildHtml(unterschrift, pfad) {
     + (unterschrift ? `<figcaption>${inline(unterschrift)}</figcaption>` : '') + '</figure>';
 }
 
+// Ein Listenpunkt: Einzug, Zeichen oder Nummer, Text. Ein Datum am
+// Zeilenanfang ("11. Januar, an.") ist keiner - bis 29.12.2026 stand im PDF
+// dafuer die naechste Nummer der Liste, also "2. Januar".
+const PUNKT = /^(\s*)([-*]|\d+\.(?!\s+(?:Jänner|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b))\s+(.*)$/;
+
 function markdownNachHtml(md) {
   const zeilen = md.replace(/\r/g, '').split('\n');
   const aus = [];
@@ -94,14 +99,14 @@ function markdownNachHtml(md) {
         + '</tbody></table>');
       continue;
     }
-    const li = z.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+    const li = z.match(PUNKT);
     if (li) {
       const geordnet = /\d+\./.test(li[2]);
       // Eine Liste darf nach einem Bild weiterzaehlen (3., 4. ...).
       const ab = geordnet ? parseInt(li[2], 10) : 1;
       const items = [];
       while (i < zeilen.length) {
-        const m = zeilen[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+        const m = zeilen[i].match(PUNKT);
         if (m) { items.push(m[3]); i += 1; }
         else if (zeilen[i].trim() && /^\s{2,}/.test(zeilen[i]) && items.length) { items[items.length - 1] += ' ' + zeilen[i].trim(); i += 1; }
         else break;
@@ -119,7 +124,7 @@ function markdownNachHtml(md) {
     }
     // Absatz: bis zur naechsten Leerzeile
     const abs = [];
-    while (i < zeilen.length && zeilen[i].trim() && !/^(#{1,4}\s|```|\||---|\s*[-*]\s|\s*\d+\.\s|>|!\[)/.test(zeilen[i])) { abs.push(zeilen[i].trim()); i += 1; }
+    while (i < zeilen.length && zeilen[i].trim() && !/^(#{1,4}\s|```|\||---|>|!\[)/.test(zeilen[i]) && !PUNKT.test(zeilen[i])) { abs.push(zeilen[i].trim()); i += 1; }
     if (abs.length) aus.push(`<p>${inline(abs.join(' '))}</p>`);
     else i += 1;
   }

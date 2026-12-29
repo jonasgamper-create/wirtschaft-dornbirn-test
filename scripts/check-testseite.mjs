@@ -29,7 +29,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { mock } from 'node:test';
 import vm from 'node:vm';
-import { herkuenfte, sollAnnehmen } from './umzug-erwartung.mjs';
+import { cloudflareSchalter, herkuenfte, liesRobots, sollAnnehmen } from './umzug-erwartung.mjs';
 
 const probe = await readFile('site/probe.js', 'utf8');
 const wrangler = await readFile('server/wrangler.jsonc', 'utf8');
@@ -374,6 +374,49 @@ if (heute) {
   for (const [nr, art] of [[0, 'Echtbetrieb'], [1, 'Probe']]) {
     const widerspruch = heute[nr].filter(adresse => adresse.startsWith('https://') && !sollAnnehmen(art, adresse, heute[1]));
     pruefe(`Umzugspruefung: ${art} erlaubt Adressen, die er nach der Regel abweisen soll: ${widerspruch.join(', ')}`, widerspruch.length === 0);
+  }
+}
+
+// ---- Woran die Umzugspruefung die Schalter bei Cloudflare erkennt --------------
+//
+// Die Schalter gibt es erst unter der eigenen Domain. Ausprobieren laesst sich
+// das vorher nirgends, darum stehen die Merkmale hier als Beispiele (gelesen in
+// der Cloudflare-Doku am 29.12.2026): jeder Fehler muss genau SEINEN Schalter
+// nennen, und die richtige Seite darf keinen.
+{
+  const TESTBAU = '\nUser-agent: *\nDisallow: /\n';
+  const ECHTER_BAU = 'User-agent: *\nAllow: /\nDisallow: /tischplan/\nSitemap: https://wirtschaft-dornbirn.at/sitemap.xml\n';
+  const BLOCK = '# BEGIN Cloudflare Managed content\n\nUser-Agent: *\nContent-signal: search=yes, ai-train=no, use=reference\nAllow: /\n\n'
+    + 'User-agent: Google-Extended\nDisallow: /\n\nUser-agent: GPTBot\nDisallow: /\n\n# END Cloudflare Managed Content\n\n';
+  for (const [was, text, zu, fremd] of [
+    ['der Testbau', TESTBAU, true, false],
+    ['der echte Bau', ECHTER_BAU, false, false],
+    ['der echte Bau mit dem Block von Cloudflare', BLOCK + ECHTER_BAU, false, true],
+    ['der Testbau mit dem Block von Cloudflare', BLOCK + TESTBAU, true, true],
+    ['eine Sperre nur fuer Google', `User-agent: Googlebot\nDisallow: /\n\n${ECHTER_BAU}`, true, true],
+    ['eine Sperre fuer mehrere Namen auf einmal', 'User-agent: *\nUser-agent: GPTBot\nDisallow: /\n', true, true],
+    ['eine leere Datei', '', false, false]
+  ]) {
+    const gelesen = liesRobots(text);
+    pruefe(`Umzugspruefung: robots.txt, ${was}: gelesen als ${JSON.stringify(gelesen)}, richtig waere ${JSON.stringify({ zu, fremd })}`,
+      gelesen.zu === zu && gelesen.fremd === fremd);
+  }
+
+  const rechtsseite = '<a href="mailto:willkommen@wirtschaft-dornbirn.at">willkommen@wirtschaft-dornbirn.at</a>';
+  const richtig = { seiten: ['<h1>„wirtschaft“</h1>', rechtsseite, rechtsseite], robots: ECHTER_BAU, stil: 'public, max-age=0, must-revalidate' };
+  const rote = lage => cloudflareSchalter({ ...richtig, ...lage }).filter(schalter => !schalter.ok).map(schalter => schalter.hilfe).join(' | ');
+  pruefe(`Umzugspruefung: bei richtigen Schaltern ist einer rot: ${rote({})}`, rote({}) === '');
+  for (const [lage, schalter] of [
+    [{ seiten: ['<a href="/cdn-cgi/l/email-protection#1a">[email&#160;protected]</a>', rechtsseite, rechtsseite] }, 'Email Address Obfuscation'],
+    [{ seiten: [richtig.seiten[0], '<h1>Impressum</h1>', rechtsseite] }, 'Email Address Obfuscation'],
+    [{ seiten: [richtig.seiten[0], rechtsseite, '<h1>Datenschutz</h1>'] }, 'Email Address Obfuscation'],
+    [{ seiten: ['<script defer src="https://static.cloudflareinsights.com/beacon.min.js"></script>', rechtsseite, rechtsseite] }, 'Web Analytics'],
+    [{ seiten: ['<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>', rechtsseite, rechtsseite] }, 'Bot Fight Mode'],
+    [{ seiten: ['', '', ''], robots: '', stil: '', gebremst: true }, 'Bot Fight Mode'],
+    [{ robots: BLOCK + ECHTER_BAU }, 'Bot Preference Sync'],
+    [{ stil: 'public, max-age=14400, must-revalidate' }, 'Browser Cache TTL']
+  ]) {
+    pruefe(`Umzugspruefung: statt genau „${schalter}“ nennt sie: ${rote(lage) || 'nichts'}`, rote(lage).includes(schalter) && !rote(lage).includes(' | '));
   }
 }
 
