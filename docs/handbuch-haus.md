@@ -119,12 +119,12 @@ hinterlegte Liste als Rückfall.
 | sofort | **Frage** „Willst du den Newsletter wirklich?“ (Double-Opt-in) | Gast |
 | wenn ein Tisch frei wird | Mail an den Ersten auf der Mittags-Warteliste | Gast |
 | sofort | Push aufs Handy: neue Bestellung, Reservierung, Anfrage, „wieder Karten“, neuer Abend | Haus |
-| werktags 08:00 | **Tageszettel** (wer kommt, was bestellt ist) | Haus (`WIRT_MAIL`) |
+| werktags 08:00 | **Tageszettel** (wie viele kommen, wie viel bestellt ist) | Haus (`WIRT_MAIL`) |
 | Freitag 15:00 | **Wochenbericht** | Haus |
 | Freitag 20:00 | Entwurf der nächsten Wochenkarte | Haus (in der Wirt-Ansicht) |
 | Montag 07:15 | **Wochenkarte** an die Abonnenten | Gäste mit Newsletter |
 | 06:00 und 12:00 | neue Abende von den Eventseiten holen, Abgleich, Wartelisten prüfen | – |
-| täglich 07:30 | Abgleich von außen (GitHub); bei einem Fehler Mail an den Programmierer | Programmierer |
+| täglich gegen 06:30, in der Sommerzeit 07:30 | Abgleich von außen (GitHub); bei einem Fehler Mail an den Programmierer | Programmierer |
 
 **Mails, die Gäste direkt an willkommen@ schreiben,** gehen nicht durch die
 Webseite und bekommen keine automatische Antwort – so habt ihr es
@@ -197,4 +197,5 @@ er erzeugt einen neuen Schlüssel, alle Geräte bekommen einen neuen Link.
 
 **Testeinträge mit „TEST“ im Namen?** Das sind Probeeinträge vom Testen. Der
 Dienst löscht sie wie jeden anderen Eintrag, sobald ihre Frist abgelaufen ist.
-Was vor dem echten Start noch dasteht, entfernt der Programmierer.
+Früher geht es so: Bei Wartelisten und Anfragen drückt ihr selbst auf „entfernen“.
+Reservierungen und Bestellungen entfernt der Programmierer.

@@ -32,8 +32,9 @@ ankommt und wer sie liest. Bei veranstaltungen@ ist das schon belegt.
 - [ ] service@wirtschaft-dornbirn.at
 - [ ] uri@eugen.family
 - [ ] tickets@eugen.family
-- [ ] Dazu nennt ihr Jonas **eine Gmail-Adresse** von jemandem aus dem Haus. Nur
-  mit einem fremden Postfach sieht man, ob eure Bestätigungen bei Gästen ankommen.
+- [ ] Dazu braucht es **ein Gmail-Postfach**, in das Sarah beim Umstellen (Schritt 2)
+  selbst hineinschauen kann. Nur mit einem fremden Postfach sieht man, ob eure
+  Bestätigungen bei Gästen ankommen.
 
 **Geklappt hat es,** wenn Jonas zu jeder Adresse ein „kommt an, liest …“ hat.
 
@@ -51,10 +52,10 @@ weisen sie deshalb ab. Danach kommt sie von euch:
 
 | Was der Gast bekommt | Absender |
 |---|---|
-| Bestätigung für Tisch und Bestellung | service@wirtschaft-dornbirn.at |
+| Bestätigung für Tisch und Bestellung, Absage, „ein Tisch ist frei“ am Mittag | service@wirtschaft-dornbirn.at |
 | Warteliste für einen Abend in der Wirtschaft | veranstaltungen@wirtschaft-dornbirn.at |
 | Warteliste für einen Abend im Kulturhaus | tickets@eugen.family |
-| Hinweise auf neue Abende | uri@eugen.family |
+| Rückfrage, wenn sich jemand für neue Termine anmeldet | uri@eugen.family |
 | alles andere | willkommen@wirtschaft-dornbirn.at |
 
 **Wo das eingetragen wird:** in der Wirt-Ansicht unter haus → Mailversand. Dort
@@ -64,15 +65,15 @@ dieses Feld, nie in eine Nachricht.
 
 - [ ] Bei Brevo **eugen.family einmal löschen und neu anlegen**. Dort fehlt etwas,
   das beim Anlegen entstehen sollte. Bei wirtschaft-dornbirn.at ist alles da.
-- [ ] Sobald Jonas schreibt, dass es losgehen kann: Schlüssel einfügen, Testmails
-  ansehen, umstellen. Die Anleitung heißt „Mailversand selbst umstellen“ und dauert
-  20 Minuten.
+- [ ] Sobald Jonas anruft: Schlüssel einfügen, Testmails ansehen, umstellen, zuerst
+  auf der Testseite, dann in echt. Die Anleitung heißt „Mailversand selbst umstellen“
+  und dauert 30 Minuten.
 - [ ] Ist eugen.family bis dahin nicht fertig, macht das nichts. Dann kommen drei
   statt fünf Testmails, und was von eugen.family kommen soll, kommt vorerst von
   willkommen@. Die Webseite sieht jede Nacht nach und stellt den Rest selbst um.
 
-**Geklappt hat es,** wenn eine Testreservierung mit der Gmail-Adresse aus Schritt 1
-im Posteingang landet und der Absender service@wirtschaft-dornbirn.at heißt.
+**Geklappt hat es,** wenn eine Testreservierung im Gmail-Postfach aus Schritt 1
+landet, im Posteingang, und der Absender service@wirtschaft-dornbirn.at heißt.
 
 ## Schritt 3 · Das Konto für eure Domain
 
@@ -112,7 +113,8 @@ umgestellt wird. Für Gäste ändert sich dabei nichts.
 | default2203._domainkey | genau wie bei Hetzner | die Unterschrift eurer eigenen Postfächer |
 | die übrigen Einträge für Post und Brevo | genau wie bei Hetzner | sonst kommt keine Post an |
 
-**Geklappt hat es,** wenn der Vergleich beider Listen „Alles gleich“ meldet. Erst
+**Geklappt hat es,** wenn der Vergleich beider Listen „Alles gleich“ meldet, bei
+Cloudflare kein Eintrag zu viel steht und jeder auf „DNS only“ (graue Wolke). Erst
 dann geht es weiter.
 
 ## Schritt 5 · Zwei Namen bei Hetzner tauschen
@@ -123,8 +125,9 @@ die Liste aus Schritt 4 liegt.
 
 - [ ] Diese drei kommen heraus: `hydrogen.ns.hetzner.com`,
   `oxygen.ns.hetzner.com`, `helium.ns.hetzner.de`
-- [ ] Diese zwei kommen hinein: Jonas schickt sie, sie enden auf
-  `.ns.cloudflare.com`
+- [ ] Diese zwei kommen hinein: Sie enden auf `.ns.cloudflare.com`. Jonas liest sie am
+  Telefon vor, geschrieben stehen sie nur in eurer Gruppe. Kommen sie anders, zum
+  Beispiel per Mail: nicht eintragen, Jonas anrufen.
 
 Bei den Inhaberdaten der Domain muss eine **Telefonnummer** stehen. Die Mailadresse
 dort bleibt, wie sie ist: Eine neue löst eine Bestätigungsmail aus, und wer sie
@@ -140,12 +143,15 @@ dauern.
   `wirtschaft-dornbirn.at` und `www.wirtschaft-dornbirn.at`.
 
 Mehr ist es nicht. Danach prüft Jonas alle alten Adressen, reserviert einmal
-wirklich, bestellt einmal wirklich und sagt über den Link in der Mail wieder ab.
-Klappt etwas nach einer halben Stunde nicht, kommt die alte Webseite zurück, das
-dauert fünf Minuten.
+wirklich und sagt über den Link in der Mail wieder ab. Auch eine Bestellung geht
+einmal wirklich hinaus. Für sie gibt es keinen Link zum Absagen: Jonas sagt der
+Küche Bescheid und setzt sie in der Wirt-Ansicht auf „Abgeholt“. Klappt etwas nach
+einer halben Stunde nicht, kommt die alte Webseite zurück, das dauert fünf Minuten.
 
 ## Schritt 7 · Google, Geräte und alte Formulare
 
+- [ ] **Zuerst ein Foto** (Hannah) von den Links, die heute bei Google, Instagram und
+  Facebook stehen. Geht ihr doch noch zurück, gehören genau diese wieder hinein.
 - [ ] **Google-Eintrag der Wirtschaft** (Hannah), erst wenn die neue Seite zu sehen
   ist. Zeigt er weiter ins alte System, reservieren Gäste dort, wo niemand mehr
   nachsieht. Bei Google „my business“ suchen, dann:
@@ -162,20 +168,33 @@ dauert fünf Minuten.
   Google nur einen der zwei letzten Links an, ist das Reservieren wichtiger.
 - [ ] **Instagram und Facebook** (Hannah): Der Link im Profil heißt
   https://wirtschaft-dornbirn.at/
-- [ ] **Altes Reservierungsformular schließen** (Hannah oder Jonas).
+- [ ] **Altes Reservierungsformular schließen** (Hannah oder Jonas). Was dort für
+  diesen Tag und später gebucht ist, in der Wirt-Ansicht mit **+ reservierung
+  eintragen** nachtragen (Hannah).
+- [ ] **Alten Lieferservice schließen** (Hannah oder Jonas), wenn Wolfgang dazu Ja
+  gesagt hat. Sonst dort weiter jede Bestellung ansehen.
 - [ ] **Alle Geräte im Haus** (Hannah): einmal
   https://wirtschaft-dornbirn.at/tischplan/wirt.html öffnen, in der Küche
   https://wirtschaft-dornbirn.at/tischplan/kueche.html, und den Hausschlüssel
-  eingeben. Lesezeichen und App-Symbole mit `probe-` in der Adresse löschen: Das ist
-  die Seite zum Üben, sie sieht genauso aus.
+  eingeben. Soll das Gerät bei Neuem klingeln, dort einmal haus → „Klingeln bei neuer
+  Bestellung“ → **Auf diesem Gerät klingeln** drücken, das gilt je Adresse. Lesezeichen
+  und App-Symbole mit `probe-` in der Adresse löschen: Das ist die Seite zum Üben, sie
+  sieht genauso aus.
 - [ ] **Links in den Mails an Gäste** (Jonas): zeigen ab dann auf
   wirtschaft-dornbirn.at. Bis dahin funktionieren die bisherigen weiter.
+
+**Falls Jonas schreibt „Wir sind zurück auf der alten Seite“:** Die alte Seite kennt die
+neuen Adressen nicht. Hannah stellt deshalb die alten Links bei Google, Instagram und
+Facebook wieder ein, wie auf den Fotos. Das alte Formular und der alte Lieferservice
+gehen wieder auf. Die Wirt-Ansicht öffnet ihr bis auf Weiteres unter
+https://wirtschaft-dornbirn.pages.dev/tischplan/wirt.html. Was Gäste inzwischen gebucht
+haben, steht dort und gilt.
 
 ## Schon eingetragen, hier ist nichts zu tun
 
 | Adresse | Wofür |
 |---|---|
-| veranstaltungen@wirtschaft-dornbirn.at | Jeden Werktag um 8 Uhr die Liste mit Reservierungen und Bestellungen, freitags der Wochenbericht. Dazu Anmeldecodes und Rechnungen der Konten. |
+| veranstaltungen@wirtschaft-dornbirn.at | Jeden Werktag um 8 Uhr, wie viele Reservierungen und Bestellungen es gibt, freitags der Wochenbericht. Dazu Anmeldecodes und Rechnungen der Konten. |
 | service@wirtschaft-dornbirn.at | Jede Bestellung zum Mitnehmen, sofort |
 | uri@eugen.family | Jede Anfrage für Feste, Catering und Künstler, sofort |
 | willkommen@wirtschaft-dornbirn.at | Steht als Kontakt auf der Webseite und im Impressum |
@@ -192,3 +211,9 @@ dauert fünf Minuten.
 - Die gedruckten QR-Codes auf den Karten gehen weiter.
 - Google darf die neue Seite erst unter eurem Namen zeigen, vorher ist sie gesperrt.
 - Die Verschlüsselung, also das Schloss im Browser, richtet Cloudflare selbst ein.
+
+**Nicht mehr von selbst kommen neue Abende der „wirtschaft“ auf die Seite.** Heute
+findet die Webseite sie auf eurer alten Eventseite, und die gibt es nach dem Umzug
+nicht mehr. Ab dann trägt sie jemand von euch ein: Wirt-Ansicht → warteliste → **Neuen
+Abend aufnehmen** → den Link von Ticketist einfügen. Was schon im Programm steht,
+bleibt, und Abende auf eugen.family kommen weiter von selbst.

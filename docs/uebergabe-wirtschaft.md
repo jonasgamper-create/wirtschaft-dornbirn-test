@@ -1,6 +1,6 @@
 # Übergabe der Webseite an die „wirtschaft“
 
-Stand 28. Dezember 2026. Für Hannah, Wolfgang und den Programmierer, der die
+Stand 29. Dezember 2026. Für Hannah, Wolfgang und den Programmierer, der die
 Seite betreut. Dieses Dokument erklärt in einfacher Sprache, wie die
 „wirtschaft“ die Webseite, den Reservierungsdienst und alle Konten
 übernimmt, wie die Seite auf **https://wirtschaft-dornbirn.at** umzieht –
@@ -51,14 +51,14 @@ Alle neuen Konten legt das Haus an, mit einer Adresse des Hauses, nicht
 mit einer privaten. Entschieden am 27.10.2026:
 **`veranstaltungen@wirtschaft-dornbirn.at`** – das Postfach besteht schon.
 So hängt nichts an einer Person. Zweite Person mit vollem Zugang ist
-**Sarah** (`sarah.preuss@wirtschaft-dornbirn.at`). Brevo und GitHub hat
-Sarah Anfang November angelegt; offen ist noch Cloudflare.
+**Sarah**. Brevo und GitHub hat Sarah Anfang November angelegt; offen ist
+noch Cloudflare.
 
 | Konto | Anlegen | Mit welcher Adresse | Was der Programmierer bekommt | Kosten |
 |---|---|---|---|---|
 | **GitHub** (Quellcode) | angelegt (Sarah); danach eine **Organisation** „wirtschaft-dornbirn“ (Free) | veranstaltungen@ | Mitglied der Organisation mit Rolle *Owner* | 0 € |
 | **Cloudflare** (Seite, Dienst, später DNS) | zwei Wege, siehe Etappe 1 | veranstaltungen@ | Zugang mit der Rolle *Administrator* | 0 € |
-| **Brevo** (Mails) | angelegt (Sarah), Free | veranstaltungen@ | den API-Schlüssel, keinen Benutzerzugang (ein zweiter Benutzer kostet laut Brevo 9 € im Monat) | 0 € (300 Mails am Tag) |
+| **Brevo** (Mails) | angelegt (Sarah), Free | veranstaltungen@ | nichts – den API-Schlüssel fügt Sarah selbst in der Wirt-Ansicht ein (Etappe 4); ein zweiter Benutzer kostet laut Brevo 9 € im Monat | 0 € (300 Mails am Tag) |
 | **Hetzner** (Domain, Postfächer, WordPress) | besteht schon | – | nichts – die zwei Handgriffe dort macht das Haus selbst (Etappe 6, Teil B) | wie bisher |
 | **ticketist.io** | besteht schon | – | nichts – Abende, Kategorien und Preise sind öffentlich, ein Zugang ist nicht nötig | wie bisher |
 
@@ -115,6 +115,7 @@ Rückweg. Bis Etappe 6 sehen Gäste keinen Unterschied.
   veröffentlicht jede freigegebene Änderung von selbst** – das ist die
   Voraussetzung für Abschnitt 7.
 - [ ] Die neue Seite läuft unter `<projekt>.pages.dev` im Konto der „wirtschaft“
+- [ ] **Liegt die Domain dann schon auf `wirtschaft-dornbirn-haus`** (so ist es für Januar 2027 geplant), zieht sie noch einmal um, denn dieses Projekt lässt sich nicht nachträglich mit GitHub verbinden ([Cloudflare](https://developers.cloudflare.com/pages/get-started/direct-upload/)): Das verbundene ist ein neues. Zuerst kommt seine Adresse `https://<projekt>.pages.dev` in die **erste** Liste `ALLOWED_ORIGINS` (`server/wrangler.jsonc`), Dienst ausrollen, neue Adresse mit `check:umzug` prüfen. Dann im alten Projekt *Remove domain* und im neuen *Set up a custom domain*, zuerst mit `www`, dann mit der Hauptadresse. Dazwischen sehen Gäste ein paar Minuten lang eine Fehlermeldung, also am Abend nach der Küche.
 
 ### Etappe 3 · Dienst und Daten übernehmen (Programmierer, 1 Stunde)
 
@@ -126,7 +127,7 @@ merken nichts.
 - [ ] Alle Adressen in einem Zug umgestellt – erst Vorschau, dann mit `--schreiben` (Befehl unten)
 - [ ] Dienst ausgerollt (`npx wrangler@4 deploy`, dann `--env probe`); **fünf Zeilen `schedule:`** in der Ausgabe
 - [ ] Sicherung vom alten Dienst **zum Üben** eingespielt; danach aus dem neuen Dienst selbst eine Sicherung gezogen und die Zeilenzahlen verglichen
-- [ ] `SEITE=https://neu.wirtschaft-dornbirn.at npm run check:umzug`: grün. Gegen die `pages.dev`-Adresse des neuen Projekts geht das nicht, der Dienst kennt sie nicht.
+- [ ] `SEITE=https://neu.wirtschaft-dornbirn.at npm run check:umzug`: grün. Liegt die Domain noch nicht bei Cloudflare, geht dasselbe mit `https://wirtschaft-dornbirn-haus.pages.dev`.
 
 Der Befehl zum Umstellen:
 
@@ -203,6 +204,7 @@ CLOUDFLARE_ACCOUNT_ID=<Nummer von Jonas> npm run deploy:seite
 CLOUDFLARE_ACCOUNT_ID=<Nummer des Hauses> SEITENPROJEKT=wirtschaft-dornbirn-haus npm run deploy:seite
 ```
 
+- [ ] Das neue Projekt gleich unter seiner eigenen Adresse prüfen: `SEITE=https://wirtschaft-dornbirn-haus.pages.dev npm run check:umzug` → grün. So ist es ganz geprüft, bevor die Domain bei Cloudflare liegt. Auch dort ist alles echt: Wer bucht, hat gebucht.
 - [ ] **Ab jetzt steht vor jedem Veröffentlichen und Ausrollen die Nummer des Kontos.** Wrangler merkt sich sonst das zuletzt benutzte. Bis Etappe 7 geht jede Änderung an der Seite in beide Projekte. Der Dienst bleibt bis Etappe 3 im Konto von Jonas.
 - [ ] Erst wenn die Domain bei Cloudflare auf *Active* steht und ihr Zertifikat ausgestellt ist (Etappe 6, Teil B): Cloudflare Pages → Projekt des Hauses → *Custom domains* → `neu.wirtschaft-dornbirn.at` hinzufügen.
 - [ ] **Dabei das Umschalten und den Rückweg üben.** Der Eintrag `neu` steht seit Teil B als A `78.47.8.180` da, *DNS only*, genau wie die Hauptadresse. Hin: *Workers & Pages* → `wirtschaft-dornbirn-haus` → *Custom domains* → *Set up a custom domain* → `neu.wirtschaft-dornbirn.at` → *Continue* → *Activate domain*. Zwei Erfahrungsberichte aus dem Herbst 2026 sagen, dass Cloudflare den alten Eintrag dabei zeigt und nach der Bestätigung ersetzt. In der Anleitung steht das nicht, deshalb die Übung: aufschreiben, was wirklich erscheint. Dann der Rückweg wie in Teil C beschrieben, und noch einmal hin. Am Umzugstag sind es dieselben Handgriffe mit der Hauptadresse.
@@ -251,7 +253,7 @@ npm run zone:datei -- <Datei mit dem Text von Hetzner>
 ```
 
 Der Befehl vergleicht den Text mit dem, was heute wirklich gilt, und bricht ab,
-wenn etwas fehlt oder zerrissen ist. Sonst schreibt er jeden Eintrag so, wie
+wenn etwas Bekanntes fehlt oder eine Zeile zerrissen ist. Sonst schreibt er jeden Eintrag so, wie
 Cloudflare ihn einliest: Name ausgeschrieben, graue Wolke, fünf Minuten Merkdauer.
 Am Schluss nennt er, wie viele Einträge es sind. Die Zahl aufschreiben.
 Dabei hängt er die Unterdomains vom `www` ab (Teil A), legt `neu` für die Übung an
@@ -260,7 +262,7 @@ und lässt den toten Eintrag `news` weg. Was anders ist als bei Hetzner, zählt 
 - [ ] Im Konto des Hauses: *Domains* → *Onboard a domain* → `wirtschaft-dornbirn.at` ohne `www` → **Upload a DNS zone file** → *Continue* → Tarif *Free* → die Datei hochladen → *Continue to activation*. Nicht *Quick scan* nehmen, der Suchlauf findet nicht alles. Höchstens drei Wochen vor dem Nameserver-Wechsel: Wird die Domain 28 Tage lang nicht umgestellt, löscht Cloudflare sie dort wieder, und beim nächsten Anlegen gibt es zwei andere Namen.
   - Fehlt das Hochladen: *Manually enter DNS records* wählen und die Datei danach unter *DNS → Records → Import and Export* einlesen, den Haken bei *Proxy imported DNS records* **weg**. Nur in eine leere Liste einlesen. Was schon dasteht, ersetzt Cloudflare nicht, es stünde doppelt da.
 - [ ] **Zählen: Bei Cloudflare stehen genau so viele Einträge, wie der Befehl genannt hat.** Einer mehr ist auch falsch, zum Beispiel aus einem versehentlichen *Quick scan*. Was nicht in der Datei steht, dort löschen.
-- [ ] **Die Liste mit den Augen durchgehen: Bei jedem Eintrag steht *DNS only*** (graue Wolke), auch bei der Hauptadresse und `www`. Bei `mail` hieße die orange Wolke: Das Haus bekommt keine Post mehr. Der Vergleich im nächsten Punkt kann das noch nicht sehen: Solange die Domain wartet, antwortet Cloudflare auch bei oranger Wolke mit der richtigen Adresse.
+- [ ] **Die Liste mit den Augen durchgehen: Bei jedem Eintrag steht „DNS only“** (graue Wolke), auch bei der Hauptadresse und `www`. Bei `mail` hieße die orange Wolke: Das Haus bekommt keine Post mehr. Der Vergleich im nächsten Punkt kann das noch nicht sehen: Solange die Domain wartet, antwortet Cloudflare auch bei oranger Wolke mit der richtigen Adresse.
 - [ ] **Beide Seiten vergleichen, bevor irgendjemand umstellt.** Cloudflare beantwortet Fragen nach der Domain schon jetzt, sobald der Tarif *Free* gewählt ist und *Pending Nameserver Update* dasteht. Der Befehl fragt Hetzner und Cloudflare dasselbe und nennt jede Abweichung:
 
 ```bash
@@ -276,7 +278,7 @@ npm run check:zone -- <erster>.ns.cloudflare.com <zweiter>.ns.cloudflare.com --d
 - [ ] 1–2 Tage beobachten: Mails kommen an und gehen hinaus; alte Seite, Gutscheine, Lieferservice und alte Tischreservierung gehen. Für Gäste ist nichts zu sehen. Weiter geht es erst, wenn unter *SSL/TLS → Edge Certificates* das Zertifikat auf *Active* steht, laut Cloudflare nach 15 Minuten bis 24 Stunden.
 - [ ] In dieser Zeit **einschalten**: *SSL/TLS → Edge Certificates → Always Use HTTPS*. Er schickt jeden, der `http://` aufruft, auf die verschlüsselte Seite. Der alte Server macht das heute selbst. Ohne den Schalter sieht die neue Seite unter `http://` richtig aus, aber Programm, Reservierung und Bestellung gehen dort nicht: Der Dienst nimmt nur verschlüsselte Adressen an.
 - [ ] In derselben Zeit **ausschalten**, was Cloudflare neuen Domains mitgibt. Es greift erst mit der neuen Seite, gehört aber vorher weg:
-  - **Web Analytics** (*Analytics → Web Analytics*, auch im Projekt der Webseite unter *Metrics*): aus. Bei neuen kostenlosen Domains ist es an und setzt ein Messskript in die Seite. Die Datenschutzseite verspricht das Gegenteil.
+  - **Web Analytics** (im Konto: *Analytics → Web Analytics → Manage site*, auch im Projekt der Webseite unter *Metrics*): *Disable*. Bei neuen kostenlosen Domains ist es an und setzt ein Messskript in die Seite. Die Datenschutzseite verspricht das Gegenteil. **Diesen Schalter immer in Cloudflare selbst nachsehen:** Es gibt eine Einstellung, die Besucher aus der EU ausnimmt. Dann fehlt das Skript in Dornbirn, anderswo läuft es.
   - **Email Address Obfuscation** (*Security → Settings*): aus. Sonst ersetzt Cloudflare die Mailadressen auf der Seite durch einen Platzhalter. Impressum und Datenschutz sind davor zusätzlich im Quelltext geschützt.
   - **Bot Fight Mode** (*Security → Settings*): aus. Er setzt ein eigenes Skript in die Seite und kann die tägliche Programmprüfung mit einer Rückfrage aufhalten.
   - **Bot Preference Sync** (*Security → Settings*, bei den Regeln für KI-Programme): aus. Sonst setzt Cloudflare eigene Zeilen vor die `robots.txt`.
@@ -304,6 +306,7 @@ Browser nachgespielt worden (`generalprobe-januar-2027-pruefprotokoll.md`).
 - [ ] **In keinem Mailprogramm des Hauses steht als Server die nackte Domain.** Steht dort `wirtschaft-dornbirn.at` oder `www.wirtschaft-dornbirn.at` statt `mail.…`, reißt die Verbindung mit dem Umschalten ab, denn dieser Name zeigt dann auf die neue Seite. Sarah oder Markus sehen auf jedem Gerät nach, auch bei Scanner und Kasse. Richtig ist `dedi2634.your-server.de` (derselbe Server, von außen gemessen am 29.12.2026): Nur dazu passt das Zertifikat der Postfächer. `mail.wirtschaft-dornbirn.at` geht nach dem Umzug weiter wie heute. Dasselbe gilt für FTP-Programme.
 - [ ] Das Programm ein letztes Mal mit den alten Eventseiten vergleichen: `npm run check:live` → grün
 - [ ] Danach den Pull Request für später vorbereiten: `npm run umstellen -- --seite https://wirtschaft-dornbirn.at --schreiben`, dazu in `server/src/ticketist.mjs` den Eintrag `https://wirtschaft-dornbirn.at/event/` aus `QUELLSEITEN` nehmen, `npm run ci`. **Freigegeben wird er erst nach dem Umschalten.** Verschiebt sich der Termin, bleibt er einfach liegen.
+  - Schließt der **alte Lieferservice** am selben Tag (Wolfgangs Antwort auf Frage 3 im Blatt „Was noch zu tun ist“), gehören in denselben Pull Request die zwei Zeilen `/lieferservice` in `site/_redirects`: als Ziel `/takeaway` statt der alten Adresse, am Ende weiter `302`. Sonst schickt die neue Seite selbst Gäste dorthin, wo niemand mehr nachsieht. Eine `301` würde sich der Browser der Gäste merken, das stört beim Rückweg.
   - Der Befehl stellt zwei Dinge um: wohin die Links in den Mails zeigen (`GAESTE_SEITE`) und wohin die QR-Codes zeigen. Die neue Adresse nimmt er in die Liste der Adressen auf, die den Dienst ansprechen dürfen (`ALLOWED_ORIGINS`) – **was dort schon steht, bleibt stehen.** Deshalb gehen nach dem Umzug weiter: die Wirt-Ansicht unter `wirtschaft-dornbirn.pages.dev`, die das Haus heute benutzt, die gedruckten QR-Codes, die dorthin zeigen, und die Testseite.
   - Bis 22.12.2026 ersetzte der Befehl die ganze Liste. Das hätte die Wirt-Ansicht vom Dienst abgeschnitten, und `npm run ci` wäre danach rot gewesen. Gefunden und behoben im Trockenlauf der Generalprobe (`docs/generalprobe-januar-2027.md`); `npm run ci` lässt den Befehl seither jedes Mal auf einer Kopie laufen.
 
@@ -311,14 +314,15 @@ Browser nachgespielt worden (`generalprobe-januar-2027-pruefprotokoll.md`).
 
 - [ ] Nur wenn der Dienst schon im Konto des Hauses läuft: jetzt den Bestand ein zweites Mal übernehmen (Etappe 3)
 - [ ] **Der Handgriff:** *Workers & Pages* → `wirtschaft-dornbirn-haus` → *Custom domains* → *Set up a custom domain* → `wirtschaft-dornbirn.at` → *Continue* → nachsehen, dass als neuer Eintrag ein CNAME auf `wirtschaft-dornbirn-haus.pages.dev` angezeigt wird → *Activate domain*. Dann dasselbe mit `www.wirtschaft-dornbirn.at`. Alles so, wie in Etappe 5 geübt. Steht dort nach 15 Minuten noch *Verifying*, stimmt etwas nicht: dann den Rückweg gehen und in Ruhe suchen.
-- [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Der Befehl prüft auch, ob die Schalter aus Teil B richtig stehen, und sagt sonst, welcher fehlt. Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
-- [ ] Hannah: Startseite, eine echte Reservierung mit eigener Mailadresse, eine Bestellung, die Wirt-Ansicht. Kommt die Bestätigung an? Geht die Absage über den Link darin?
-- [ ] Gutscheine und Lieferservice öffnen: Beide gehen wie vorher.
+- [ ] Eine Minute warten, dann `SEITE=https://wirtschaft-dornbirn.at npm run check:umzug` → grün. Der Befehl prüft auch, ob die sechs Schalter aus Teil B richtig stehen, und sagt sonst, welcher fehlt. Nur *Web Analytics* gehört zusätzlich in Cloudflare angesehen. Ist etwas rot, noch einmal laufen lassen, bevor jemand sucht.
+- [ ] Startseite, eine echte Reservierung mit eigener Mailadresse, eine Bestellung, die Wirt-Ansicht. Kommt die Bestätigung an? Geht die Absage der Reservierung über den Link darin? Für die Bestellung gibt es keinen: der Küche Bescheid sagen und sie in der Wirt-Ansicht auf **Abgeholt** setzen.
+- [ ] Gutscheine öffnen: gehen wie vorher. Der alte Lieferservice auch, solange er offen bleibt.
 
 *Danach, am selben Tag*
 
-- [ ] Das alte Reservierungsformular schließen, noch am Vormittag. Es bleibt sonst unter `tischreservierung.wirtschaft-dornbirn.at` offen, und dort sieht ab jetzt niemand mehr nach. Am einfachsten im alten System selbst. Hat niemand den Zugang: bei Cloudflare den Eintrag `tischreservierung` auf die orange Wolke stellen und eine *Redirect Rule* anlegen, nur für die Startadresse (`/`), Ziel `https://wirtschaft-dornbirn.at/tischreservierung`. Offene Buchungen ab diesem Tag vorher übertragen oder die alte Liste weiter lesen, bis die letzte vorbei ist.
-- [ ] Google-Unternehmensprofil der Wirtschaft, noch am Vormittag: Webseite, Speisekarte und vor allem den Link zum Reservieren auf die neuen Adressen stellen (Hannah, Liste in `adressen-schritt-fuer-schritt.md`). Das alte Buchungssystem bleibt erreichbar. Zeigt das Profil weiter dorthin, landen Reservierungen dort, wo niemand mehr nachsieht.
+- [ ] Das alte Reservierungsformular schließen, noch am Vormittag. Es bleibt sonst unter `tischreservierung.wirtschaft-dornbirn.at` offen, und dort sieht ab jetzt niemand mehr nach. Am einfachsten im alten System selbst. Hat niemand den Zugang: bei Cloudflare den Eintrag `tischreservierung` auf die orange Wolke stellen und eine *Redirect Rule* anlegen, nur für die Startadresse (`/`), Ziel `https://wirtschaft-dornbirn.at/tischreservierung`. Offene Buchungen ab diesem Tag trägt Hannah am selben Vormittag in der Wirt-Ansicht nach (**+ reservierung eintragen**, dabei geht keine Mail an den Gast). Der neue Dienst kennt sie nicht und nimmt ohne Obergrenze an: Bis alle drinstehen, beide Listen zusammenzählen und rechtzeitig **Tag voll melden**.
+- [ ] Schließt auch der alte Lieferservice: genauso, zuerst im alten System selbst, sonst bei Cloudflare mit dem Eintrag `lieferservice` und dem Ziel `https://wirtschaft-dornbirn.at/takeaway`.
+- [ ] Google-Unternehmensprofil der Wirtschaft, noch am Vormittag: zuerst die heutigen Links fotografieren, sie gehören zum Rückweg. Dann Webseite, Speisekarte und vor allem den Link zum Reservieren auf die neuen Adressen stellen (Hannah, Liste in `adressen-schritt-fuer-schritt.md`). Das alte Buchungssystem bleibt erreichbar. Zeigt das Profil weiter dorthin, landen Reservierungen dort, wo niemand mehr nachsieht.
 - [ ] Den vorbereiteten Pull Request freigeben und wie immer **zuerst den Dienst ausrollen**, mit der Nummer des Kontos, in dem er liegt. In der Ausgabe stehen fünf Zeilen `schedule:`. Danach im selben Ordner `npx wrangler@4 secret list`: `HAUS_TOKEN`, `BREVO_KEY`, `BREVO_ABSENDER` und `VAPID_PRIVAT` müssen dastehen. Dann die Seite in **beide** Projekte veröffentlichen.
 - [ ] Jedes Gerät des Hauses einmal unter `https://wirtschaft-dornbirn.at/tischplan/wirt.html` anmelden, zuerst das, auf dem der Service die Bestellmails liest. Der Link in diesen Mails führt ab jetzt dorthin, und der Hausschlüssel ist je Adresse gespeichert. Lesezeichen und App-Symbole der Testseite dabei löschen: Sie sieht genauso aus.
 - [ ] `npm run check:live` und `npm run check:uebergabe` → erledigt sind die Seite unter der eigenen Domain, die QR-Codes, die Quelle neuer Abende und die Mailadressen. Offen bleiben darf nur, was bewusst später kommt: die alten Adressen in `ALLOWED_ORIGINS` (Etappe 7) – und der Dienst im Konto des Hauses, falls Etappe 3 erst nach dem Umzug der Domain stattfindet.
@@ -338,6 +342,16 @@ Ausweis für die verschlüsselte Verbindung, gilt bis **3. März 2027**. Nach de
 Umschalten kann Hetzner es nicht mehr verlängern: Ein Rückweg nach diesem Tag
 braucht zuerst ein neues.
 
+**Hat das Haus schon umgestellt,** gehört auch das zurück, am selben Tag. Die alte Seite
+kennt `/tischreservierung`, `/takeaway`, `/mittagskarte`, `/events` und
+`/tischplan/wirt.html` nicht, sie antwortet dort „nicht gefunden“ (nachgesehen am
+29.12.2026). Jonas schreibt in die Gruppe: „Wir sind zurück auf der alten Seite.“
+Danach:
+
+- Hannah stellt die alten Links bei Google, Instagram und Facebook wieder ein, wie auf den Fotos.
+- Das alte Reservierungsformular und der alte Lieferservice gehen wieder auf. Wurden sie mit einer *Redirect Rule* geschlossen, wird die Regel gelöscht.
+- Das Haus öffnet die Wirt-Ansicht wieder unter `https://wirtschaft-dornbirn.pages.dev/tischplan/wirt.html`. Dort steht alles, was Gäste inzwischen gebucht haben, und es gilt.
+
 Ist der Dienst schon ausgerollt, gehört ein zweiter Schritt dazu, ohne Eile: den Pull Request des Umstellens zurücknehmen (`git
 revert`), `npm run ci`, Dienst neu ausrollen. Sonst zeigen die Links in den
 Mails (Bestellbestätigung mit Abholstand, Warteliste, Wochenkarte) weiter auf
@@ -350,7 +364,7 @@ Umschalten und Rückweg hinausgegangen sind.
 - [ ] Parallelphase ohne Störung: eine Wochenkarte, Tageszettel, Wochenbericht, echte Reservierungen, eine Anfrage, ein Wartelistenfall
 - [ ] Wirt-Ansicht mit Anmeldung per Mail-Code absichern (Cloudflare Access, jetzt möglich, weil die DNS bei Cloudflare liegt)
 - [ ] Jedes Gerät des Hauses öffnet die Wirt-Ansicht einmal unter der neuen Adresse (`https://wirtschaft-dornbirn.at/tischplan/wirt.html`): Hausschlüssel dort neu eingeben, Mitteilungen neu erlauben – beides gilt je Adresse.
-- [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
+- [ ] Erst danach, und wenn keine Faltkarte mit altem QR-Code mehr ausliegt: in `server/wrangler.jsonc` aus der **ersten** Liste `ALLOWED_ORIGINS` (echter Dienst) die Adressen `https://wirtschaft-dornbirn.pages.dev`, `https://wirtschaft-dornbirn-haus.pages.dev` und `…github.io` von Hand entfernen, `npm run ci`, Dienst ausrollen. `npm run check:uebergabe` zeigt den Punkt dann als erledigt. Der Umstell-Befehl nimmt bewusst keine Adresse heraus.
 - [ ] Erst wenn die letzte im alten Dienst gebuchte Reservierung vorbei ist: seine Abmeldungen ein letztes Mal nachtragen (Betriebshandbuch, Abschnitt 6). Sonst bekäme weiter Post, wer sich dort abgemeldet hat.
 - [ ] Jonas' Zugänge entfernt; danach alter Dienst und alte Seite in Jonas' Konto gelöscht; seine Sicherungsdateien gelöscht. Die alte Seite erst, wenn keine Faltkarte mit altem QR-Code mehr ausliegt.
 - [ ] `www` auf die Hauptadresse umleiten, wie es die alte Seite macht: Cloudflare → *Rules → Overview → Create rule → Redirect Rule*, Vorlage *Redirect from WWW to root*, 301, *Preserve query string* an. Das geht schon am Umzugstag, sobald alles grün ist (zwei Minuten, danach `check:umzug` noch einmal). Für Gäste eilt es nicht: Bis dahin zeigt `www` dieselbe neue Seite. In der Wirt-Ansicht gilt die Anmeldung aber je Adresse. Wer sie einmal mit und einmal ohne `www` öffnet, steht scheinbar wieder vor der Anmeldung.
@@ -476,10 +490,10 @@ spätestens nach zwölf Stunden.
 | Befehl | Was er prüft | Wann |
 |---|---|---|
 | `npm run ci` | baut alles und führt rund dreißig Prüfungen aus | vor jeder Änderung; läuft auch bei jedem Pull Request auf GitHub |
-| `npm run check:umzug` (`SEITE=…`) | Hauptseiten, alle alten Adressen, QR-Ziele, Dienst nimmt die Seite an | Etappe 3, 5, 6 und nach jeder Domainänderung |
+| `npm run check:umzug` (`SEITE=…`) | Hauptseiten, alle alten Adressen, QR-Ziele, Dienst nimmt die Seite an, die Schalter bei Cloudflare | Etappe 3, 5, 6 und nach jeder Domainänderung |
 | `npm run zone:datei` | macht aus dem Text von Hetzner die Datei, die Cloudflare einliest | Etappe 6, Teil B |
 | `npm run check:zone` | steht bei Cloudflare alles, was bei Hetzner steht? Vergleicht beide, bevor die Nameserver wechseln, und danach noch einmal | Etappe 6, Teil B |
-| `npm run check:live` | stehen alle Abende der Eventseiten auf der Webseite? | läuft täglich 07:30 auf GitHub, Mail bei Fehler |
+| `npm run check:live` | stehen alle Abende der Eventseiten auf der Webseite? | läuft jeden Morgen auf GitHub, gegen 06:30, in der Sommerzeit 07:30; Mail bei Fehler |
 | `npm run check:uebergabe` | was hängt noch an Jonas oder an Testadressen? | vor und nach jeder Etappe |
 | `npm run umstellen` | stellt alle Adressen in einem Zug um (Vorschau ohne `--schreiben`) | Etappe 3 und 6 |
 
@@ -489,7 +503,7 @@ spätestens nach zwölf Stunden.
 
 | Was passiert | Was tun |
 |---|---|
-| **Die Seite ist nach dem Umschalten weg oder falsch** | Rückweg Etappe 6 Teil C: in Cloudflare zuerst `@` und `www` auf A `78.47.8.180`, *DNS only*, dann die Custom Domains entfernen. Alte Seite ist in Minuten zurück |
+| **Die Seite ist nach dem Umschalten weg oder falsch** | Rückweg Etappe 6 Teil C: in Cloudflare zuerst `@` und `www` auf A `78.47.8.180`, *DNS only*, dann die Custom Domains entfernen. Alte Seite ist in Minuten zurück. Sind Google, die alten Formulare und die Geräte schon umgestellt, auch das zurückstellen (steht dort) |
 | **Gutscheine, Lieferservice oder alte Tischreservierung gehen nicht** | Der Platzhalter `*` oder die Unterdomain zeigt nicht mehr auf `78.47.8.180` – zurückstellen |
 | **Mails ans Haus kommen nicht an** | MX-Eintrag und `mail.wirtschaft-dornbirn.at` müssen auf den alten Server zeigen und *DNS only* sein |
 | **Gäste bekommen keine Bestätigung** | Spam-Ordner; Brevo-Domain beglaubigt? Die Reservierung gilt trotzdem und steht in der Wirt-Ansicht |

@@ -33,7 +33,7 @@ vorbereitet und dauert zusammen unter einer Stunde.
 | Baustein | Heute | Nach dem Umzug |
 |---|---|---|
 | Gästeseite | `wirtschaft-dornbirn.pages.dev` (Cloudflare Pages) + `jonasgamper-create.github.io/…` | `wirtschaft-dornbirn.at` und `www.` |
-| Wirt-Ansicht | `…/wirt.html` mit Hausschlüssel im Link | `wirtschaft-dornbirn.at/wirt.html`, später hinter Cloudflare Access |
+| Wirt-Ansicht | `…/tischplan/wirt.html` mit Hausschlüssel | `wirtschaft-dornbirn.at/tischplan/wirt.html`, später hinter Cloudflare Access |
 | Dienst (API) | `wirtschaft-reservierung.jonas-gamper.workers.dev` | unverändert (kann später `api.wirtschaft-dornbirn.at` werden) |
 | Probe-Dienst | `wirtschaft-reservierung-probe.…workers.dev` | unverändert, nur über `?probe=1` oder die Testseite `probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb) |
 | Mails | Brevo-Konto von Jonas, Absender die private Adresse von Jonas (wird oft abgewiesen) | Brevo-Konto des Hauses, Absender `@wirtschaft-dornbirn.at`, beglaubigt |
@@ -126,9 +126,9 @@ einfügen (haus → Mailversand); der Dienst beglaubigt beide Domains
    ```
 3. **Schlüssel des Hauses und Absender** – seit 15.11.2026 macht das Sarah
    selbst in der Wirt-Ansicht (haus → Mailversand): Der Dienst prüft den
-   Schlüssel, beglaubigt die Domains (Schritt 2), schickt von jeder der fünf
-   Absenderadressen eine Testmail und
-   stellt Schlüssel und alle Absender gemeinsam um. Der Weg über Cloudflare
+   Schlüssel, beglaubigt die Domains (Schritt 2), schickt Testmails (fünf,
+   oder drei, solange `eugen.family` bei Brevo noch fehlt) und stellt
+   Schlüssel und alle Absender gemeinsam um. Der Weg über Cloudflare
    bleibt möglich – zuerst `npx wrangler@4 secret put BREVO_KEY` im Ordner
    `server`, nicht per Mail oder Chat, dann den Absender:
    ```bash
@@ -140,9 +140,11 @@ einfügen (haus → Mailversand); der Dienst beglaubigt beide Domains
    je Zweck (`ABSENDER_SERVICE`, `ABSENDER_WARTELISTE`,
    `ABSENDER_KULTURHAUS`, `EVENTS_ABSENDER`; Werte in
    `mailadressen-entscheidung.md`).
-4. **Dienst auf die Domain einstellen** (`server/wrangler.jsonc`, beide
-   Umgebungen): `GAESTE_SEITE` = `https://wirtschaft-dornbirn.at` (daraus
-   entstehen die Links in Mails, Kalendereinträgen und Push).
+4. **Dienst auf die Domain einstellen** (`server/wrangler.jsonc`, das macht
+   `npm run umstellen`): `GAESTE_SEITE` = `https://wirtschaft-dornbirn.at` (daraus
+   entstehen die Links in Mails, Kalendereinträgen und Push). Nur im echten Dienst:
+   In der Probe bleibt dort die Testseite, sonst führen die Links in ihren Mails
+   auf die echte Seite.
    `ALLOWED_ORIGINS` in der Produktion = `https://wirtschaft-dornbirn.at,https://www.wirtschaft-dornbirn.at`
    (Testadressen raus); in der Probe bleibt
    `https://probe-wirtschaft-dornbirn.pages.dev` erlaubt, sonst steht die
@@ -174,10 +176,12 @@ einfügen (haus → Mailversand); der Dienst beglaubigt beide Domains
 
 ## 4. Wirt-Ansicht absichern (nach dem Umzug)
 
-Heute schützt der Hausschlüssel im Link. Sobald die Zone bei Cloudflare
-liegt: **Cloudflare Access** (Zero Trust, gratis bis 50 Personen) auf
-`wirtschaft-dornbirn.at/wirt.html`, `/kueche.html`, `/uebersicht.html`,
-`/einrichten.html`, `/zahlen.html`: Anmeldung per Mail-Code für Wolfgang und
+Heute schützt der Hausschlüssel. Sobald die Zone bei Cloudflare
+liegt: **Cloudflare Access** (Zero Trust, gratis bis 50 Personen) auf den
+ganzen Ordner `wirtschaft-dornbirn.at/tischplan/`. Darin liegen alle Seiten des
+Hauses, von `wirt.html` und `kueche.html` bis `profi.html`. Geschützt gehört
+derselbe Ordner auch unter `www.` und unter den `pages.dev`-Adressen, sonst bleibt
+eine Tür offen. Anmeldung per Mail-Code für Wolfgang und
 das Team, kein Link mehr, der weitergegeben werden kann. Der Hausschlüssel
 bleibt als zweite Schranke im Dienst (`HAUS_TOKEN`), wird aber nach dem
 Access-Start rotiert.

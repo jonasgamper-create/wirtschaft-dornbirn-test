@@ -16,33 +16,43 @@ konnten vorher drei Tage üben.
 
 | Wer | Was | Bis |
 |---|---|---|
-| **Wolfgang** | fünf kurze Antworten | Montag, 4. Jänner |
+| **Wolfgang** | fünf kurze Antworten, danach die fertige Seite ansehen | Montag, 4. Jänner; Dienstag, 12. Jänner |
 | **Sarah** | bei Hetzner nachsehen, eine Liste schicken, bei Brevo und Cloudflare je eine Sache | Montag, 4. Jänner |
 | **Sarah oder Markus** | bei Hetzner zwei Namen eintragen | Dienstag, 5. Jänner, 9 Uhr; spätestens Montag, 11. Jänner, 9 Uhr |
 | **Sarah** | den Mailversand umstellen | Freitag, 8. Jänner |
 | **Sarah oder Markus** | in euren Mailprogrammen einen Namen nachsehen | Mittwoch, 13. Jänner |
-| **Hannah** | vier Postfächer prüfen, Speisekarte, Testanfrage, Namen nennen, üben | Postfächer Montag, 4. Jänner; Rest Freitag, 8. Jänner; üben ab 11. Jänner |
+| **Hannah** | vier Postfächer prüfen, Speisekarte, Testanfrage, Namen nennen, üben, am Umzugstag Google und die Geräte | Postfächer Montag, 4. Jänner; Rest Freitag, 8. Jänner; üben ab 11. Jänner; Google und Geräte am 14. Jänner |
 | **Jonas** | alles andere, siehe unten | laufend |
 
-## Wolfgang: fünf kurze Antworten (15 Minuten)
+## Wolfgang: fünf kurze Antworten (20 Minuten)
 
 Am besten schriftlich in die Gruppe.
 
 1. **Termin:** Umstellen am Donnerstag, 14. Jänner, in der Früh. Passt das?
 2. **Reservierungen:** Ab diesem Tag zählt nur noch die neue Reservierung, das
-   alte Formular wird geschlossen. Was dort schon gebucht ist, lest ihr weiter
-   aus der alten Liste, bis die letzte Reservierung vorbei ist. Einverstanden?
+   alte Formular wird geschlossen. Was dort für später schon gebucht ist, trägt
+   Hannah in die neue Wirt-Ansicht ein. Online nimmt die neue Seite jede Reservierung
+   an, bis jemand von euch dort **Tag voll melden** drückt. Einverstanden, oder soll sie
+   von selbst zumachen, sobald kein Tisch mehr frei ist?
 3. **Alter Lieferservice:** Am selben Tag schließen? Bleibt er offen, kommen
    Bestellungen an zwei Stellen an, und ihr müsst beide ansehen.
-4. **Texte:** Passt die
-   [Datenschutzseite](https://probe-wirtschaft-dornbirn.pages.dev/datenschutz-sicherheit)
-   so? Und darf der Knopf beim Takeaway „Zahlungspflichtig bestellen“ heißen?
-   Das Gesetz verlangt bei Bestellungen im Internet einen so eindeutigen Text.
+4. **Die neue Seite:** Seht sie euch am Handy an, zum Ausprobieren ist sie hier:
+   [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev).
+   Passt sie so, auch die
+   [Datenschutzseite](https://probe-wirtschaft-dornbirn.pages.dev/datenschutz-sicherheit)?
+   Und darf der Knopf beim Takeaway „Zahlungspflichtig bestellen“ heißen? Das Gesetz
+   verlangt bei Bestellungen im Internet einen so eindeutigen Text. Erst nach eurem
+   Ja wird etwas veröffentlicht.
 5. **Konto für eure Domain:** Jonas legt es vorerst in seiner eigenen Anmeldung
    bei Cloudflare an und lädt euch gleich als Mitinhaber ein. Das kostet nichts,
    und nach der Übergabe nehmt ihr ihn wieder heraus. Einverstanden? Cloudflare
    ist die Firma, auf deren Rechnern die neue Seite läuft. Eure Domain, also der
    Name wirtschaft-dornbirn.at, bleibt bei Hetzner gemietet.
+
+**Und ab Donnerstag, 7. Jänner:** Jonas schickt euch den Link
+neu.wirtschaft-dornbirn.at. Das ist die fertige Seite, so wie sie am 14. Jänner
+erscheint. Bitte am Handy durchsehen und bis Dienstag, 12. Jänner, „passt“ schreiben
+oder was stört. Dort ist schon alles echt: Wer bucht, hat gebucht.
 
 ## Sarah: bis Montag, 4. Jänner (rund 45 Minuten)
 
@@ -76,7 +86,7 @@ hier steht beides.
 Brevo ist die Firma, über die eure Bestätigungen verschickt werden. Heute kommen
 sie noch von der privaten Adresse von Jonas, und viele Postfächer weisen sie ab.
 Bei eurer zweiten Domain eugen.family fehlt auf der Seite von Brevo etwas.
-Meistens hilft es, die Domain dort einmal zu löschen und neu anzulegen. Es kann
+Wahrscheinlich hilft es, die Domain dort einmal zu löschen und neu anzulegen. Es kann
 nichts verloren gehen, sie ist bei Brevo noch nicht in Betrieb.
 
 - [ ] [app.brevo.com](https://app.brevo.com) → auf den Namen eures Kontos →
@@ -109,11 +119,14 @@ nichts verloren gehen, sie ist bei Brevo noch nicht in Betrieb.
 
 ## Sarah oder Markus: zwei Namen eintragen (5 Minuten)
 
-Dienstag, 5. Jänner, um 9 Uhr, sobald Jonas „los“ schreibt. Klappt es da nicht:
-Donnerstag, 7. Jänner. Am 6. Jänner hebt bei Hetzner niemand ab.
+Dienstag, 5. Jänner, um 9 Uhr: Jonas ruft an. Klappt es da nicht: Donnerstag,
+7. Jänner. Am 6. Jänner hebt bei Hetzner niemand ab.
 
-- [ ] Jonas schickt zwei Namen, die auf `.ns.cloudflare.com` enden.
-  [konsoleh.hetzner.com](https://konsoleh.hetzner.com) → **Produktübersicht** →
+- [ ] Jonas liest euch zwei Namen vor, die auf `.ns.cloudflare.com` enden.
+  Geschrieben stehen sie nur in unserer Gruppe. **Kommen sie anders, zum Beispiel
+  per Mail: nicht eintragen, Jonas anrufen.** Wer diese Namen bestimmt, bestimmt
+  über Webseite und Post.
+- [ ] [konsoleh.hetzner.com](https://konsoleh.hetzner.com) → **Produktübersicht** →
   die Domain → **DNS**. Zuerst ein Foto von den drei alten Namen machen, das ist
   euer Rückweg.
 - [ ] **Nameserver ändern:** die drei alten herausnehmen, die zwei neuen
@@ -145,48 +158,69 @@ Es kommt nur darauf an, unter welchem Namen eure Geräte sie suchen.
 
 - [ ] Danach eine Mail schicken und eine empfangen.
 
-## Sarah: den Mailversand umstellen (20 Minuten)
+## Sarah: den Mailversand umstellen (30 Minuten)
 
-- [ ] Sobald Jonas schreibt, dass es losgehen kann, spätestens Freitag,
-  8. Jänner. Nimm dazu die Anleitung „Mailversand selbst umstellen“. Es geht auch,
-  wenn eugen.family noch nicht fertig ist: Der Rest stellt sich später von selbst um.
+- [ ] Sobald Jonas anruft, zwischen 4. und 8. Jänner. Nimm dazu die Anleitung
+  „Mailversand selbst umstellen“. Ihr macht es zuerst auf der Testseite, dann
+  gleich in echt. Es geht auch, wenn eugen.family noch nicht fertig ist: Der Rest
+  stellt sich später von selbst um. Dafür braucht es ein Gmail-Postfach, in das du
+  dabei hineinschauen kannst.
 - [ ] **Die alte Webseite sichern,** vor dem 14. Jänner: in der Verwaltung von
   Hetzner ein Backup anlegen. Braucht ihr alte Texte, Bilder oder die
   Newsletter-Liste, holt sie vorher heraus.
 
-## Hannah (rund eine Stunde)
+## Hannah (rund eine Stunde, dazu eine am Umzugstag)
 
 - [ ] **Vier Postfächer prüfen:** Schick je eine kurze Mail an `willkommen@` und
   `service@wirtschaft-dornbirn.at`, an `uri@` und `tickets@eugen.family`. Kommt sie an,
-  und wer liest sie? Nenn Jonas dazu eine Gmail-Adresse von jemandem aus dem Haus:
-  Damit prüft er, ob eure Bestätigungen bei Gästen ankommen.
-- [ ] **Speisekarte für 11. bis 15. Jänner eintragen:** Wirt-Ansicht → karte →
-  „Menüplan der Woche“. Dort stehen noch die Gerichte vom September, und Gäste
-  können sie bestellen.
+  und wer liest sie?
+- [ ] **Ein Gmail-Postfach zum Testen aussuchen,** in das Sarah beim Umstellen selbst
+  hineinschauen kann: das eigene oder das von jemandem, der daneben sitzt. Nur mit
+  einem fremden Postfach sieht man, ob eure Bestätigungen bei Gästen ankommen. Schreib
+  Jonas, dass es eines gibt.
+- [ ] **Speisekarte für 11. bis 15. Jänner eintragen:** in der
+  [echten Wirt-Ansicht](https://wirtschaft-dornbirn.pages.dev/tischplan/wirt.html),
+  also ohne `probe-` in der Adresse → karte → „Menüplan der Woche“. Dort stehen noch
+  die Gerichte vom September, und Gäste können sie bestellen.
 - [ ] **Eine Testanfrage schicken:** auf
   [wirtschaft-dornbirn.pages.dev/feste-catering](https://wirtschaft-dornbirn.pages.dev/feste-catering)
   mit „TEST“ in der Nachricht. Kommt sie bei `uri@eugen.family` an?
 - [ ] **Namen nennen:** Wer sieht mittags in die Wirt-Ansicht, wer steht in der
-  Küche? Wer trägt jede Woche die Speisekarte ein, wer neue Veranstaltungen?
+  Küche? Wer trägt jede Woche die Speisekarte ein, und wer ab dem 14. Jänner neue
+  Abende? Bis dahin findet die Webseite sie von selbst auf eurer alten Eventseite, die
+  es danach nicht mehr gibt. Ab dann dauert es zehn Sekunden: Wirt-Ansicht →
+  warteliste → **Neuen Abend aufnehmen** → den Link von Ticketist einfügen. Was schon
+  im Programm steht, bleibt. Abende auf eugen.family kommen weiter von selbst.
 - [ ] **Zwei Fragen beantworten:** Ist die Küche bis 13:00 oder bis 13:30 Uhr
   offen? Beides steht auf der Seite. Und wer hat den Zugang zum alten
-  Reservierungssystem?
+  Reservierungssystem und zum alten Lieferservice?
 - [ ] **Euren Eintrag bei Google finden:** Wer verwaltet ihn? Er zeigt am 14. Jänner
   sonst weiter ins alte System. Weiß es niemand, gleich jetzt auf
   [business.google.com/add](https://business.google.com/add) die „wirtschaft“ suchen
   und **Zugriff anfordern** drücken. Das dauert meist zehn Tage, manchmal drei
   Wochen.
-- [ ] **Einträge mit dem Namen „TEST“ entfernen,** falls in der Wirt-Ansicht noch
-  welche stehen, auch bei den Wartelisten.
-- [ ] **Bestätigen, dass das Passwort bei Hetzner seit November geändert ist.**
+- [ ] **Einträge mit dem Namen „TEST“ aufräumen,** falls in der echten Wirt-Ansicht noch
+  welche stehen. Bei Wartelisten und Anfragen: auf **entfernen** drücken, auch bei
+  deiner Testanfrage. Bei einer Reservierung oder Bestellung gibt es diesen Knopf
+  nicht: Schreib es Jonas.
 - [ ] **Von 11. bis 13. Jänner üben,** am Handy und am Tablet: reservieren,
   bestellen, absagen, in der
   [Wirt-Ansicht](https://probe-wirtschaft-dornbirn.pages.dev/tischplan/wirt.html)
   nachsehen. Das geht ohne Folgen auf
   [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev).
   Diese Seite sieht genauso aus wie die echte, ihr erkennt sie nur am `probe-` in
-  der Adresse. Das Passwort dafür bekommt ihr von Jonas. Mails gehen von dort nie an
-  Gäste. Ihr seht sie in der Wirt-Ansicht unter haus → Mailversand.
+  der Adresse. Das Passwort dafür sagt euch Jonas am Telefon. Mails gehen von dort nie
+  an Gäste. Ihr seht sie in der Wirt-Ansicht unter haus → Mailversand.
+- [ ] **Donnerstag, 14. Jänner, vormittags, rund eine Stunde:** Sobald Jonas
+  „umgestellt“ schreibt, Schritt 7 im Blatt „Adressen für den Umzug“ abhaken: zuerst
+  die heutigen Links fotografieren, dann Google, Instagram und Facebook, die alten
+  Formulare, alle Geräte. Dort steht auch, was zu tun ist, falls wir doch zurückgehen.
+- [ ] **Am selben Vormittag die alten Reservierungen übertragen:** Was im alten System
+  für den 14. Jänner und später gebucht ist, in der echten Wirt-Ansicht im Reiter heute
+  mit **+ reservierung eintragen** nachtragen. Dabei geht keine Mail an den Gast. Bis
+  alles drinsteht, beide Listen zusammenzählen und rechtzeitig **Tag voll melden**
+  drücken: Die neue Seite kennt die alten Reservierungen nicht und nimmt sonst zu
+  viele an.
 
 ## Jonas
 

@@ -1,6 +1,6 @@
 # Prüfprotokoll zur Generalprobe Januar 2027
 
-Stand: 27. Dezember 2026. Ergänzt den Bericht
+Stand: 29. Dezember 2026. Ergänzt den Bericht
 [generalprobe-januar-2027.md](generalprobe-januar-2027.md).
 
 Dieses Blatt ist für die Person, die etwas nachprüfen oder weiterbauen will. Wer
@@ -14,8 +14,8 @@ sich als falsch erwiesen haben.
 
 | Was | Stand | Wo er liegt |
 | --- | --- | --- |
-| Dienst | Commit `3d11c7e`, Zweig `kein-mittag-und-testseite`, Pull Request #297. Enthält #295 | Testdienst, ausgerollt am 27.12.2026, Version `c46b5bc0-375d-4a56-a353-425a37f58549` |
-| Seite, Prüfskripte, Dokumente | derselbe Commit. Enthält #296 | Testseite, Veröffentlichung `88f02e1c` vom 27.12.2026, 343 von 343 Dateien gleich dem Bau aus diesem Commit |
+| Dienst | Commit `e8a7b2d`, Zweig `kein-mittag-und-testseite`, Pull Request #297. Der Ordner `server` ist seit `c474e22` unverändert. Enthält #295 | Testdienst, ausgerollt am 29.12.2026, Version `ecdb067e-185f-4984-a90d-bf5d505f2270` |
+| Seite, Prüfskripte | derselbe Commit. Enthält #296 | Testseite, Veröffentlichung `c642debb` vom 29.12.2026, 343 von 343 Dateien gleich dem Bau aus diesem Commit |
 | Echter Dienst, zum Vergleich | Commit `417c02b`, gleich dem Hauptzweig | unverändert |
 
 Aus dem echten Dienst wurden nur Dinge gelesen, die jeder Besucher der Seite sieht:
@@ -30,26 +30,39 @@ geöffnet.
 
 | Prüfung | Ziel | Zuletzt | Ergebnis |
 | --- | --- | --- | --- |
-| `npm run ci` | `3d11c7e` | 27.12. | grün |
+| `npm run ci` | `e8a7b2d` | 29.12. | grün |
 | `npm run ci` mit vorgestellter Uhr: 28.12., 4.1., 12.1., 15.2., 15.6.2027 und 10.1.2028 | Zweig der Seite, Stand `1f1a7fa` | 23.12. | sechsmal grün |
-| `npm run check:umzug` | Testseite | 27.12. | 76 von 76: 54 alte Adressen, 34 davon einzelne Abende |
+| `npm run check:umzug` | Testseite | 29.12. | 79 von 79: 54 alte Adressen, 34 davon einzelne Abende, fünf Schalter bei Cloudflare |
 | `npm run check:umzug`, als läge die Seite schon unter der Domain | Bau für den Tag des Wechsels, lokal ausgeliefert | 27.12. | 77 von 77, mit und ohne Umleitung von `www`. Fünf falsche Zustände werden erkannt: `http://` ohne Umleitung, `www` noch auf dem alten Server, versteckte Mailadressen, Messskript von Cloudflare, Testbau statt Bau für die Domain |
-| `npm run check:zone` | nachgestellter Nameserver, zehn Zustände | 27.12. | der richtige ist grün; die neun falschen schlagen an: Post auf orange, MX, Signatur oder DMARC fehlt, zwei SPF-Einträge, Platzhalter falsch oder weg, Merkdauer 24 Stunden, Nameserver antwortet nicht |
+| `npm run check:zone` | nachgestellter Nameserver, zehn Zustände | 27.12. | der richtige ist grün; die neun falschen schlagen an: Post auf orange (bei der echten Domain erst nach dem Wechsel der Nameserver zu sehen), MX, Signatur oder DMARC fehlt, zwei SPF-Einträge, Platzhalter falsch oder weg, Merkdauer 24 Stunden, Nameserver antwortet nicht |
 | `npm run check:zone` | die heutigen Einträge bei Hetzner | 27.12. | schlägt an, so soll es sein: Platzhalter und Merkdauer sind noch die alten |
 | Übernahme in den Hauptzweig, nachgestellt mit `git merge-tree` | #297 | 27.12. | als Merge-Commit ohne Konflikt. Die letzten Commits von #290, #291, #292, #293, #295 und #296 sind darin enthalten |
 | Der Umzugstag im Browser, am eigenen Rechner nachgestellt: Bau für die Domain, echte Einstellungen des Dienstes, Uhr auf Donnerstag, 14.1.2027, 8:40, Mails abgefangen | Domain mit und ohne `www`, `neu.`, bisherige Adresse, Testseite | 27.12. | 83 von 83, je Adresse: Startseite, richtiger Dienst, Tisch, Bestellung, Anfrage, alter Eventlink, Wirt-Ansicht, „Kein Mittag“, Mails, Absage über den Link in der Mail |
+| Der Umzugstag noch einmal, mit dem Stand vom 29.12.: dazu die eigene Adresse des Haus-Projekts, Mails über ein eigenes Konto (Brevo nachgebaut), einmal vor und einmal nach `npm run umstellen` | sechs Adressen, eigener Rechner | 29.12. | je 58 von 58 |
+| Der Dienst von heute, dann der neue, dann wieder der alte, auf denselben Daten | im Arbeitsspeicher | 29.12. | 28 von 28. Einmal umgestellt, muss der Mailversand vor einem Rückweg auf das alte Programm zurückgestellt werden (Übergabe) |
 | Wirt-Ansicht im Browser, 35 Abläufe gegen den neuen Dienst im Arbeitsspeicher: Urlaub, Absagen, Tageswechsel, zwei Geräte, abgerissene Verbindung, fünf Breiten | `3d11c7e` | 27.12. | 226 von 226 |
 | „Kein Mittag“ im Browser mit echter Verbindung: Telefon und Tablet im Haus, dazu ein Gast. Zusperren, Absagen, Anrufliste, Öffnen, ein einzelner Tag im Plan | Testseite und Testdienst | 27.12. | 33 von 33. Das zweite Gerät zeigt jede Änderung ohne Neuladen |
 | Reservierung, Bestellung und Karte im Browser, 23 Abläufe: schnelles Umwählen, Aussetzer im Netz, Seiten vom Vortag | `3d11c7e` | 27.12. | 80 von 80 |
 | dasselbe, 22 weitere Abläufe ohne feste Erwartung, Zeile für Zeile mit dem Lauf davor verglichen | `3d11c7e` | 27.12. | nur gewollte Unterschiede |
 | Bisherige Seite mit dem neuen Dienst, 14 Abläufe | Dienst `5714c6b` | 27.12. | Reservieren, Absagen und Bestellen gehen. Danach änderte sich am Dienst nur der Entwurf des Menüplans |
-| WebKit, die Technik hinter Safari, in Telefongröße: 14 Seiten in fünf Breiten, dazu Reservieren, Bestellen, „Kein Mittag“, Menüplan, geschlossene Tage, Seite vom Vortag | `3d11c7e` | 27.12. | Wege 33 von 33. Seiten 65 von 65; die Mittagskarte lässt sich in allen fünf Breiten schieben, sie ist ein A4-Blatt |
-| `npm run check:live` | Testdienst und Testseite | 27.12. | 7 von 7 |
-| `npm run check:live` | echter Dienst und echte neue Seite, nur lesend | 27.12. | 7 von 7 |
-| `npm run generalprobe -- --mit-wiederherstellung` | Testdienst | 27.12. | 66 von 66: Reservierung 16, Absage 8, voller Tag 4, Bestellung 15, Anfrage 8, Rückweg 13, Aufräumen 2 |
+| WebKit, die Technik hinter Safari, in Telefongröße: 14 Seiten in fünf Breiten, dazu Reservieren, Bestellen, „Kein Mittag“, Menüplan, geschlossene Tage, Seite vom Vortag | `3d11c7e` | 27.12. | Wege 33 von 33. Seiten 65 von 65; die Mittagskarte ließ sich in allen fünf Breiten schieben, sie war dort noch ein A4-Blatt |
+| `npm run check:live` | Testdienst und Testseite | 29.12. | 7 von 7 |
+| `npm run check:live` | echter Dienst und echte neue Seite, nur lesend | 29.12. | 7 von 7 |
+| `npm run generalprobe -- --mit-wiederherstellung` | Testdienst | 29.12. | 71 von 71: Reservierung 16, Absage 8, voller Tag 4, Bestellung 15, Anfrage 6, Mails 7, Rückweg 13, Aufräumen 2 |
+| Ein Tag im Haus im Browser, Telefon und Tablet gleichzeitig: Urlaub eintragen, Absagen, Anrufliste, wieder öffnen, von Hand eintragen, dazu die Seiten für Gäste | Testseite und Testdienst | 29.12. | 42 von 42 |
+| Die Wege der Gäste in WebKit: neun Seiten in drei Breiten, Reservieren, Bestellen, Anfragen, Absagen über den Link in der Mail, „Kein Mittag“ | Testseite und Testdienst | 29.12. | 27 von 27 |
+| Jede Mailart einmal ausgelöst, geöffnet und jeder Link darin angeklickt | Testdienst | 29.12. | 19 Mails, 48 Links, alle führen ans Ziel |
+| Anmelden und Abmelden bei beiden Mail-Listen | Testdienst | 29.12. | Nach dem Abmelden liegt keine Mail an diese Adresse mehr da. Das Brevo-Konto des Hauses gibt der Testdienst nicht preis |
+| Kasten „Mailversand“ im Browser: 360, 390 und 820 Pixel, eine absichtlich lange Adresse | Testseite | 29.12. | Eine neue Mail erscheint ohne Neuladen, nichts läuft über den Rand, keine Fehlermeldung |
+| Tageskästchen der Bestellseite im Browser, vier Breiten | lokal | 29.12. | beide Tagesgerichte zu sehen, nichts läuft über |
+| Mittagskarte im Browser, 35 Fälle: zehn Breiten bis 1000 Pixel, fünf darüber, Drehen, späte Schrift, Gast und Haus, geschlossene Woche, zu lange Karte, Ausfall des Dienstes | lokal | 29.12. | 35 von 35 |
+| Mittagskarte im iPhone-Simulator von Apple, iOS 26.3 | Testseite | 29.12. | eine Spalte, nichts läuft ineinander |
+| Ausdruck der Mittagskarte vor und nach der Änderung, drei Fensterbreiten, mit und ohne `?blatt=1` | lokal, Chrome | 29.12. | zwei A4-Seiten, Bildpunkt für Bildpunkt gleich |
+| Ausdruck der Mittagskarte vom iPhone (Simulator, iOS 26.3): alte und neue Fassung, mit und ohne `?blatt=1`, Quer- und Hochformat, drei Ränder | echte neue Seite und Testseite | 29.12. | 18 von 18 mit genau zwei Seiten |
+| `npm run zone:datei` und `npm run check:zone --datei` | nachgestellte Nameserver, Texte vollständig, halb, leer und zerrissen, 143 eingebaute Schäden | 29.12. | Nur der vollständige Text ergibt die Datei und „Alles gleich“. Kein Schaden, der dem Haus etwas nimmt, bleibt grün |
 | `npm run check:unterdomains` | Domain, nur lesend | 27.12. | 0 von 3 haben einen eigenen Eintrag |
 | Zertifikate des alten Servers | Hauptadresse und drei Unterdomains, nur lesend | 27.12. | je ein eigenes: Hauptadresse bis 3.3.2027, Lieferservice bis 31.3., Reservierung bis 29.4., Gutscheine bis 28.5.2027 |
-| Browser ohne Fenster, 14 Seiten, Telefon und Rechner | Testseite | 27.12. | keine Fehlermeldung auf den Seiten für Gäste. Waagrecht schieben lässt sich nur die Mittagskarte am Telefon: Sie ist ein A4-Blatt |
+| Browser ohne Fenster, 14 Seiten, Telefon und Rechner | Testseite | 27.12. | keine Fehlermeldung auf den Seiten für Gäste. Waagrecht schieben ließ sich nur die Mittagskarte am Telefon, seit 29.12. steht sie dort in einer Spalte |
 | Browser: Dienst gesperrt, hinterlegte Liste gesperrt, beides gesperrt | Events-Seite der Testseite | 23.12. | Programm steht da, Programm steht da, Hinweis mit Telefonnummer |
 | Trockenlauf des Wechsels: umstellen, Programmquelle entfernen, Uhr auf 7.1.2027, Bau für die Domain | Kopie des Repositorys | 23.12. | `npm run ci` grün. `npm run check:uebergabe`: 3 von 8 offen, wie vorgesehen |
 
@@ -63,12 +76,12 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 
 | Was | Commit | Beispiel |
 | --- | --- | --- |
-| Die Antwort auf eine doppelte Buchung nannte gespeicherte Angaben | `a6d3df3` | 3a |
+| Die Antwort auf eine doppelte Buchung nennt nur noch das Nötige | `a6d3df3` | 3a |
 | Nach einer Absage ließ sich dieselbe Zeit nicht wieder buchen | `a6d3df3` | 3b |
 | Doppelte Vorbestellung; zweite, andere Bestellung verschluckt; zweiter Klick auf eine volle Viertelstunde | `a6d3df3`, `267f741`, `30033cf` | 3c, 3i |
 | In der Sicherung fehlten Tabellen | `a6d3df3` | 3d |
-| Ein öffentlicher Weg gab Gästeprofile heraus, eine Buchung konnte eines anlegen oder ändern | `267f741`, `30033cf` | 3e |
-| Im offenen Testbetrieb war die Sicherung ohne Schlüssel abrufbar | `267f741` | 3f |
+| Der alte, nicht mehr gebrauchte Weg zu Gästeprofilen ist geschlossen, eine Buchung legt keines mehr an | `267f741`, `30033cf` | 3e |
+| Die Sicherung verlangt jetzt in jeder Betriebsart den Schlüssel | `267f741` | 3f |
 | Eine unlesbare Datei konnte den Bestand ersetzen und den Dienst lahmlegen | `267f741`, `30033cf`, `4304bc3` | 3g |
 | Zwei Buchungen im selben Augenblick | `267f741` | 3h |
 | Alte Daten wurden nicht gelöscht: Jede Buchung stellte den einzigen Wecker auf „in 24 Stunden“ | `65f640a`, `057723a` | 3j |
@@ -101,6 +114,10 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | „Woche vorrücken“ kam seit dem 4. September in keinem Browser an: Der Browser fragt vorher nach, und der Dienst erlaubte diese Art von Anfrage nicht | `c4d6bd8` | 3u |
 | Nach einer Pause von mehr als 60 Tagen war der vorgeschlagene Kochtag ein Samstag | `5714c6b` | `check:takeaway` |
 | Wurde nach „Woche vorrücken“ noch ein Preis der laufenden Woche berichtigt, kam am Montag der alte zurück | `c2849e1` | 3t |
+| Was der Testdienst verschickt hätte, war nirgends zu sehen. Jetzt liegt jede Mail zum Ansehen da und geht höchstens an ein einziges, eigenes Postfach | `494c223`, `23a6c13`, `d9171cb`, `800640b` | `check:postausgang` |
+| Der Mailversand ließ sich nur umstellen, wenn bei Brevo beide Domains bereit sind | `494c223`, `23a6c13` | `check:mailversand`, `check:mailversand-ansicht` |
+| In Tageszettel und Wochenbericht stand „1 Reservierungen“, in der Textfassung standen Beträge mit Punkt | `30ca5c3` | `check:mail` |
+| Der Dienst wies die eigene Adresse des Haus-Projekts ab, es hätte sich vor dem Umzug nicht prüfen lassen | `f61bea0` | `check:testseite` |
 
 ### 3.2 An der Seite
 
@@ -138,6 +155,10 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | Reservierung: Wer noch einmal für mehr Personen reservierte, bekam „schon reserviert“, und die neue Zahl war verloren | `02961ea` | – (im Browser geprüft) |
 | Wirt-Ansicht: Nach einer Berichtigung der laufenden Woche sprang das Formular auf den Entwurf der nächsten; „kein mittag“ traf dann den falschen Freitag | `8872fe0` | – (im Browser geprüft) |
 | Auf Handys mit 320 bis 360 Pixeln Breite ließen sich Agentur, Catering, Impressum und Datenschutz seitlich verschieben | `3d11c7e` | – (gemessen in acht Breiten) |
+| Bestellseite: Im Tageskästchen stand nur das erste Gericht, auch wenn es zwei gab | `30ca5c3` | `check:menueplan` |
+| Mittagskarte am Telefon: ein A4-Blatt auf 45 Prozent, Beilagen 5 Pixel hoch, die rechte Hälfte außerhalb des Bildschirms, auf dem iPhone die Fußnote in den Gerichten | `c474e22`, `aefee72` | `check:menueplan`, sonst – (gemessen) |
+| Auf Telefonen des Hauses fehlten zwei Warnungen vor dem Drucken: Karte zu lang, noch kein Menüplan | `aefee72` | – (gemessen) |
+| Kasten „Mailversand“: lange Adressen liefen unter den Knopf, Knöpfe berührten sich | `d9171cb`, `c474e22` | – (gemessen) |
 
 ### 3.3 An den Werkzeugen für den Wechsel
 
@@ -153,6 +174,12 @@ durchgespielter Fall, der auf dem Stand davor rot ist. Er läuft bei jedem
 | Der Plan legte Domain und Webseite in verschiedene Cloudflare-Konten. Das geht nicht | `0e2f3b4` | – (Übergabe, Etappen 1, 5 und 6) |
 | Die Umzugsprüfung sah nicht, ob `www`, `http://` und die Schalter bei Cloudflare stimmen | `2dca431` | im Skript selbst |
 | Vor dem Wechsel der Nameserver verglich niemand die Einträge | `cb56bc0` | `check:zone` |
+| Die Liste der Domain hätte jemand abtippen müssen. Dabei wäre die Unterschrift der eigenen Postfächer (`default2203._domainkey`) verlorengegangen, sie stand in keiner Unterlage | `bc3b25b` | `check:zone`, `check:zonentext` |
+| Ein halb kopierter, zerrissener oder leerer Text von Hetzner ergab trotzdem eine Datei oder „Alles gleich“ | `31be48d`, `f5518ef`, `5bf04b3`, `491e6c8` | `check:zonentext`, dazu 143 eingebaute Schäden von Hand |
+| Steht in einem Mailprogramm des Hauses die nackte Domain als Server, käme nach dem Umzug keine Post mehr an. Kein Blatt sagte das | `d80408c` | – (Punkt für Sarah oder Markus) |
+| Die Generalprobe nahm einen Tag als Probetag, an dem schon jemand auf der Mittags-Warteliste stand | `39d8ded`, `d9171cb` | `check:generalprobe` |
+| Die Umzugsprüfung sah drei von sechs Schaltern bei Cloudflare, und dessen eigene Zeilen in der `robots.txt` hätte sie für unseren Testbau gehalten | `e8a7b2d` | `check:testseite` |
+| Der tägliche Abgleich hätte auch nach einem Umzug des Dienstes weiter den alten gefragt | `e8a7b2d` | – (ausprobiert) |
 | GitHub führte #292, #293 und #296 als zusammenhängenden Stapel. Sobald #295 übernommen ist, hätte es verlangt, ihn umzuschreiben, und #293 ist ein Entwurf. Die Verbindung ist seit 27.12. gelöst, #296 zielt direkt auf `main` | – | – (bei GitHub nachgesehen) |
 
 ## 4. Die Gegenprüfungen
@@ -199,6 +226,18 @@ Zu jedem Prüfer gab es eine Gegenkontrolle, die seine Funde widerlegen sollte.
 
 Die letzten drei Korrekturen (`92f536e`, `8872fe0`, `3d11c7e`) kamen nach der zweiten
 Runde. Sie sind im Browser durchgespielt, aber von keinem zweiten Prüfer gelesen.
+
+**Die Neuerungen vom 28. und 29. Dezember** bekamen ebenfalls eine eigene Prüfung. Weil
+Post an Gäste und die Domain daran hängen, waren es höchstens fünf Runden. Zwei sind
+abgeschlossen, die dritte nicht.
+
+| Runde | Was gelesen wurde | Funde | Was daraus wurde |
+| --- | --- | --- | --- |
+| 1 | alles seit `c418894`: Liste der Domain 10, Wirt-Ansicht 11, Mailversand 6, Postausgang 6 | 33 | 32 bestätigt und behoben, einer widerlegt. Die Gegenkontrollen fanden neun weitere, ebenfalls behoben |
+| 2 | nur die Korrekturen daraus und der Startplan: Startplan 17, Liste der Domain 6, Testpostfach 3, Mailversand 3 | 29 | alle bestätigt und behoben. Die Gegenkontrollen fanden zwölf weitere, ebenfalls behoben |
+| 3 | der Stand `491e6c8`: Quellcode, Startplan, Übergabe | nicht beendet | Die drei Prüfer erreichten ihre Nutzungsgrenze, bevor sie ein Ergebnis abgaben. Ihre Notizen wurden von Hand nachgeprüft: 18 Punkte bestätigt und behoben, 5 im Quellcode (`aefee72`, `e8a7b2d`) und 13 in den Unterlagen. Diese Korrekturen hat kein zweiter Prüfer gelesen |
+
+Von 52 dabei eingebauten Fehlern schlugen die Prüfungen bei allen an.
 
 Von 12 eingebauten Fehlern rund um „Kein Mittag“ schlugen die Prüfungen bei allen an.
 Vier Anzeigefehler bemerken sie nicht von selbst, die sind nur im Browser geprüft: „Öffnen“

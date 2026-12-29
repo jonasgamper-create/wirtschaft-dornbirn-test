@@ -4,8 +4,8 @@
 > Blatt „Was noch zu tun ist“ (`was-noch-zu-tun-ist.md`). Dieses Blatt bleibt
 > als Nachweis stehen, was bis November gemacht wurde. Drei Punkte darin
 > stimmen nicht mehr: Bei `eugen.family` fehlen zwei Einträge auf der Seite von
-> Brevo, deshalb braucht es zusätzlich eine Antwort des Brevo-Supports. Die
-> beiden Fragen an Hannah sind beantwortet. Und für den Umzug stehen noch
+> Brevo. Sarah legt die Domain dort neu an, umgestellt werden kann auch ohne sie.
+> Die beiden Fragen an Hannah sind beantwortet. Und für den Umzug stehen noch
 > Entscheidungen von Wolfgang aus.
 
 Für Sarah, Hannah und Wolfgang. Dieses Blatt erklärt sich selbst – es braucht
@@ -232,8 +232,6 @@ stillstehen.
    im Spam-Ordner, solange der Absender noch nicht umgestellt ist. Seit der
    Umstellung kam noch keine echte Anfrage, deshalb ist dieser eine Test
    noch offen.
-3. Aus dem letzten Blatt: kurz bestätigen, dass das Passwort bei Hetzner
-   geändert ist.
 
 **Wolfgang:** nichts.
 

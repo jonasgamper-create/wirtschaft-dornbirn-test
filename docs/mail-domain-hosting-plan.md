@@ -1,6 +1,6 @@
 # Mailadressen, Domain und Hosting · Checkliste und Plan
 
-Stand 11. November 2026, ergänzt am 27. Dezember 2026. Für Hannah, Sarah, Wolfgang und den Programmierer.
+Stand 11. November 2026, ergänzt am 29. Dezember 2026. Für Hannah, Sarah, Wolfgang und den Programmierer.
 Alles hier wurde am 11.10. direkt im Code, in der Konfiguration des Dienstes
 und im laufenden Betrieb nachgeprüft, die Punkte zu Mails, Brevo und Domain
 erneut am 10.11.2026 – nicht aus dem Gedächtnis geschrieben.
@@ -61,7 +61,7 @@ Konfiguration des Dienstes (`server/wrangler.jsonc`, beide Umgebungen); die
 | die Adresse von Jonas | Dienst, Geheimnis `WIRT_MAIL_KOPIE` (**neu**) | Kopie von Tageszettel und Wochenbericht, solange Jonas die technische Betreuung macht (Wunsch des Hauses vom 03.11.2026) | **vorbereitet, noch nicht gesetzt** – Jonas setzt es selbst; bis dahin gibt es keine Kopie |
 | **die private Adresse von Jonas** | Dienst, Geheimnis `BREVO_ABSENDER` | **Absender** aller automatischen Mails. Ihr Anbieter verbietet fremden Versand (DMARC „reject“) – darum landen Mails heute bei Gmail und Outlook oft im Spam oder gar nicht | → `willkommen@wirtschaft-dornbirn.at`, sobald beide Domains im Brevo-Konto des Hauses beglaubigt sind und dessen Schlüssel im Dienst liegt – **Etappe 4** |
 | Konto Cloudflare `jonas-gamper` | Dienst läuft unter `…jonas-gamper.workers.dev`, Seite unter `wirtschaft-dornbirn.pages.dev` | Betrieb | → Konto des Hauses mit `veranstaltungen@` (fehlt noch) – **Etappen 1 und 3** |
-| Konto GitHub `jonasgamper-create` | Quellcode, tägliche Prüfung 07:30 (Fehlermail an den Besitzer des Repositories) | Betrieb | → Organisation „wirtschaft-dornbirn“ – **Etappe 2**; ein GitHub-Konto des Hauses hat Sarah Anfang November angelegt |
+| Konto GitHub `jonasgamper-create` | Quellcode, tägliche Prüfung am Morgen (Fehlermail an den Besitzer des Repositories) | Betrieb | → Organisation „wirtschaft-dornbirn“ – **Etappe 2**; ein GitHub-Konto des Hauses hat Sarah Anfang November angelegt |
 | Konto Brevo | Mailversand, Schlüssel `BREVO_KEY` | Betrieb | → Konto des Hauses, **angelegt** (Sarah, Anfang November), beide Domains eingetragen; dessen Schlüssel fügt Sarah in der Wirt-Ansicht ein, der Dienst beglaubigt dabei die Domains – **Etappe 4** |
 
 `npm run check:uebergabe` zeigt diese Punkte als Ampel; am 10.11.2026 waren
@@ -121,9 +121,9 @@ Bei Hetzner wird dafür also nichts eingestellt.
 |---|---|---|
 | sofort | Takeaway-Bestellung | `TAKEAWAY_MAIL` (`service@`) |
 | sofort | Anfrage Locations/Agentur (Antwortadresse = Gast) | `ANFRAGE_MAIL` (`uri@eugen.family`) |
-| werktags 08:00 | Tageszettel: Reservierungen, Vorbestellungen, Hinweis „KARTE FEHLT“ | `WIRT_MAIL` (`veranstaltungen@`) |
+| werktags 08:00 | Tageszettel: wie viele Reservierungen und Vorbestellungen, Hinweis „KARTE FEHLT“ | `WIRT_MAIL` (`veranstaltungen@`) |
 | Freitag 15:00 | Wochenbericht: Gäste, Portionen | `WIRT_MAIL` (`veranstaltungen@`) |
-| täglich 07:30 | nur bei Fehler: Prüfmail von GitHub | Besitzer des Repositories (künftig `veranstaltungen@`) |
+| täglich gegen 06:30, in der Sommerzeit 07:30 | nur bei Fehler: Prüfmail von GitHub | Besitzer des Repositories (künftig `veranstaltungen@`) |
 | sofort | Push aufs Handy: Bestellung, Reservierung, Anfrage, „wieder Karten“, neuer Abend | jedes Gerät mit „Klingeln“ |
 
 Die gewünschte Kopie von Tageszettel und Wochenbericht an Jonas ist
@@ -172,9 +172,9 @@ und läuft weiter wie bisher. Was fehlt, sind Einträge *in* der Domain.
 |---|---|---|
 | Etappe 4 – **erledigt** | **vier Einträge von Brevo** (Bestätigungscode, zwei DKIM, DMARC) aus dem Brevo-Konto des Hauses – gesetzt für `wirtschaft-dornbirn.at` und `eugen.family` (Sarah mit Markus, Anfang November; von außen geprüft am 10.11.2026) | Danach darf Brevo als `willkommen@wirtschaft-dornbirn.at` senden; Gmail und Outlook nehmen die Mails an – sobald die Schritte unter dieser Tabelle erledigt sind |
 | Etappe 4 – **erledigt** | SPF ergänzt: aus `v=spf1 a mx ~all` wurde `v=spf1 a mx include:spf.brevo.com ~all` (beide Domains, geprüft am 10.11.2026) | Gleiches Ziel |
-| Etappe 5 | `neu` · CNAME · `<projekt>.pages.dev` | die **echte** neue Seite unter `neu.wirtschaft-dornbirn.at` (keine Probe: wer dort bucht, hat gebucht), bevor die Hauptadresse umzieht; noch nicht eingerichtet |
-| Etappe 6 | Alle Unteradressen, die heute am Platzhalter `*` hängen (gutscheine, lieferservice, tischreservierung, webmail, autodiscover, ftp, shop, test), **einzeln** als A-Eintrag auf `78.47.8.180` anlegen | Sie funktionieren nach dem Umzug weiter |
-| Etappe 6 | Zone zu Cloudflare: alle Einträge aus dem Anhang der Übergabe übernehmen, dann beim Registrar die **Nameserver** auf die zwei von Cloudflare stellen. **Die Domain bleibt bei Hetzner registriert** – nur die Verwaltung der Einträge zieht um | Apex `wirtschaft-dornbirn.at` auf die neue Seite |
+| Etappe 5 | `neu`, **nicht mehr bei Hetzner:** Der Name kommt mit der ganzen Liste zu Cloudflare und wird dort mit dem Projekt des Hauses verbunden | die **echte** neue Seite unter `neu.wirtschaft-dornbirn.at` (keine Probe: wer dort bucht, hat gebucht), bevor die Hauptadresse umzieht; noch nicht eingerichtet |
+| Etappe 6 | Alle Unteradressen, die heute am Platzhalter `*` hängen (gutscheine, lieferservice, tischreservierung, webmail, autodiscover, ftp, shop, test), **einzeln** als A-Eintrag auf `78.47.8.180`. Das macht `npm run zone:datei` beim Übertragen von selbst | Sie funktionieren nach dem Umzug weiter |
+| Etappe 6 | Zone zu Cloudflare: alle Einträge aus dem Text der Hetzner Console übernehmen (Übergabe, Etappe 6, Teil B), dann beim Registrar die **Nameserver** auf die zwei von Cloudflare stellen. **Die Domain bleibt bei Hetzner registriert** – nur die Verwaltung der Einträge zieht um | Apex `wirtschaft-dornbirn.at` auf die neue Seite |
 | 2027 | DMARC von `p=none` auf `p=quarantine` | Schutz vor Fälschungen im Namen des Hauses, sobald drei Monate lang nur Brevo und Hetzner senden |
 
 **Noch offen in Etappe 4, in dieser Reihenfolge:**
@@ -189,8 +189,8 @@ und läuft weiter wie bisher. Was fehlt, sind Einträge *in* der Domain.
 3. Sarah fügt den Schlüssel selbst in der Wirt-Ansicht ein (haus →
    Mailversand, seit 15.11.2026; Anleitung
    `docs/mailversand-selbst-umstellen.md`). Der Dienst prüft den Schlüssel,
-   beglaubigt beide Domains bei Brevo, schickt von jeder
-   Absenderadresse eine Testmail und
+   beglaubigt beide Domains bei Brevo, schickt Testmails (fünf, oder drei,
+   solange `eugen.family` dort noch fehlt) und
    stellt erst dann um – Schlüssel, Hausabsender
    `willkommen@wirtschaft-dornbirn.at` und die Absender je Zweck auf einmal
    (`docs/mailadressen-entscheidung.md`, Abschnitt 5). Umgekehrt verschickte
@@ -271,11 +271,12 @@ bringt nichts, was das Haus braucht.
 - [ ] Generalprobe auf der Testseite https://probe-wirtschaft-dornbirn.pages.dev
       (immer Testbetrieb: eigene Daten, keine Mail an Gäste) – Hannah und Wolfgang
       gehen alles durch (Reservieren, Takeaway, Warteliste, Anfrage)
-- [ ] Etappe 5: die echte neue Seite unter `neu.wirtschaft-dornbirn.at`
-      einrichten – keine Probe mehr, wer dort bucht, hat gebucht
+- [ ] Etappe 6, Teil A und B, dann Etappe 5: zuerst die Verwaltung der Domain zu
+      Cloudflare, dann die echte neue Seite unter `neu.wirtschaft-dornbirn.at` –
+      keine Probe mehr, wer dort bucht, hat gebucht
 - [ ] Programmierer entfernt die Testeinträge („TEST“) in der Produktion
-- [ ] Etappe 6: Umzug der Domain an einem ruhigen Tag (Montag früh, nicht
-      vor einem Abend mit Vorverkauf)
+- [ ] Etappe 6, Teil C: der Umzug. Vorgeschlagen ist Donnerstag, 14. Jänner 2027,
+      8 Uhr; Tag für Tag steht der Ablauf in `startplan.md`
 - [ ] Etappe 7 nach zwei bis vier Wochen: alte Adressen, QR-Codes, Google-
       Eintrag, Instagram-Link geprüft; Jonas' Zugänge entfernt
 

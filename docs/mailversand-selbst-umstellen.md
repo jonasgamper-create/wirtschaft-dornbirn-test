@@ -6,15 +6,26 @@ privaten Adresse von Jonas. Darum landen sie oft im Spam, oder das Postfach
 weist sie ab. Nach dieser Anleitung kommen sie von euren eigenen Adressen, zum
 Beispiel `service@wirtschaft-dornbirn.at`.
 
-- **Wer:** eine von euch beiden – wer sich bei Brevo anmelden kann. Jonas
-  braucht ihr dafür nicht.
-- **Wann:** sobald Jonas schreibt, dass es losgehen kann, am besten bis
-  Freitag, 8. Jänner.
-- **Dauer:** etwa 20 Minuten.
+- **Wer:** eine von euch beiden – wer sich bei Brevo anmelden kann. Beim ersten
+  Mal ist Jonas am Telefon dabei.
+- **Wann:** sobald Jonas anruft, zwischen 4. und 8. Jänner.
+- **Dauer:** etwa 30 Minuten.
 - **Kosten:** keine.
 - **Risiko:** keines. Umgestellt wird erst ganz am Ende, nach einer Probe.
   Bis dahin läuft alles wie bisher, und mit einem Knopf geht es jederzeit
   zurück.
+
+**Beim ersten Mal macht ihr es zweimal:** zuerst auf der Testseite, dann gleich
+noch einmal in echt. Der Schlüssel ist beide Male derselbe. Schritt 1 und 2 macht ihr
+nur einmal, Schritt 3 und 4 auf beiden Seiten. Das Fenster von Brevo mit dem Schlüssel
+bleibt dazwischen offen.
+
+| | Wirt-Ansicht | Passwort |
+| --- | --- | --- |
+| zuerst: Testseite | [probe-wirtschaft-dornbirn.pages.dev/tischplan/wirt.html](https://probe-wirtschaft-dornbirn.pages.dev/tischplan/wirt.html) | sagt Jonas am Telefon |
+| dann: in echt | [wirtschaft-dornbirn.pages.dev/tischplan/wirt.html](https://wirtschaft-dornbirn.pages.dev/tischplan/wirt.html) | das Passwort des Hauses |
+
+Beide sehen gleich aus. Nur am `probe-` in der Adresse erkennt ihr die Testseite.
 
 **eugen.family muss noch nicht fertig sein.** Fehlt dort bei Brevo noch etwas,
 stellt ihr trotzdem um. Dann kommen drei statt fünf Testmails, und was von
@@ -42,16 +53,16 @@ anklicken.
   die Adresse, mit der ihr euch bei Brevo anmeldet. Bekommt ihr schon beim
   Anmelden jedes Mal einen Code aufs Handy, kommt er auf demselben Weg.
 - [ ] Auf deinem Gerät (Handy, Tablet oder Laptop) ist die **Wirt-Ansicht**
-  angemeldet: Unten stehen die Reiter heute · karte · warteliste · haus.
-  Steht dort stattdessen „Dieses Gerät anmelden“: bei **Schlüssel** das
-  **Passwort des Hauses** für die Wirt-Ansicht eingeben (auf Groß- und
+  angemeldet, beim ersten Mal beide aus der Tabelle oben: Unten stehen die Reiter
+  heute · karte · warteliste · haus. Steht dort stattdessen „Dieses Gerät
+  anmelden“: bei **Schlüssel** das Passwort aus der Tabelle eingeben (auf Groß- und
   Kleinschreibung achten) und auf **Anmelden** drücken. Danach bleibt das
   Gerät angemeldet. In dieses Feld gehört nicht der Brevo-Schlüssel.
 - [ ] Die Wirt-Ansicht **einmal ganz schließen und neu öffnen**. War sie seit
   Tagen offen, zeigt sie sonst noch den alten Stand.
-- [ ] Du kannst in ein **Postfach** schauen, zum Beispiel
-  `veranstaltungen@wirtschaft-dornbirn.at`. Dorthin gehen gleich die
-  Testmails.
+- [ ] Du kannst in ein **Gmail-Postfach** schauen, in deines oder in das von jemandem,
+  der neben dir sitzt. Dorthin gehen gleich die Testmails. Ein Postfach des Hauses
+  geht auch, zeigt aber nicht, ob eure Mails bei fremden Postfächern ankommen.
 
 **Mach alles auf dem Gerät, auf dem die Wirt-Ansicht läuft.** Öffne Brevo dort
 im Browser. Dann kopierst du den Schlüssel in Brevo und fügst ihn gleich in
@@ -162,7 +173,7 @@ nicht alle Einträge … das hält nicht auf“. Beides ist in Ordnung. Darunter
 folgt eine Zeile je Testmail: fünf, oder drei, solange `eugen.family` fehlt.
 Das Schlüsselfeld ist wieder leer; das ist richtig so.
 
-![Alles bestanden. Den Knopf mit der 3 drückst du erst in Schritt 4.](bilder/mailversand/2-geprueft.jpg)
+![Bestanden. So sieht es aus, solange eugen.family bei Brevo noch fehlt: drei Testmails. Den Knopf mit der 3 drückst du erst in Schritt 4.](bilder/mailversand/2-geprueft.jpg)
 
 **Steht eine Zeile in Rot?** Dann stimmt noch etwas nicht. Was zu tun ist,
 steht direkt darunter und im Abschnitt „Wenn etwas rot ist“. Am laufenden
@@ -198,14 +209,18 @@ drücken und in der Gruppe Bescheid geben.
    da – jetzt umstellen** drücken (die 3 im Bild oben). Steht die
    Wirt-Ansicht inzwischen wieder auf „heute“: auf **haus** tippen und unten
    **Mailversand** öffnen – der Knopf ist noch da. Nicht noch einmal prüfen.
-4. [ ] Erst jetzt, nach dem Umstellen: in Brevo auf **I've saved my key**
-   (Schlüssel ist gespeichert) klicken. Das Fenster mit dem Schlüssel
+4. [ ] **War das die Testseite?** Dann reserviert Jonas dort jetzt einen Tisch, und du
+   siehst nach, ob die Bestätigung ankommt. Danach dort auf **Zurück zum bisherigen
+   Versand** drücken und Schritt 3 und 4 in der echten Wirt-Ansicht machen, mit
+   demselben Schlüssel.
+5. [ ] Erst wenn auch die **echte** Wirt-Ansicht umgestellt ist: in Brevo auf **I've
+   saved my key** (Schlüssel ist gespeichert) klicken. Das Fenster mit dem Schlüssel
    schließt sich.
 
 **Das siehst du jetzt:** Oben im Kasten steht grün „Umgestellt: Seit … gehen
 alle Mails über euer Brevo-Konto …“ – mit euren Absenderadressen.
 
-![Umgestellt: Der Kasten nennt euer Brevo-Konto und alle Absender.](bilder/mailversand/3-umgestellt.jpg)
+![Umgestellt: Der Kasten nennt euer Brevo-Konto und eure Absender. Darunter steht, dass eugen.family noch fehlt.](bilder/mailversand/3-umgestellt.jpg)
 
 ## Wenn eugen.family noch fehlt
 
@@ -240,8 +255,8 @@ Ab jetzt kommt jede Mail von ihrer eigenen Adresse:
 | Terminliste („Bleibt auf dem Laufenden“) | `uri@eugen.family` |
 | alles andere: Tageszettel, Wochenbericht, Mittagskarte, Anfragen | `willkommen@wirtschaft-dornbirn.at` |
 
-Solange `eugen.family` bei Brevo fehlt, kommen die beiden mittleren Zeilen von
-`willkommen@wirtschaft-dornbirn.at`.
+Solange `eugen.family` bei Brevo fehlt, kommen auch die zwei Mails mit dieser
+Endung von `willkommen@wirtschaft-dornbirn.at`.
 
 Antwortet ein Gast, landet die Antwort bei der Adresse aus der Tabelle. Nur Antworten auf
 die Bestätigung einer Anfrage (Locations, Agentur) gehen an
@@ -258,7 +273,7 @@ bis 5). Ist das Brevo-Fenster mit dem Schlüssel inzwischen zu, fang bei
 Schritt 2 an und lösch danach in Brevo den alten Schlüssel (siehe „Gut zu
 wissen“).
 
-![Beispiel: Die Domains sind beglaubigt, aber Brevo hat den Versand im Konto noch nicht freigeschaltet. Darunter steht, was zu tun ist.](bilder/mailversand/4-fehler.jpg)
+![Beispiel: Die Zeile in Rot sagt, woran es hängt. Hier hat Brevo den Versand im Konto noch nicht freigeschaltet. Darunter steht, was zu tun ist.](bilder/mailversand/4-fehler.jpg)
 
 | Was rot dasteht | Was du tust |
 | --- | --- |
@@ -327,9 +342,8 @@ in Brevo löschen.
   ein anderer.
 - Die Webseite läuft noch im Cloudflare-Konto von Jonas. Wer dieses Konto
   verwaltet, könnte technisch an den Schlüssel – so wie heute schon an die
-  Reservierungen. Mit eurem eigenen Cloudflare-Konto (siehe Statusblatt)
-  liegt alles bei euch; dort tragt ihr den Schlüssel dann noch einmal genauso
-  ein.
-- Auf der Testseite steht derselbe Kasten. Dort kommen die Mails nur bei der
-  einen Adresse an, die ihr eintragt, nie bei einem Gast. Für den echten Betrieb
-  zählt nur, was ihr in der echten Wirt-Ansicht umstellt.
+  Reservierungen. Nach der Übergabe liegt sie in eurem eigenen Konto; dort tragt
+  ihr den Schlüssel dann noch einmal genauso ein.
+- Auf der Testseite kommen die Mails nur bei der einen Adresse an, die ihr eintragt,
+  nie bei einem Gast. Für den echten Betrieb zählt nur, was ihr in der echten
+  Wirt-Ansicht umstellt.

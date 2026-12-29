@@ -237,9 +237,8 @@ alles andere läuft weiter.
 → haus → Mailversand, `server/src/mailversand.mjs`, Anleitung
 `docs/mailversand-selbst-umstellen.md`). Der Dienst prüft den Schlüssel aus
 dem Brevo-Konto des Hauses, beglaubigt dort beide Domains, wenn nötig (§9),
-schickt von jeder Absenderadresse eine Testmail und speichert erst
-nach der Bestätigung Schlüssel und Absender
-gemeinsam – in der Tabelle `geheimnisse`, die in keiner Sicherung landet
+schickt von jeder Absenderadresse, deren Domain bereit ist, eine Testmail und
+speichert erst nach der Bestätigung Schlüssel und Absender gemeinsam – in der Tabelle `geheimnisse`, die in keiner Sicherung landet
 (§6). Danach gelten diese statt `BREVO_KEY`/`BREVO_ABSENDER` und der
 `ABSENDER_*`-Felder; die Geheimnisse in Cloudflare bleiben der Rückweg
 („Zurück zum bisherigen Versand“). Nach einem Umzug des Dienstes in ein anderes
@@ -588,9 +587,9 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 - **Abgleich:** Nach jeder Suche prüft der Dienst, ob jede gefundene Kennung
   gelesen ist; fehlt eine zwei Durchgänge lang, kommt **eine** Push-Meldung.
   Ergebnis in der Wirt-Ansicht über den Abenden. Von außen prüft
-  `npm run check:live` (Eventseiten gegen Dienst und Live-Seite) – täglich
-  07:30 Wien als GitHub-Workflow `termine-abgleich.yml`; schlägt er fehl,
-  mailt GitHub dem Besitzer des Repositorys. Was das Haus selbst aus dem
+  `npm run check:live` (Eventseiten gegen Dienst und Live-Seite) – täglich gegen
+  06:30 Wien, in der Sommerzeit 07:30, als GitHub-Workflow `termine-abgleich.yml`;
+  schlägt er fehl, mailt GitHub dem Besitzer des Repositorys. Was das Haus selbst aus dem
   Programm genommen hat, zählt dabei nicht als fehlend; es steht nur als Hinweis
   da, solange eine Eventseite noch darauf verlinkt.
 - **Pressefotos** neuer Abende: `npm run sync:termine` nutzt dieselbe Suche,
@@ -680,8 +679,9 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 
 - Alltag: `/tischplan/wirt.html` (Reiter: heute · karte · warteliste · haus).
   Zugang über den Link mit `#k=<Hausschlüssel>`; das Gerät merkt sich den
-  Schlüssel. Weitere Ansichten: `kueche.html`, `uebersicht.html`,
-  `einrichten.html` (Tischplan in Zahlen), `zahlen.html`, `screen.html`.
+  Schlüssel. Weitere Ansichten im selben Ordner: `kueche.html`, `uebersicht.html`,
+  `zahlen.html`, `screen.html`, `profi.html`. Die Adresse `/tischplan/` allein öffnet
+  den Tischplan in Zahlen (Quelle: `einrichten.html`).
 - **Zugangsschutz heute = ein Link.** Wer ihn hat, ist drin. Nach dem
   Domainumzug: Cloudflare Access davor (`umzug-domain-plan.md`, §4), dann
   Hausschlüssel rotieren.
@@ -736,6 +736,7 @@ im Code nach Hauszeit verzweigen (so wurde 06:00/12:00 gelöst).
 | Dokument | Inhalt |
 |---|---|
 | **`uebergabe-wirtschaft.md`** | **Die Übergabe für Hannah und Wolfgang: Konten, sieben Etappen mit Rückweg, Domainumzug, Änderungen ohne KI** |
+| **`startplan.md`** | **Die zehn Schritte bis zum Umzug im Januar 2027 der Reihe nach, mit jedem Klick und jedem Satz (für Jonas)** |
 | **`was-noch-zu-tun-ist.md`** | **Wer bis wann was erledigt, damit die neue Seite im Januar 2027 unter der Domain erscheint** |
 | **`adressen-schritt-fuer-schritt.md`** | **Welche Mail- und Internetadresse für den Umzug wo eingetragen wird, Schritt für Schritt** |
 | **`generalprobe-januar-2027.md`** | **Ergebnis der Generalprobe, offene Entscheidungen, Ja-oder-Nein-Liste, Zugänge, Mailadressen, Zeitplan** |

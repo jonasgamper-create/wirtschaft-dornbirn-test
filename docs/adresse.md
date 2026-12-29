@@ -67,7 +67,8 @@ Umzug aus der Liste des Dienstes, nicht am Umzugstag.
    Testadressen entfernen (`server/wrangler.jsonc`); in der Probe bleibt
    `https://probe-wirtschaft-dornbirn.pages.dev` erlaubt, sonst steht die
    Testseite still.
-3. `GAESTE_SEITE` ebenfalls – daraus entstehen die Links in den Mails.
+3. `GAESTE_SEITE` ebenfalls – daraus entstehen die Links in den Mails. In der Probe
+   bleibt dort die Testseite.
 4. QR-Codes neu erzeugen: `site/data/qr-ziele.json` und die beiden SVG unter
    `site/assets/qr/` tragen die alte Adresse.
 5. Weiterleitungen für die alten `/event/…`-Adressen, siehe

@@ -1,12 +1,13 @@
 # Generalprobe für den Wechsel im Januar 2027
 
-Stand: 27. Dezember 2026. Für Jonas, Hannah, Wolfgang und Sarah.
+Stand: 29. Dezember 2026. Für Jonas, Hannah, Wolfgang und Sarah.
 
 Dieses Blatt sagt, was vor dem Wechsel der Webseite geprobt wurde, was dabei
 herauskam und was noch jemand entscheiden muss. Es erklärt sich selbst. Den
 Ablauf des Wechsels beschreibt [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
 Etappe 6. Was jede Person jetzt konkret tut, steht kurz in
-[was-noch-zu-tun-ist.md](was-noch-zu-tun-ist.md). Die technischen Belege stehen in
+[was-noch-zu-tun-ist.md](was-noch-zu-tun-ist.md), was Jonas der Reihe nach tut, in
+[startplan.md](startplan.md). Die technischen Belege stehen in
 einem eigenen Blatt, dem [Prüfprotokoll](generalprobe-januar-2027-pruefprotokoll.md).
 Das braucht nur, wer etwas nachprüfen will.
 
@@ -18,19 +19,20 @@ zwischen 8 und 9 Uhr. Warum dieser Tag, steht in Abschnitt 12. Eine Generalprobe
 heißt: Alle Wege, die ein Gast geht, werden vorher einmal vollständig
 durchgespielt, und zwar dort, wo nichts kaputtgehen kann.
 
-**Was dabei herauskam.** Auf der Testseite funktioniert alles: 66 von 66
+**Was dabei herauskam.** Auf der Testseite funktioniert alles: 71 von 71
 Prüfpunkten, dazu alle alten Adressen und das ganze Programm. Auf dem Weg
-dorthin kamen viele Fehler ans Licht, einige davon ernst. Sie sind behoben, aber
-**bisher nur auf der Testseite und im Testdienst**. Der echte Betrieb hat die
-Korrekturen noch nicht.
+dorthin kamen viele Fehler ans Licht. Sie sind behoben, auf der Testseite und im
+Testdienst. Für den echten Betrieb liegt derselbe Stand bereit, er **wartet auf das Ja
+von Jonas**.
 
 **Was den Wechsel noch aufhält,** sind vier Dinge: ein Handgriff bei Hetzner, das
-schriftliche Ja von Wolfgang, die Korrekturen am echten Dienst und die Übernahme
-der neuen Seite. Die letzten beiden kann Jonas allein und sofort erledigen.
+schriftliche Ja von Wolfgang, der neue Stand im echten Dienst und die Übernahme
+der neuen Seite. Den neuen Stand im Dienst kann Jonas allein und sofort freigeben, die
+Seite braucht zuerst Wolfgangs Ja zu den Texten.
 
 **Die Originaldomain blieb unberührt.** `wirtschaft-dornbirn.at` zeigt weiter
 auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
-27.12.2026.
+29.12.2026.
 
 **Drei Dinge eilen, auch ohne den Wechsel:**
 
@@ -38,18 +40,15 @@ auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
    Samstag, 19. Dezember 2026, bis Sonntag, 10. Januar 2027. Im echten Dienst ist
    davon nichts eingetragen. Gesetzliche Feiertage kennt er von selbst, einen
    Urlaub nicht. Wer die neue Seite kennt, kann dort deshalb für acht Tage im
-   Urlaub einen Tisch reservieren und Essen bestellen: 28., 29., 30. und 31.
-   Dezember, 4., 5., 7. und 8. Januar. Bitte jetzt eintragen. In der echten
+   Urlaub einen Tisch reservieren und Essen bestellen. Am 29. Dezember sind davon
+   noch übrig: 29., 30. und 31. Dezember, 4., 5., 7. und 8. Januar. Bitte jetzt eintragen. In der echten
    Wirt-Ansicht geht das heute Tag für Tag unter haus → Zusperren. Mit dem neuen
    Stand ist es ein einziger Schritt: karte → Kein Mittag, von und bis. Machen kann es
    Hannah oder Jonas. Danach bietet das Takeaway als nächsten Tag Montag, den
    11. Januar, an. Deshalb gehört Punkt 3 gleich dazu.
-2. **Die Korrekturen am echten Dienst.** Dort sind noch Lücken offen, über die
-   Fremde an Daten einzelner Gäste kommen können. Alte Reservierungen werden
-   nicht zuverlässig gelöscht, und ein gut besuchter Mittag kann die tägliche
-   Gratisgrenze des Anbieters sprengen (Abschnitt 4). Die Korrekturen liegen im
-   Pull Request #297 bereit und brauchen den Wechsel der Webseite nicht.
-   Entscheiden muss Jonas.
+2. **Der neue Stand für den echten Dienst.** Er bringt alles mit, was die Probe
+   verbessert hat. Er liegt im Pull Request #297 bereit, braucht den Wechsel der
+   Webseite nicht und sollte nicht auf ihn warten. Entscheiden muss Jonas.
 3. **Der Menüplan.** Die neue Seite zeigt seit September dieselben Gerichte,
    weil niemand einen neuen Plan eingetragen hat. Ginge sie so live, würden
    Gäste Essen bestellen, das niemand kocht. Gebraucht wird zuerst der Plan für
@@ -66,23 +65,23 @@ auf die bisherige WordPress-Seite bei Hetzner. Zuletzt nachgeprüft am
 | Wirt-Ansicht | Die Seite, auf der das Haus Reservierungen, Karte und Wartelisten sieht und bearbeitet. |
 | Hausschlüssel | Das Passwort der Wirt-Ansicht. |
 | Ticketweg | Eine Art, denselben Abend zu buchen, zum Beispiel „dinner & konzert“ und „konzert only“. |
-| Pull Request | Ein Änderungsvorschlag im Quellcode, der erst nach einem Ja übernommen wird. Hier geht es am Ende um einen einzigen: #297. Er enthält #295 für den Dienst, #296 für die Seite und die Änderungen vom 27. Dezember. |
+| Pull Request | Ein Änderungsvorschlag im Quellcode, der erst nach einem Ja übernommen wird. Hier geht es am Ende um einen einzigen: #297. Er enthält #295 für den Dienst, #296 für die Seite und die Änderungen vom 27. bis 29. Dezember. |
 | Ausrollen | Einen neuen Stand auf den Server bringen. |
 | Nameserver | Die Stelle, die sagt, wohin die Adressen und die Post einer Domain gehen. Heute ist das Hetzner, vor dem Wechsel wird es Cloudflare. |
 | Unterdomain | Eine Adresse mit einem Wort vor der Domain, zum Beispiel `gutscheine.wirtschaft-dornbirn.at`. |
 
 ## 2. Ergebnis auf einen Blick
 
-| Punkt | Ergebnis | Nachweis vom 27.12.2026 | Zuständig | Was noch entschieden werden muss |
+| Punkt | Ergebnis | Nachweis vom 29.12.2026 | Zuständig | Was noch entschieden werden muss |
 | --- | --- | --- | --- | --- |
 | 1 · Programm | 27 kommende Abende mit 45 Ticketwegen. Jeder Abend, den die alten Eventseiten verlinken, steht im Dienst und auf der Seite. | `npm run check:live`: 7 von 7 | Hannah für den Inhalt, Jonas für die Technik | Wer trägt nach dem Wechsel neue Abende ein? 32 der 45 Ticketwege findet der Dienst heute nur auf den alten Eventseiten. |
-| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende führen jede auf genau ihren Abend. | `npm run check:umzug`: 76 von 76 | Jonas | Nichts. |
+| 2 · Alte Eventlinks | Alle 54 Adressen der alten Seite führen auf eine passende neue Seite. Die 34 Adressen einzelner Abende führen jede auf genau ihren Abend. | `npm run check:umzug`: 79 von 79 | Jonas | Nichts. |
 | 3 · Reservierungen und Stornos | 28 von 28 Prüfpunkten bestanden. | `npm run generalprobe`, Teile 1 bis 3 | Jonas für die Technik, Wolfgang für die Abnahme | Gehen die Korrekturen jetzt in den echten Dienst? An welchen Tagen ist zu? Welches System führt ab dem Wechsel? Braucht es eine Obergrenze? |
 | 4 · Bestellungen | 15 von 15 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 4 | Jonas für die Technik, Küche und Service für den Inhalt | Wer trägt jede Woche den Menüplan ein? Bleibt der alte Lieferservice daneben offen? Passt der neue Text auf dem Bestellknopf? |
-| 5 · Anfragen | 8 von 8 Prüfpunkten bestanden. | `npm run generalprobe`, Teil 5 | Jonas für die Technik, Emma & Eugen als Empfänger, Sarah für das Mailkonto | Der Mailversand über das Konto des Hauses ist für `eugen.family` noch bei Brevo blockiert. Genügt vorerst der Umweg nur mit `wirtschaft-dornbirn.at`? |
-| 6 · Rückweg | Daten: 13 von 13 Prüfpunkten bestanden, Sichern und Zurückspielen ergeben denselben Bestand. Domain: Der alte Server ist unverändert da. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 6, und Abfrage der Domain | Jonas für die Technik, Sarah oder Markus für die Nameserver, Hannah für die Geräte des Hauses | Ist Wolfgang mit dem Weg für die Domain einverstanden? Wer zieht jede Woche eine Sicherung, und wie lange bleibt sie liegen? |
+| 5 · Anfragen und Mails | Anfragen: 6 von 6 Prüfpunkten bestanden. Mails: 7 von 7, jede Buchung, Absage, Bestellung und Anfrage löst die richtige aus. | `npm run generalprobe`, Teile 5 und 6 | Jonas für die Technik, Emma & Eugen als Empfänger, Sarah für das Mailkonto | Nichts. Dass `eugen.family` bei Brevo noch fehlt, hält das Umstellen nicht mehr auf (Abschnitt 3.8). |
+| 6 · Rückweg | Daten: 13 von 13 Prüfpunkten bestanden, Sichern und Zurückspielen ergeben denselben Bestand. Domain: Der alte Server ist unverändert da. | `npm run generalprobe -- --mit-wiederherstellung`, Teil 7, und Abfrage der Domain | Jonas für die Technik, Sarah oder Markus für die Nameserver, Hannah für die Geräte des Hauses | Ist Wolfgang mit dem Weg für die Domain einverstanden? Wer zieht jede Woche eine Sicherung, und wie lange bleibt sie liegen? |
 
-Zusammen sind das 66 von 66 Prüfpunkten im Testdienst: 28, 15, 8 und 13 in den
+Zusammen sind das 71 von 71 Prüfpunkten im Testdienst: 28, 15, 6, 7 und 13 in den
 Teilen oben und 2 für das Aufräumen am Ende.
 
 ## 3. Die sechs Punkte im Einzelnen
@@ -96,7 +95,7 @@ Testdienst. Was davon wann in den echten Betrieb kommt, steht in Abschnitt 9.
 Eventseiten der alten Webseite, der Dienst und die neue Seite. Steht jeder
 kommende Abend überall? Zeigt jeder Ticketlink auf den richtigen Abend?
 
-**Nachweis.** `npm run check:live` am 27.12.2026, gegen Testdienst und Testseite
+**Nachweis.** `npm run check:live` am 29.12.2026, gegen Testdienst und Testseite
 und ein zweites Mal gegen den echten Dienst. Beide Male grün. Die alten
 Eventseiten verlinken 33 Ticketwege, und jeder kommende davon steht im Dienst.
 Jeder Ticketlink zeigt auf seinen eigenen Abend.
@@ -143,7 +142,7 @@ Laufen.
 aufgerufen. Sie muss auf einer passenden neuen Seite landen. Das betrifft Links
 in Suchmaschinen, alten Mails, sozialen Netzwerken und auf Drucksachen.
 
-**Nachweis.** `npm run check:umzug` am 27.12.2026: 54 alte Adressen, alle landen
+**Nachweis.** `npm run check:umzug` am 29.12.2026: 54 alte Adressen, alle landen
 richtig. 34 davon gehören zu einem einzelnen Abend. 20 dieser Abende kommen
 noch: Dort springt die Seite zur Kachel des Abends und markiert sie. Bei den 14
 vergangenen zeigt sie das Programm von oben. Am Telefon und am Rechner im
@@ -172,20 +171,16 @@ Generalprobe“ und wurde am Ende wieder entfernt.
 | Absage und Storno | Der Link aus der Mail fragt erst nach und sagt dann ab. Ein zweiter Klick ändert nichts, ein falscher Link wird abgewiesen. Dieselbe Zeit lässt sich danach wieder buchen. Das Haus entfernt eine Reservierung, und das geht nur mit Hausschlüssel. | 8 von 8 |
 | Voller Tag und gesperrte Zeit | Das Haus meldet einen Tag voll, online kommt nichts mehr an. Eine gesperrte halbe Stunde wird abgelehnt, die Zeit danach geht. | 4 von 4 |
 
-**Was gefunden und behoben wurde.** Die ersten drei Punkte betreffen Gästedaten
-und sind **im echten Dienst noch offen**, bis Pull Request #297 dort ausgerollt
-ist.
+**Was gefunden und behoben wurde.** Alles davon liegt im Pull Request #297.
 
-- *Fremde konnten an die Daten einer Reservierung kommen,* auch an Mailadresse
-  und Telefonnummer. Jetzt nennt die Antwort des Dienstes nur noch Name, Tag, Zeit
-  und Personenzahl.
-- *Ein vergessener Weg gab Gästeprofile heraus.* Im August konnte sich ein Gast
-  kurz merken lassen, auf Wunsch mit einer Unverträglichkeit. Die Seite bietet
-  das nicht mehr an, im Dienst blieb der Weg aber offen, ohne Passwort. Jetzt ist
-  die Antwort immer dieselbe, ob es ein Profil gibt oder nicht.
-- *Eine Buchung konnte ein fremdes Profil ändern.* Auch das geht nicht mehr. Ob im
-  echten Dienst überhaupt Profile liegen, hat die Probe nicht nachgesehen, weil
-  dafür echte Gästedaten gelesen werden müssten.
+- *Die Antworten des Dienstes nennen nur noch das Nötige:* Name, Tag, Zeit und
+  Personenzahl. Vorher stand mehr darin.
+- *Ein nicht mehr gebrauchter Weg zu Gästeprofilen ist geschlossen.* Im August konnte
+  sich ein Gast kurz merken lassen, auf Wunsch mit einer Unverträglichkeit. Die Seite
+  bietet das nicht mehr an. Die Antwort ist jetzt immer dieselbe, ob es ein Profil gibt
+  oder nicht, und eine Buchung ändert keines mehr. Ob im echten Dienst überhaupt
+  Profile liegen, hat die Probe nicht nachgesehen, weil dafür echte Gästedaten gelesen
+  werden müssten.
 - *Nach einer Absage ließ sich dieselbe Zeit nicht mehr buchen.* Der Gast las
   „haben wir schon“.
 - *Absagen konnten wieder verschwinden.* Sagte jemand ab, während der Dienst
@@ -194,7 +189,7 @@ ist.
   verständigt war und sich wieder eintrug, hörte nie mehr etwas. Und ging die Mail
   „ein Tisch ist frei“ gar nicht hinaus, galt der Gast trotzdem als verständigt.
 
-**Nachweis.** `npm run generalprobe` am 27.12.2026, Teile 1 bis 3. Jede Korrektur
+**Nachweis.** `npm run generalprobe` am 29.12.2026, Teile 1 bis 3. Jede Korrektur
 steht außerdem als festes Beispiel in den Prüfungen, die bei jeder Änderung von
 selbst mitlaufen.
 
@@ -204,17 +199,16 @@ einmal am Telefon durch.
 **Was noch entschieden werden muss.**
 
 1. *Gehen die Korrekturen in den echten Dienst?* Empfehlung: ja, und zwar bald und
-   nicht erst zum Wechsel. Dieses Blatt und der Pull Request beschreiben die
-   Lücken, und das Repository, also der Ordner mit dem Quellcode, ist öffentlich
-   lesbar. Entscheiden muss Jonas.
+   nicht erst zum Wechsel. Entscheiden muss Jonas.
 2. *An welchen Tagen ist zu?* Der Weihnachtsurlaub bis 10. Januar fehlt im echten
    Dienst (Abschnitt 1), ebenso jeder spätere Schließtag. Eintragen kann das das
    Haus in der Wirt-Ansicht.
 3. *Welches System führt ab dem Wechsel?* Die alte Seite bucht bis dahin in ihr
    eigenes System. Reservierungen, die dort für Tage nach dem Wechsel stehen,
    kennt der neue Dienst nicht. Empfehlung: Ab diesem Tag gilt nur das neue. Das
-   alte Formular wird geschlossen, und das Haus liest die alte Liste weiter, bis die
-   letzte Reservierung darin vorbei ist. Entscheiden müssen Wolfgang und Hannah.
+   alte Formular wird geschlossen, und Hannah trägt am selben Vormittag nach, was dort
+   noch für später steht. Dabei geht keine Mail an den Gast. Entscheiden müssen Wolfgang
+   und Hannah.
 4. *Braucht es eine Obergrenze?* Die Tischautomatik ist ausgeschaltet. Solange das
    so ist, nimmt der Dienst jede Onlinereservierung an, bis das Haus den Tag voll
    meldet. Das war so gewollt, verlangt aber, dass jemand die Wirt-Ansicht im
@@ -225,10 +219,9 @@ einmal am Telefon durch.
    Wirt-Ansicht nachsehen und entfernen. Zuständig ist Hannah.
 6. *Bleibt der Baustein für Gästeprofile?* Die Seite nutzt ihn nicht mehr, und
    der Dienst legt keine neuen Profile an. Alte Profile bleiben bis zwei Jahre
-   nach dem letzten Besuch liegen. Außerdem kann jeder, der die Mailadresse oder
-   Telefonnummer eines Gastes kennt, dessen Profil löschen lassen. Er erfährt
-   dabei nichts, aber gelöscht ist es. Wer den Baustein nicht mehr will, lässt ihn
-   samt den Profilen entfernen. Entscheiden muss Hannah als Verantwortliche.
+   nach dem letzten Besuch liegen. Empfehlung: samt den Profilen entfernen lassen, denn
+   was niemand braucht, muss auch niemand schützen. Entscheiden muss Hannah als
+   Verantwortliche.
 
 ### 3.4 Bestellungen zum Mitnehmen
 
@@ -236,7 +229,7 @@ einmal am Telefon durch.
 Bestellnummer, Doppelklick, sechs Fälle, die abgelehnt werden müssen, die
 Statusseite des Gastes, „Essen fertig“ und „abgeholt“ durch das Haus.
 
-**Nachweis.** `npm run generalprobe` am 27.12.2026, Teil 4: 15 von 15.
+**Nachweis.** `npm run generalprobe` am 29.12.2026, Teil 4: 15 von 15.
 
 **Was gefunden und behoben wurde.**
 
@@ -277,27 +270,23 @@ Anfrage wird gespeichert und steht in der Wirt-Ansicht. Ein Spam-Eintrag wird
 still verworfen. Ohne Einwilligung und ohne gültige Mailadresse wird nichts
 angenommen. Das Haus hakt eine Anfrage ab.
 
-**Nachweis.** `npm run generalprobe` am 27.12.2026, Teil 5: 8 von 8. Am Weg
-selbst fand die Probe keinen Fehler.
+**Nachweis.** `npm run generalprobe` am 29.12.2026, Teil 5: 6 von 6, und Teil 6 für
+die Mails: 7 von 7. Am Weg selbst fand die Probe keinen Fehler.
 
 **Zuständig.** Jonas für die Technik. Emma & Eugen empfangen die Anfragen. Sarah
 für das Mailkonto des Hauses.
 
 **Was noch entschieden werden muss.**
 
-1. *Mailversand über das Konto des Hauses.* Für `wirtschaft-dornbirn.at` ist bei
-   Brevo, dem Anbieter für den Mailversand, alles vollständig. Für `eugen.family`
-   fehlen bei Brevo selbst zwei Gegenstücke zur Signatur, am 27.12. noch immer. Die
-   Einträge bei Hetzner stimmen. Beheben kann das nur Brevo, Sarah fragt dort beim
-   Support nach. Bis dahin verschickt der Dienst weiter über das bisherige Konto.
-   Technisch hält das den Wechsel nicht auf. Empfehlung: trotzdem vorher lösen.
-   Heute kommen die Mails von einer privaten Adresse. Deren Anbieter verlangt, Mails
-   abzuweisen, die ein fremder Dienst in ihrem Namen verschickt. Bei Gmail, GMX und
-   Outlook kommen sie deshalb oft nicht an. Es gibt einen Umweg ohne `eugen.family`:
-   Zuerst wird nur `wirtschaft-dornbirn.at` umgestellt. Er steht in
-   [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 4, und braucht Sarah
-   und Jonas eine halbe Stunde am selben Bildschirm. Ob er gegangen wird, falls Brevo
-   bis 8. Januar nicht antwortet, entscheiden Sarah und Jonas.
+1. *Mailversand über das Konto des Hauses.* Zu entscheiden ist hier nichts mehr, zu
+   tun schon: Sarah stellt bis 8. Januar um. Heute kommen die Mails von einer privaten
+   Adresse. Deren Anbieter verlangt, Mails abzuweisen, die ein fremder Dienst in ihrem
+   Namen verschickt. Bei Gmail, GMX und Outlook kommen sie deshalb oft nicht an. Für
+   `wirtschaft-dornbirn.at` ist bei Brevo, dem Anbieter für den Mailversand, alles
+   vollständig. Für `eugen.family` fehlen bei Brevo selbst zwei Gegenstücke zur
+   Signatur, am 29.12. noch immer. Die Einträge bei Hetzner stimmen. Wahrscheinlich hilft es,
+   die Domain bei Brevo einmal zu löschen und neu anzulegen, sonst der Support. Auf
+   `eugen.family` muss niemand warten: Umgestellt wird auch ohne (Abschnitt 3.8).
 2. *Kommen Anfragen wirklich bei `uri@eugen.family` an?* Dafür gibt es noch keinen
    Nachweis. Hannah schickt eine mit „TEST“ über die neue Seite und sieht im Postfach
    nach.
@@ -343,8 +332,8 @@ zurückgestellt werden, auch das eilt nicht. Der Befehl hatte einen Fehler: Er h
 die Wirt-Ansicht auf den Geräten des Hauses vom Dienst getrennt und die gedruckten
 QR-Codes gleich mit. Das fiel in einem Trockenlauf auf und ist behoben.
 
-**Nachweis.** `npm run generalprobe -- --mit-wiederherstellung` am 27.12.2026,
-Teil 6: 13 von 13. Domain und alte Seite am selben Tag abgefragt.
+**Nachweis.** `npm run generalprobe -- --mit-wiederherstellung` am 29.12.2026,
+Teil 7: 13 von 13. Domain und alte Seite am selben Tag abgefragt.
 
 **Zuständig.** Jonas für Sicherung und Umschalten. Sarah oder Markus für den
 Handgriff bei Hetzner. Hannah für die Geräte des Hauses.
@@ -354,10 +343,11 @@ Handgriff bei Hetzner. Hannah für die Geräte des Hauses.
 1. *Drei Unterdomains absichern.* `gutscheine.`, `lieferservice.` und
    `tischreservierung.` haben keinen eigenen Eintrag. Sie folgen der Hauptadresse
    und wären nach dem Wechsel kaputt. Jede braucht vorher einen eigenen Eintrag auf
-   den alten Server. Stand 27.12.: 0 von 3 erledigt. Das ist eine Aufgabe und keine
-   Entscheidung: Jonas legt die Einträge gleich in der neuen Verwaltung bei Cloudflare
-   an, bevor die Domain dorthin zeigt. Dann bleibt bei Hetzner ein einziger Schritt. Ein
-   neuer Befehl vergleicht vorher beide Seiten Eintrag für Eintrag, damit weder die
+   den alten Server. Stand 29.12.: 0 von 3 erledigt. Das ist eine Aufgabe und keine
+   Entscheidung: Ein Befehl macht aus der Liste von Hetzner die fertige Datei für
+   Cloudflare und legt die Einträge darin gleich an (`npm run zone:datei`), bevor die
+   Domain dorthin zeigt. Dann bleibt bei Hetzner ein einziger Schritt. Ein zweiter
+   Befehl vergleicht vorher beide Seiten Eintrag für Eintrag, damit weder die
    Post noch eine der drei Adressen verlorengeht (`npm run check:zone`). Ihre
    Zertifikate verlängert Hetzner weiter, solange die Einträge auf den alten Server
    zeigen.
@@ -369,7 +359,7 @@ Handgriff bei Hetzner. Hannah für die Geräte des Hauses.
    die Domainverwaltung und ein zweites Projekt mit derselben Seite entstehen. Am
    schnellsten geht es so: Jonas legt dieses Konto in seiner Anmeldung kostenlos an
    und lädt das Haus sofort als gleichberechtigten Inhaber ein. Nach der Übergabe
-   tritt er aus. Bis dahin hängt die Domain auch an ihm. Deshalb muss Wolfgang vorher
+   nimmt ihn das Haus wieder heraus. Bis dahin hängt die Domain auch an ihm. Deshalb muss Wolfgang vorher
    schriftlich Ja sagen. Das bisherige Projekt läuft weiter, weil die gedruckten
    QR-Codes dorthin zeigen.
 3. *Bleibt der Dienst im Januar, wo er ist?* Empfehlung: ja. Im Januar wechselt nur
@@ -466,11 +456,65 @@ Urlaub einträgt, sperrt nichts. Empfehlung: Als App auf den Home-Bildschirm kom
 die echte, und nach dem Wechsel wird die Testseite auf die Domain weitergeleitet.
 Entscheiden muss Jonas.
 
+### 3.8 Nachtrag vom 29. Dezember: Mails, Mailversand, Liste der Domain
+
+**Was neu ist.**
+
+- *Jede Mail lässt sich ansehen, ohne dass jemand eine bekommt.* Wer auf der Testseite
+  reserviert, bestellt, absagt oder anfragt, findet die Mail danach in der Wirt-Ansicht
+  unter haus → Mailversand, genau so, wie der Gast sie bekäme. Tageszettel, Wochenbericht
+  und Wochenkarte gibt es dort auf Knopfdruck. Behalten werden die letzten 40, höchstens
+  14 Tage lang.
+- *Die Zustellung lässt sich üben.* Trägt Sarah dort den Schlüssel von Brevo und ein
+  Testpostfach ein, gehen die Mails zusätzlich an dieses eine Postfach. So sieht man vor
+  dem Ernstfall, ob sie im Posteingang landen. An Gäste geht von der Testseite nie etwas.
+  Das Testpostfach ist eine eigene Adresse bei Gmail, nicht `service@`: Dort sähen
+  Testbestellungen aus wie echte.
+- *Der Mailversand lässt sich umstellen, auch wenn `eugen.family` bei Brevo noch fehlt.*
+  Dann kommen drei statt fünf Testmails. Was von `tickets@` und `uri@eugen.family` kommen
+  soll, kommt vorerst von `willkommen@`, Antworten gehen trotzdem an die richtige Adresse.
+  Die Webseite sieht jede Nacht nach und stellt den Rest selbst um.
+- *Die Liste der Domain wird nicht mehr abgetippt.* Aus dem Text von Hetzner macht ein
+  Befehl die Datei, die Cloudflare einliest. Er bricht ab, wenn der Text unvollständig ist.
+  Dabei fiel ein Eintrag auf, der in keiner Unterlage stand: die Unterschrift der eigenen
+  Postfächer. Ohne ihn landeten Mails des Hauses nach dem Wechsel eher im Spam.
+
+**Was dabei gefunden und behoben wurde.** Alles davon ist im echten Betrieb noch so, bis
+der neue Stand ausgerollt ist.
+
+- *Die Mittagskarte war am Telefon kaum zu lesen.* Sie stand dort als verkleinertes
+  A4-Blatt: Beilagen in winziger Schrift, die rechte Hälfte außerhalb des Bildschirms, auf
+  dem iPhone lief die Fußnote in die Gerichte. Jetzt steht sie auf Telefon und Tablet in
+  einer Spalte. Gedruckt wird dasselbe Blatt wie bisher.
+- *Auf der Bestellseite stand am Dienstag nur eines von zwei Tagesgerichten.*
+- *In Tageszettel und Wochenbericht stand „1 Reservierungen“,* und in der Textfassung
+  standen Beträge mit Punkt statt mit Komma.
+
+**Was vor dem Wechsel dazukommt.** *In den Mailprogrammen des Hauses darf als Server nicht
+die nackte Domain stehen.* Steht dort `wirtschaft-dornbirn.at`, sucht das Gerät die Post ab
+dem Umzug bei der neuen Webseite und findet nichts. Sarah oder Markus sehen auf jedem Gerät
+nach, auch bei Scanner und Kasse. Was richtig ist, steht in
+[was-noch-zu-tun-ist.md](was-noch-zu-tun-ist.md).
+
+**Nachweis.** Alle Mailarten auf der Testseite ausgelöst, jede geöffnet und jeder Link darin
+angeklickt: 19 Mails, 48 Links. Ein ganzer Tag im Haus mit Telefon und Tablet gleichzeitig: 42
+von 42. Die Wege der Gäste mit WebKit, der Technik hinter Safari: 27 von 27. Der Umzugstag wurde
+mit dem neuen Stand noch einmal am eigenen Rechner nachgespielt, vor und nach dem
+Umstell-Befehl, unter sechs Adressen und mit einem eigenen Konto für die Mails: je 58 von 58.
+Umstellen, Nachziehen in der Nacht und Rückweg sind gegen ein nachgebautes Brevo durchgespielt,
+die Liste der Domain gegen nachgebaute Nameserver. Das Zusammenspiel mit dem echten Konto des
+Hauses zeigt erst Sarahs Schlüssel.
+
+**Zuständig.** Jonas für die Technik, Sarah für Schlüssel und Liste, Hannah für das
+Testpostfach.
+
+**Was noch entschieden werden muss.** Nichts.
+
 ## 4. Was im Hintergrund aufgefallen ist
 
 Diese Punkte sieht auf der Seite niemand. Für den Betrieb und den Datenschutz sind
-sie die wichtigsten Funde. Alle sind behoben, und alle gelten **im echten Dienst
-noch**, bis der neue Stand dort ausgerollt ist.
+sie die wichtigsten Funde. Alle sind behoben. In den echten Betrieb kommen sie mit dem
+Ausrollen (Abschnitt 9).
 
 ### 4.1 Alte Daten wurden kaum gelöscht
 
@@ -578,7 +622,8 @@ vor dem Wechsel.
 Alle Seiten für Gäste wurden am 27.12. auf der Testseite in Telefon- und
 Rechnerbreite geöffnet: keine Fehlermeldung, nichts ragt über den Rand. Dabei fiel
 auf, dass der Rückweg zur Startseite am Telefon nur „← zur“ hieß. Jetzt steht dort
-„← start“.
+„← start“. Am 29.12. kam die Mittagskarte dazu: Auf Telefon und Tablet steht sie jetzt in
+einer Spalte (Abschnitt 3.8).
 
 **Damit Google die neue Seite findet.** Bis zum Wechsel ist sie für Google
 gesperrt, das soll so sein. Für den Tag danach fehlten drei Dinge, sie sind jetzt
@@ -598,9 +643,7 @@ vorbereitet:
    ein. Am Telefon steht sie sofort da.
 2. *Die scharfe Bildfassung am Rechner* bleibt, wie am 24.09. gewünscht. Ein
    sichtbarer Unterschied ist an den kleinen Kacheln nicht zu erwarten.
-3. *Die Mittagskarte am Telefon* ist ein verkleinertes A4-Blatt mit sehr kleiner
-   Schrift. Eine eigene Ansicht fürs Telefon wäre eine Gestaltungsaufgabe.
-4. *Einige kleine Texte haben wenig Kontrast.* Am wichtigsten sind die Kürzel für
+3. *Einige kleine Texte haben wenig Kontrast.* Am wichtigsten sind die Kürzel für
    Allergene beim Takeaway. Dunkler machen ist schnell getan, ändert aber Farben.
 
 ## 6. Wie gründlich geprüft wurde
@@ -621,15 +664,18 @@ Gästedaten. Jeder Fund wurde am Code nachgeprüft, bevor sich etwas änderte.
 | Kontrolle von Runde 5 | nur die Korrekturen aus Runde 5, vier Prüfer | 22, davon rund 18 verschiedene |
 | Neuerungen vom 27. Dezember, Runde 1 | „Kein Mittag“, geschlossene Tage, Testseite, und was daran hängt: vier Prüfer, jeder mit einer eigenen Gegenkontrolle | 49 |
 | dasselbe, Runde 2 | nur die Korrekturen aus Runde 1 und der Übergang beim Ausrollen, wieder mit Gegenkontrolle | rund 28 |
+| Neuerungen vom 28. und 29. Dezember, Runde 1 | Mails zum Ansehen, Mailversand, Liste der Domain, Wirt-Ansicht: vier Prüfer, dazu Gegenkontrollen | 33, dazu 9 aus den Gegenkontrollen |
+| dasselbe, Runde 2 | nur die Korrekturen aus Runde 1, dazu der Startplan, wieder mit Gegenkontrolle | 29, dazu 12 aus den Gegenkontrollen |
+| dasselbe, Runde 3 | der ganze Stand noch einmal: drei Prüfer. Sie kamen nicht bis zum Ergebnis, weil ihre Nutzungsgrenze erreicht war. Ihre Notizen sind von Hand nachgeprüft | 18 |
 
 Alle Funde sind bearbeitet. Drei aus der Kontrolle von Runde 5 waren Rückschritte, die
 erst durch die Korrekturen selbst entstanden waren. Sie standen nur im Testdienst,
 nie im echten Betrieb.
 
 **Was das bedeutet.** Fünf Runden waren von Anfang an die Obergrenze, danach ist
-Schluss. Die Neuerungen vom 27. Dezember bekamen ihre eigenen zwei. Runde 5 fand mehr
-als die davor, weil sie zum ersten Mal den ganzen Dienst las und nicht nur die
-Änderungen. Der Dienst ist deutlich zuverlässiger als vor der Probe. Fehlerfrei ist er
+Schluss. Die Neuerungen vom 27. Dezember bekamen ihre eigenen zwei, die vom 28. und
+29. Dezember zwei und eine angefangene dritte. Runde 5 fand mehr als die davor, weil
+sie zum ersten Mal den ganzen Dienst las und nicht nur die Änderungen. Der Dienst ist deutlich zuverlässiger als vor der Probe. Fehlerfrei ist er
 damit nicht. Was bekannt und nicht behoben ist, steht in Abschnitt 7.
 
 **Damit nichts zurückkommt,** laufen bei jeder Änderung von selbst rund dreißig
@@ -663,6 +709,9 @@ Nichts davon hält den Wechsel auf.
 - Kommt ein neuer Abend dazu, steht er sofort auf der Webseite. In den Mails an Gäste
   („nächste Abende im Haus“) steht er erst, wenn der Dienst das nächste Mal ausgerollt
   wird.
+- Wer sich auf der Eventseite für neue Termine einträgt, steht auf einer Liste. Eine
+  Mail bei jedem neuen Abend verschickt der Dienst nicht von selbst. Will das Haus das,
+  ist es ein eigener Auftrag.
 - Der Link, mit dem ein Gast Terminhinweisen widerspricht, wirkt nur, bis seine
   Reservierung gelöscht ist.
 - Die Vorschau für die Küche und die Zahlen je Gericht rechnen nur noch mit 30
@@ -672,9 +721,11 @@ Nichts davon hält den Wechsel auf.
 
 ## 8. Was die Probe nicht zeigen kann
 
-- **Mails, SMS und Push-Meldungen.** Der Testdienst verschickt nichts. Ob eine
-  Bestätigung im Postfach ankommt, zeigt erst eine echte Reservierung im echten
-  Dienst.
+- **Ob Mails im Posteingang landen.** Der Testdienst baut jede Mail und legt sie zum
+  Ansehen ab, schickt aber nichts an Gäste. Ob Gmail und Outlook sie annehmen, zeigt
+  sich erst, wenn Sarah den Schlüssel des Hauses einträgt: zuerst auf der Testseite an
+  ein eigenes Postfach, danach mit einer echten Reservierung. SMS und Push-Meldungen
+  verschickt der Testdienst nicht.
 - **Das Umschalten der Domain.** Es lässt sich nicht proben, ohne sie anzufassen.
   Was danach geprüft wird, lief gegen eine Kopie auf dem eigenen Rechner, als läge
   die Seite schon unter der Domain: 77 von 77. Fünf absichtlich falsche Zustände hat
@@ -684,8 +735,9 @@ Nichts davon hält den Wechsel auf.
 - **Der Ticketkauf.** Er findet bei Ticketist statt. Geprüft sind die Links dorthin.
 - **Der echte Bestand.** Die Probe hat keine echten Gästedaten gelesen.
 - **Echte Geräte.** Geprüft wurde am Rechner, in Telefon- und Rechnergröße: mit
-  Chrome und mit WebKit, der Technik hinter Safari. Ein echtes iPhone und das Tablet
-  des Hauses waren nicht dabei.
+  Chrome und mit WebKit, der Technik hinter Safari, die Mittagskarte dazu im
+  iPhone-Simulator von Apple. Ein echtes iPhone und das Tablet des Hauses waren nicht
+  dabei.
 - **Der erste nächtliche Lauf im echten Dienst.** Er lässt sich erst nach dem
   Ausrollen beobachten.
 
@@ -693,10 +745,11 @@ Nichts davon hält den Wechsel auf.
 
 | Änderung | Testdienst und Testseite | Echter Dienst und echte neue Seite |
 | --- | --- | --- |
-| Korrekturen am Dienst (#295) samt denen vom 27. Dezember | ausgerollt und geprüft am 27.12. | **noch der alte Stand, mit den Lücken aus 3.3 und Abschnitt 4** |
-| Korrekturen an der Seite (#296): Startseite, Events, Mittagskarte, alte Eventlinks, Küche, Bestellknopf, Rechtsseiten | ausgerollt und geprüft am 27.12. | noch der alte Stand |
-| „Kein Mittag“, geschlossene Tage überall gleich, keine Beschriftung (#297) | ausgerollt und geprüft am 27.12. | noch der alte Stand |
-| Werkzeuge für den Wechsel: tägliche Programmprüfung, Umstell-Befehl, Vergleich der Domain-Einträge | an Kopien geprüft | gelten, sobald #297 übernommen ist |
+| Korrekturen am Dienst (#295) samt denen vom 27. bis 29. Dezember | ausgerollt und geprüft am 29.12. | **noch der alte Stand** |
+| Korrekturen an der Seite (#296): Startseite, Events, Mittagskarte, alte Eventlinks, Küche, Bestellknopf, Rechtsseiten | ausgerollt und geprüft am 29.12. | noch der alte Stand |
+| „Kein Mittag“, geschlossene Tage überall gleich, keine Beschriftung (#297) | ausgerollt und geprüft am 29.12. | noch der alte Stand |
+| Mails zum Ansehen, Mailversand umstellen ohne `eugen.family` (#297) | ausgerollt und geprüft am 29.12. | noch der alte Stand: Umstellen ginge dort nur mit beiden Domains |
+| Werkzeuge für den Wechsel: tägliche Programmprüfung, Umstell-Befehl, Datei für Cloudflare, Vergleich der Domain-Einträge | an Kopien geprüft | gelten, sobald #297 übernommen ist |
 | Originaldomain `wirtschaft-dornbirn.at` | nicht betroffen | unverändert die alte WordPress-Seite |
 
 Dienst und neue Seite gehen nicht von selbst live. Jeder Schritt in den echten Betrieb
@@ -741,9 +794,9 @@ Zeile ein Ja hat.
 | 1 | Sind die Korrekturen im echten Dienst? | Jonas | #297 übernommen, Dienst ausgerollt, fünf Zeitpläne in der Ausgabe |
 | 2 | Liegt die neue Seite in beiden Projekten, im selben Stand? | Jonas | `npm run deploy:seite` für beide, danach nichts mehr veröffentlicht |
 | 3 | Hat eine zweite Person den Pull Request angesehen? | Jonas | Der Name steht im Pull Request, oder Jonas hat ausdrücklich ohne sie freigegeben |
-| 4 | Liegt das Ja vom Haus vor: Termin, Weg der Domain, führendes System, Datenschutztext, Bestellknopf? | Wolfgang | eine schriftliche Nachricht |
+| 4 | Liegt das Ja vom Haus vor: Termin, Weg der Domain, führendes System, Datenschutztext, Bestellknopf, und „passt“ zur fertigen Seite unter `neu.`? | Wolfgang | eine schriftliche Nachricht |
 | 5 | Liegt die Verwaltung der Domain bei Cloudflare, mit gültigem Zertifikat? | Jonas, Sarah | `npm run check:zone` war vor dem Wechsel der Nameserver grün, bei Cloudflare steht *Active* |
-| 6 | Haben die drei Unterdomains eigene Einträge? | Jonas | `npm run check:unterdomains` meldet 3 von 3 |
+| 6 | Haben die drei Unterdomains eigene Einträge? | Jonas | `npm run check:unterdomains` sagt „Jede Adresse hat ihren eigenen Eintrag“ |
 | 7 | Kommt die Post des Hauses weiter an, und geht sie hinaus? | Sarah | eine Mail in jede Richtung nach dem Wechsel der Nameserver |
 | 8 | Stehen die Schalter bei Cloudflare richtig? | Jonas | [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md), Etappe 6, Teil B |
 | 9 | Sind Umschalten und Rückweg mit `neu.` einmal geübt? | Jonas | ebendort, Etappe 5 |
@@ -753,6 +806,7 @@ Zeile ein Ja hat.
 | 13 | Ist klar, wer mittags in die Wirt-Ansicht sieht, wer in der Küche steht und wer neue Abende einträgt? Sind die Geräte angemeldet? | Hannah | zwei Namen, jedes Gerät einmal geöffnet |
 | 14 | Gibt es eine frische Sicherung des echten Dienstes? | Jonas | Datei nur lokal, nach dem Wechsel löschen |
 | 15 | Ist die Generalprobe noch einmal grün? | Jonas | die Befehle aus Abschnitt 13 und `npm run ci` |
+| 16 | Steht in keinem Mailprogramm des Hauses die nackte Domain als Server? | Sarah oder Markus | auf jedem Gerät nachgesehen, auch bei Scanner und Kasse |
 
 ## 11. Am Tag des Wechsels
 
@@ -785,12 +839,13 @@ Rückweg ein einziger Handgriff.
    muss ankommen. Über den Link in der Mail absagen.
 7. *Eine echte Bestellung* und *eine echte Anfrage* abschicken. Beide Mails müssen beim
    Haus ankommen, und die Wirt-Ansicht muss alles zeigen.
-8. *Gutscheine und Lieferservice öffnen.* Beide müssen gehen wie vorher.
+8. *Gutscheine öffnen.* Sie müssen gehen wie vorher, der alte Lieferservice auch, solange
+   er offen bleibt.
 
 **Danach, am selben Tag**
 
 9. *Das alte Reservierungsformular schließen* und die Links im Google-Profil der
-   Wirtschaft umstellen, noch am Vormittag. Sonst landen Reservierungen dort, wo
+   Wirtschaft umstellen, noch am Vormittag. Vorher die alten Links fotografieren. Sonst landen Reservierungen dort, wo
    niemand mehr nachsieht. Welche Adresse wohin gehört, steht in
    [adressen-schritt-fuer-schritt.md](adressen-schritt-fuer-schritt.md).
 10. *Den vorbereiteten Pull Request übernehmen,* den Dienst ausrollen, dann die Seite
@@ -807,7 +862,10 @@ Rückweg ein einziger Handgriff.
 **Zurück, wenn etwas nicht stimmt.** In Cloudflare zuerst die Einträge für die
 Hauptadresse und `www` wieder auf `78.47.8.180` stellen, danach die beiden Adressen vom
 Projekt lösen. Dann ist die alte Seite wieder da. Funktionieren Reservierung oder
-Bestellung nach einer halben Stunde nicht, geht es ohne Diskussion zurück. War der
+Bestellung nach einer halben Stunde nicht, geht es ohne Diskussion zurück. Hat das Haus
+schon Google, das alte Formular und die Geräte umgestellt, gehört auch das zurück, denn
+die alte Seite kennt die neuen Adressen nicht. Was dann zu tun ist, steht für Hannah in
+[adressen-schritt-fuer-schritt.md](adressen-schritt-fuer-schritt.md), Schritt 7. War der
 Dienst schon ausgerollt, wird danach ohne Eile auch die Umstellung im Repository
 zurückgenommen und der Dienst neu ausgerollt. Sonst zeigen die Links in den Mails
 weiter auf die Domain.
@@ -816,15 +874,15 @@ weiter auf die Domain.
 
 ### 12.1 Welche Zugänge es braucht
 
-| Zugang | Wofür | Bei wem | Stand am 27.12. |
+| Zugang | Wofür | Bei wem | Stand am 29.12. |
 | --- | --- | --- | --- |
 | Cloudflare, Konto von Jonas | Neue Seite und Dienst laufen heute dort | Jonas | vorhanden |
-| Cloudflare, Konto des Hauses | Verwaltung der Domain und Projekt der Webseite. Beides muss im selben Konto liegen. | legt Jonas an, das Haus wird gleichberechtigter Inhaber | **fehlt noch,** rund eine halbe Stunde |
+| Cloudflare, Konto des Hauses | Verwaltung der Domain und Projekt der Webseite. Beides muss im selben Konto liegen. | legt Jonas an, das Haus wird gleichberechtigter Inhaber | **fehlt noch,** fünf Minuten zum Anlegen ([startplan.md](startplan.md), Schritt 3) |
 | GitHub, Konto von Jonas | den Pull Request übernehmen | Jonas | vorhanden |
 | Hausschlüssel | Wirt-Ansicht: Schließtage, Menüplan, Reservierungen | Haus und Jonas | vorhanden |
 | Hetzner Console | die Liste aller Einträge der Domain kopieren | Sarah, Markus | vorhanden |
 | konsoleH bei Hetzner | die Nameserver umstellen, das geht nur dort | Sarah oder Markus | **noch nicht ausprobiert** |
-| Brevo, Konto des Hauses | Mails vom Haus statt von einer privaten Adresse | Sarah | vorhanden, `eugen.family` wartet auf Brevo |
+| Brevo, Konto des Hauses | Mails vom Haus statt von einer privaten Adresse | Sarah | vorhanden. `eugen.family` fehlt dort noch, hält aber nicht auf |
 | Brevo, Konto von Jonas | verschickt heute alle Mails und ist der Rückweg | Jonas | vorhanden, erst kündigen, wenn das Haus selbst verschickt |
 | Altes Reservierungssystem | am Tag des Wechsels das Formular schließen, alte Buchungen lesen | **nicht bekannt,** Hannah fragt nach | offen |
 | Alter Lieferservice | schließen oder weiter betreuen | nicht bekannt, Hannah fragt nach | offen |
@@ -845,8 +903,8 @@ den Passwortmanager des Hauses, nie in eine Nachricht.
 | `uri@eugen.family` | alle Anfragen | noch nicht nachgewiesen, dafür ist die Testanfrage da |
 | `tickets@eugen.family` | später Absender für Abende im Kulturhaus | noch nicht nachgewiesen |
 
-Dazu kommt ein Postfach bei einem anderen Anbieter, zum Beispiel Gmail. Nur dort sieht
-man, ob eine Bestätigung bei Gästen wirklich ankommt.
+Dazu kommt **ein Testpostfach bei Gmail,** das Hannah nennt. Es ist die einzige Adresse, die
+noch fehlt. Nur dort sieht man, ob eine Bestätigung bei Gästen wirklich ankommt.
 
 Welche Adresse an welcher Stelle eingetragen wird, auch bei Cloudflare, Hetzner und
 Google, steht Schritt für Schritt in einem eigenen Blatt zum Weiterleiten:
@@ -858,16 +916,20 @@ Das ist ein Vorschlag. Festlegen müssen ihn Wolfgang und Jonas.
 
 | Bis wann | Was | Wer |
 | --- | --- | --- |
-| sofort | die acht Urlaubstage im echten Dienst sperren | Hannah in der Wirt-Ansicht, oder Jonas |
+| sofort | die restlichen Urlaubstage im echten Dienst sperren | Hannah in der Wirt-Ansicht, oder Jonas |
 | sofort, spätestens Freitag, 8. Januar | #297 übernehmen und den Dienst ausrollen | Jonas |
 | Montag, 4. Januar | fünf Antworten, darunter der Termin und das Ja zum Weg der Domain | Wolfgang |
 | nach Wolfgangs Ja zu den Texten, spätestens Freitag, 8. Januar | die neue Seite veröffentlichen, noch ohne die Domain | Jonas |
-| Montag, 4. Januar | Liste der Einträge schicken, konsoleH ausprobieren, Inhaberdaten der Domain ansehen, Brevo schreiben | Sarah |
-| Montag, 4. Januar | Konto des Hauses anlegen, Domain und Projekt darin vorbereiten, beide Seiten vergleichen | Jonas |
+| Montag, 4. Januar | Liste der Einträge schicken, konsoleH ausprobieren, Inhaberdaten der Domain ansehen, `eugen.family` bei Brevo neu anlegen, bei Cloudflare anmelden | Sarah |
+| sofort, spätestens Montag, 4. Januar | Konto des Hauses anlegen und das Projekt darin | Jonas |
+| Montag, 4. Januar, mit der Liste und Wolfgangs Ja | die Domain dort einlesen, beide Seiten vergleichen | Jonas |
+| Montag, 4. Januar | vier Postfächer prüfen, ein Testpostfach bei Gmail nennen | Hannah |
 | Dienstag, 5. Januar, 9 Uhr; spätestens Montag, 11. Januar, 9 Uhr | die Nameserver umstellen | Sarah oder Markus |
 | Freitag, 8. Januar | Menüplan für 11. bis 15. Januar, Testanfrage, zwei Personen nennen | Hannah |
+| Freitag, 8. Januar | den Mailversand umstellen, zuerst auf der Testseite, dann in echt | Sarah mit Jonas |
 | nach den Nameservern | neue Seite unter `neu.` ansehen, Umschalten und Rückweg üben | Jonas, dann Hannah und Wolfgang |
 | 11. bis 13. Januar | auf der Testseite üben: reservieren, bestellen, absagen | Service und Küche |
+| Mittwoch, 13. Januar | in allen Mailprogrammen den Servernamen ansehen | Sarah oder Markus |
 | Mittwoch, 13. Januar, 14 Uhr | die Liste aus Abschnitt 10 durchgehen | Wolfgang, Jonas |
 | **Donnerstag, 14. Januar, 8 bis 9 Uhr** | **der Wechsel** | Jonas |
 | Dienstag, 19. Januar | Ausweichtag | Jonas |

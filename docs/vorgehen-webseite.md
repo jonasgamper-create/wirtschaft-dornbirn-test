@@ -1,7 +1,13 @@
 # Die neue Webseite in Betrieb nehmen
 
 Eine Anleitung für Hannah, Wolfgang und den Programmierer.
-Stand 11. November 2026, ergänzt am 27. Dezember 2026.
+Stand 11. November 2026, ergänzt am 29. Dezember 2026.
+
+> **Für den Umzug im Januar 2027 gilt ein neuerer Ablauf:** Schritt für Schritt in
+> `startplan.md`, mit allen Einzelheiten in `uebergabe-wirtschaft.md`, Etappen 5 und 6.
+> Die Schritte 6, 6b, 8 und 9 weiter unten beschreiben den früheren Plan. **Den Eintrag
+> aus Schritt 6b bitte nicht setzen:** Er hängt `neu` an das bisherige Projekt. Gebraucht
+> wird der Name im Januar im Konto des Hauses.
 
 ---
 
@@ -156,9 +162,7 @@ Keines davon berührt die laufende Seite.
 **1. Auf der Testseite klicken.** Der Link steht oben. Kostet nichts, ändert
 nichts, braucht niemanden.
 
-**2. Das Hetzner-Passwort ändern.** Der Zugang selbst ist vorhanden – das war
-die eigentliche Frage, und sie ist beantwortet. Das Passwort gehört aber
-gewechselt, danach bitte kurz bestätigen.
+**2. Klären, wer den Zugang bei Hetzner hat.** Erledigt, er ist vorhanden.
 
 **3. Die drei Konten anlegen.** GitHub, Cloudflare und Brevo, alle drei auf
 `veranstaltungen@wirtschaft-dornbirn.at`, alle drei kostenlos. Brevo und
@@ -456,7 +460,11 @@ Die drei eigenen Einträge aus dem Abschnitt über den Platzhalter anlegen, dann
 prüfen, ob alle drei weiter antworten. Erst wenn das sauber ist, geht es
 weiter.
 
-### Schritt 6b · Die Seite unter eurem Namen aufsperren
+### Schritt 6b · Die Seite unter eurem Namen aufsperren (überholt)
+
+**Nicht mehr so machen.** Im Januar 2027 kommt `neu` mit der ganzen Liste zu Cloudflare
+und wird dort mit dem Projekt des Hauses verbunden (`startplan.md`, Schritte 7 bis 9).
+Der Rest dieses Schritts zeigt nur, wie es früher geplant war.
 
 *Wer: Sarah (sie hat den Zugang zu Hetzner) öffnet die Domainverwaltung, der
 Programmierer macht den Rest. Dauer: eine halbe Stunde, plus Wartezeit aufs
