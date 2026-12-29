@@ -12,8 +12,8 @@ sie geben Tag, Uhrzeit und Personenzahl an, die Einteilung macht das Haus.
 Deshalb liegt nichts davon im öffentlichen Build — weder der Renderer noch die
 Zuweisungsregeln noch die Stammdaten.
 
-Er sagt auch nicht, welcher Tisch gerade frei ist. Verbindlich bleibt das
-offizielle Reservierungssystem.
+Er sagt auch nicht, welcher Tisch gerade frei ist. Das weiß der Dienst, bei dem
+alle Reservierungen zusammenlaufen.
 
 ## Dateien
 

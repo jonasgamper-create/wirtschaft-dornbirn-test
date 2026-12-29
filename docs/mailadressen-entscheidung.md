@@ -48,8 +48,7 @@ Antwort. „Empfänger“ heißt: dorthin schickt die Webseite die Meldung.
 
 ## 3 Die übrigen Festlegungen
 
-- **Zweite Person mit vollem Zugang zu den Konten** (B6): Sarah,
-  `sarah.preuss@wirtschaft-dornbirn.at`.
+- **Zweite Person mit vollem Zugang zu den Konten** (B6): Sarah.
 - **Technische Betreuung** (B7): Jonas bleibt vorerst.
 - **Veranstalter-Kontakt bei den Abenden** (B8): bleibt wie bisher. Wörtlich:
   „Bitte im Fuß die ‚wirtschaft‘ und Emma+Eugen belassen.“ Es ändert sich
@@ -113,8 +112,9 @@ schlechter als heute. Reihenfolge:
    Benutzer im Brevo-Konto kostet laut Brevo 9 € im Monat – der Schlüssel
    nichts.
 3. Der Dienst prüft den Schlüssel, beglaubigt beide Domains bei Brevo, wenn
-   sie es noch nicht sind, und schickt von jeder der fünf Adressen eine
-   Testmail. Sind alle angekommen, stellt Sarah um. Dabei
+   sie es noch nicht sind, und schickt Testmails (fünf, oder drei, solange
+   `eugen.family` bei Brevo noch fehlt). Sind alle angekommen, stellt Sarah
+   um. Dabei
    gilt der Hausabsender wie `BREVO_ABSENDER` auf
    `willkommen@wirtschaft-dornbirn.at` – damit hört der heutige Spam-Effekt
    auf (die private Adresse von Jonas liegt bei einem Anbieter, der fremden
@@ -142,13 +142,9 @@ Domain, ob sie beglaubigt ist – und welcher Eintrag fehlt, wenn nicht.
 
 ## 6 Zugangsdaten
 
-Frage A3 wurde mit Benutzernamen **und Passwort** ausgefüllt. Beides steht
-bewusst **nicht** in diesem Verzeichnis und in keinem anderen Dokument:
-hier liegt Quellcode, der auf GitHub landet.
-
-Weil das Passwort den Weg über Download-Ordner und Chat genommen hat, sollte
-es bei Hetzner **geändert** werden. Der Zugang selbst ist vorhanden (Sarah),
-das war die eigentliche Frage – und sie ist beantwortet.
+Frage A3 ist beantwortet: Der Zugang bei Hetzner ist vorhanden (Sarah).
+Zugangsdaten stehen bewusst **nicht** in diesem Verzeichnis und in keinem
+anderen Dokument: hier liegt Quellcode, der auf GitHub landet.
 
 Aus demselben Grund steht auch die **private Reserveadresse von Hannah**
 (Frage C4) nicht in diesem Verzeichnis: **dieses Repository ist öffentlich.**
@@ -167,10 +163,9 @@ beantwortet. Stand danach:
    aus **beiden** Formularen (Locations und Agentur) an `uri@eugen.family`
    statt an `willkommen@`. Umgesetzt als `ANFRAGE_MAIL` in beiden
    Umgebungen, live seit 10.11.2026, der Notweg der Formulare seit 11.11.; `replyTo`
-   bleibt der Gast. Offen beim Haus: die Zeile „Lieber direkt?“ über den
-   Formularen (nennt weiter `willkommen@`) und der Auftritt der
-   Bestätigungsmail und der Datenschutzseite („wirtschaft“). Rückweg: eine
-   Zeile.
+   bleibt der Gast. Die Zeile „Lieber direkt?“ über den Formularen nennt
+   seit 17.11. ebenfalls `uri@eugen.family`; die Datenschutzseite sagt, dass
+   Emma & Eugen zur Wolfgang Preuß e.U. gehört. Rückweg: eine Zeile.
 2. **Tageszettel**: Kopie an Jonas, solange er den technischen Support
    macht. Vorbereitet als `cc` an das Geheimnis `WIRT_MAIL_KOPIE`
    (Tageszettel und Wochenbericht) – **noch nicht gesetzt**, also noch

@@ -4,7 +4,7 @@
 > Umzugsablauf: **`uebergabe-wirtschaft.md`**. Dieses Protokoll ist die
 > technische Abnahme dazu.
 
-Stand 11. November 2026. Dieses Dokument regelt, wie die Website, der
+Stand 11. November 2026, ergänzt am 27. Dezember 2026. Dieses Dokument regelt, wie die Website, der
 Dienst und alles, was daran hängt, von Jonas Gamper an den Kunden und dessen
 Programmierer übergehen – so, dass danach **nichts mehr bei Jonas liegt**:
 kein Konto, kein Schlüssel, keine Pflicht.
@@ -30,7 +30,7 @@ Protokoll festhält.
 | 1 | Quellcode, Historie, Pull Requests, Actions | GitHub `jonasgamper-create/wirtschaft-dornbirn-test` (öffentlich) | GitHub-Konto/Organisation des Kunden, per **Transfer ownership** | ein GitHub-Konto des Hauses hat Sarah angelegt; Jonas überträgt |
 | 2 | Dienst `wirtschaft-reservierung` (Worker + Durable Object) | Cloudflare-Konto Jonas | Cloudflare-Konto des Kunden, neu ausgerollt | Übernehmer |
 | 3 | Probe-Dienst `wirtschaft-reservierung-probe` | Cloudflare-Konto Jonas | Kundenkonto, neu ausgerollt (`--env probe`) | Übernehmer |
-| 4 | **Bestand**: Reservierungen, Takeaway, Wochenkarte, Tischplan, Newsletter-Abonnenten, Wartelisten, Zahlen, Mittagskarte-PDF | Datenbank des Dienstes | per Sicherung (`GET /api/sicherung` → `POST …?ersetzen=1`) in den neuen Dienst | Jonas exportiert, Übernehmer importiert |
+| 4 | **Bestand**: Reservierungen, Takeaway, Wochenkarte, Tischplan, Newsletter-Abonnenten, Wartelisten, Zahlen, Mittagskarte-PDF, Gastprofile, Widersprüche gegen Terminhinweise | Datenbank des Dienstes | per Sicherung (`GET /api/sicherung` → `POST …?ersetzen=1`) in den neuen Dienst | Jonas exportiert, Übernehmer importiert |
 | 5 | Gästeseite auf Cloudflare Pages `wirtschaft-dornbirn.pages.dev` | Cloudflare-Konto Jonas | Pages-Projekt im Kundenkonto (oder nur GitHub Pages bis zum Domainumzug) | Übernehmer |
 | 6 | Mails (Brevo) | Brevo-Konto Jonas, Absender die private Adresse von Jonas | Brevo-Konto des Hauses (von Sarah angelegt; Einträge beider Domains bei Hetzner gesetzt, Sarah mit Markus), Domains beglaubigt, Absender `willkommen@wirtschaft-dornbirn.at` | Sarah allein (API-Schlüssel in der Wirt-Ansicht, seit 15.11.2026); *Authenticate* und Absender erledigt dabei der Dienst |
 | 7 | Geheimnisse: `HAUS_TOKEN`, `BREVO_KEY`, `BREVO_ABSENDER`, `VAPID_PRIVAT` (+ öffentlicher Teil) | von Jonas erzeugt | **neu erzeugt** vom Übernehmer; Jonas' Kopien gelöscht | Übernehmer |
@@ -40,7 +40,7 @@ Protokoll festhält.
 | 10a | **Handbuch fürs Haus** (`docs/handbuch-haus.md`, PDF) | – | an Wolfgang und das Team, ausgedruckt | Übernehmer |
 | 10b | GitHub-Workflow „Termine-Abgleich“ (täglich, Mail bei Fehler) | Mails an Jonas | geht mit dem Repository; Mails an den neuen Besitzer | – |
 | 10c | Anfragen-Postfach `ANFRAGE_MAIL` | `uri@eugen.family` (entschieden 03.11., live seit 10.11.2026; vorher `willkommen@`) | bleibt; `willkommen@` bleibt Kontaktadresse der Seite. Keine automatische Antwort für `willkommen@` (vom Haus abgelehnt) | – |
-| 11 | Gedruckte QR-Codes (Faltkarten) | zeigen auf `wirtschaft-dornbirn.at/…` | stimmen nach dem Domainumzug; vorher nichts drucken | Kunde |
+| 11 | Gedruckte QR-Codes (Faltkarten) | zeigen auf `wirtschaft-dornbirn.pages.dev/…` | am Umzugstag stellt `npm run umstellen` sie auf `wirtschaft-dornbirn.at/…`; erst danach neue Karten drucken. Alte Karten gehen weiter, solange es das bisherige Pages-Projekt gibt | Kunde |
 
 Nicht übergeben werden: Jonas' Claude-Konto und die dort veröffentlichten
 Dokumente (Freigaberunde, Offene Punkte) – sie sind als PDF im Repository
@@ -66,9 +66,9 @@ ist so gewählt, dass zu keinem Zeitpunkt Gäste vor einer toten Seite stehen.
 - [ ] B1 **Repository übertragen** (GitHub → Settings → Transfer ownership). GitHub Pages danach im neuen Konto aktivieren (`pages.yml`, Quelle „GitHub Actions“). Die alte Adresse `jonasgamper-create.github.io/…` leitet GitHub für eine Weile weiter, ist aber nicht mehr die Adresse zum Teilen.
 - [ ] B2 **Neue Geheimnisse** im Kundenkonto: `bash server/schluessel.sh` für den Hausschlüssel; VAPID-Paar neu; Brevo-Schlüssel aus A3. `wrangler.jsonc`: `VAPID_OEFFENTLICH` auf das neue Paar. `WIRT_MAIL` und `TAKEAWAY_MAIL` stehen schon richtig (27.10.2026), `ANFRAGE_MAIL` ebenso (`uri@eugen.family`, 10.11.2026).
 - [ ] B3 **Dienst ausrollen** im Kundenkonto: `npx wrangler@4 deploy` und `--env probe`. Ausgabe: fünf `schedule:`-Zeilen beim Echtbetrieb, keine bei der Probe. Neue Adressen notieren (`wirtschaft-reservierung.<kundenkonto>.workers.dev`).
-- [ ] B4 **Bestand übernehmen**: Jonas zieht `GET /api/sicherung` vom alten Dienst (Datei bleibt bei den beiden Beteiligten, wird nach Abschluss gelöscht); Übernehmer spielt sie mit `POST …?ersetzen=1` in den neuen Dienst. Antwort enthält die Zeilenzahlen je Tabelle – mit der Datei vergleichen.
-- [ ] B5 **Seite umstellen**: `site/data/haus.json` auf die neuen Dienstadressen; `ALLOWED_ORIGINS`/`GAESTE_SEITE`/`DIENST_BASIS` in `wrangler.jsonc`; `npm run ci`; PR; Merge. Cloudflare-Pages-Projekt im Kundenkonto anlegen und `npm run deploy:seite` (oder das Repository im Dashboard verbinden).
-- [ ] B6 **Mails**: Domains `wirtschaft-dornbirn.at` und `eugen.family` im Brevo-Konto des Hauses anlegen und die DNS-Einträge bei Hetzner setzen – **erledigt** (Sarah mit Markus; von außen geprüft am 10.11.2026, `docs/mail-absender.md`). Offen nur noch: Sarah fügt einen API-Schlüssel aus diesem Konto selbst in der Wirt-Ansicht ein (haus → Mailversand, seit 15.11.2026; nicht per Mail oder Chat). Der Dienst beglaubigt dabei beide Domains (*Authenticate*), schickt fünf Testmails und stellt Schlüssel, `willkommen@` und die Absender je Zweck gemeinsam um. Der Weg über Cloudflare (`secret put BREVO_KEY`, dann `BREVO_ABSENDER`) bleibt der Rückweg; umgekehrt – Absender vor Beglaubigung und Schlüssel – versendet Brevo gar nichts mehr. Prüfen: `GET /api/mail/pruefung?email=<eigene Adresse>` → `delivered` – die Abfrage zeigt erst mit dem Schlüssel des Hauses dessen Konto.
+- [ ] B4 **Bestand übernehmen** – unmittelbar vor B5, sonst fehlt dem neuen Dienst, was Gäste inzwischen im alten gebucht und abgesagt haben (zum Üben gern früher, dann hier noch einmal): Jonas zieht `GET /api/sicherung` vom alten Dienst (Datei bleibt bei den beiden Beteiligten, wird nach Abschluss gelöscht); Übernehmer spielt sie mit `POST …?ersetzen=1` in den neuen Dienst. Antwort `"pruefsumme": "stimmt"` heißt: Die Datei ist so angekommen, wie der alte Dienst sie geschrieben hat. Danach zieht der Übernehmer aus dem **neuen** Dienst selbst eine Sicherung und vergleicht deren Zeilenzahlen mit der eingespielten Datei – die Zahlen unter `eingespielt` in der Antwort zählen nur die Datei, nicht den Dienst. Lehnt der neue Dienst sie mit `pruefsumme_falsch` ab, wurde sie unterwegs verändert (ein Editor, ein Mailprogramm): nicht erzwingen, sondern neu ziehen. `pruefsumme_fehlt` heißt: Der alte Dienst läuft noch in einem Stand von vor dem 22.12.2026 – erst ihn aktualisieren, dann neu ziehen. `kein_objekt` heißt: Der Datei fehlt ein Stück, neu ziehen. Alle anderen Gründe stehen im Betriebshandbuch, Abschnitt 6, und dort steht auch, warum der alte Dienst noch gebraucht wird: Links in schon verschickten Mails führen weiter zu ihm.
+- [ ] B5 **Seite umstellen**: `site/data/haus.json` auf die neuen Dienstadressen; `ALLOWED_ORIGINS`/`GAESTE_SEITE`/`DIENST_BASIS` in `wrangler.jsonc`; `npm run ci`; PR; Merge. Cloudflare-Pages-Projekt im Kundenkonto anlegen (`wirtschaft-dornbirn-haus`; Befehle in `uebergabe-wirtschaft.md`, Etappe 5) und mit `npm run deploy:seite` füllen (oder ein neues Projekt anlegen, das von Anfang an mit dem Repository verbunden ist, dann mit der Umgebungsvariable `PUBLIC_ENV=production` – sonst baut Cloudflare den Testbau, den Google nicht zeigen darf).
+- [ ] B6 **Mails**: Domains `wirtschaft-dornbirn.at` und `eugen.family` im Brevo-Konto des Hauses anlegen und die DNS-Einträge bei Hetzner setzen – **erledigt** (Sarah mit Markus; von außen geprüft am 10.11.2026, `docs/mail-absender.md`). Offen nur noch: Sarah fügt einen API-Schlüssel aus diesem Konto selbst in der Wirt-Ansicht ein (haus → Mailversand, seit 15.11.2026; nicht per Mail oder Chat). Der Dienst beglaubigt dabei beide Domains (*Authenticate*), schickt Testmails (fünf, oder drei, solange `eugen.family` bei Brevo noch fehlt) und stellt Schlüssel, `willkommen@` und die Absender je Zweck gemeinsam um. Der Weg über Cloudflare (`secret put BREVO_KEY`, dann `BREVO_ABSENDER`) bleibt der Rückweg; umgekehrt – Absender vor Beglaubigung und Schlüssel – versendet Brevo gar nichts mehr. Prüfen: `GET /api/mail/pruefung?email=<eigene Adresse>` → `delivered` – die Abfrage zeigt erst mit dem Schlüssel des Hauses dessen Konto.
 - [ ] B7 **Wirt-Ansicht neu verteilen**: neuer Link mit `#k=<neuer Hausschlüssel>` an Wolfgang und das Team; alte Links sind damit wertlos.
 
 ### Phase C – Parallelphase (2–4 Wochen)
@@ -81,7 +81,7 @@ ist so gewählt, dass zu keinem Zeitpunkt Gäste vor einer toten Seite stehen.
 
 - [ ] D1 Abnahme (Abschnitt 3) vollständig abgehakt
 - [ ] D2 Jonas' Lesezugriff auf das Repository entfernt
-- [ ] D3 Alter Dienst, alte Probe und altes Pages-Projekt in Jonas' Cloudflare-Konto **gelöscht**; Brevo-Domain in Jonas' Konto entfernt
+- [ ] D3 Die letzte im alten Dienst gebuchte Reservierung ist vorbei, seine Abmeldungen sind im neuen (Betriebshandbuch, Abschnitt 6, „In einem leeren Dienst“) – dann alter Dienst, alte Probe und altes Pages-Projekt in Jonas' Cloudflare-Konto **gelöscht**; Brevo-Domain in Jonas' Konto entfernt
 - [ ] D4 Jonas' lokale Kopien gelöscht: `server/.haus-token`, alle Sicherungsdateien, Klon des Repositorys
 - [ ] D5 Unterschriften (Abschnitt 8)
 
@@ -96,7 +96,7 @@ Jonas. Nachweis = Datum und Kürzel in der letzten Spalte.
 |---|---|---|---|---|
 | 1 | Dienst erreichbar | `curl https://<dienst>/api/gesundheit` | `{"ok":true,…}` | |
 | 2 | Fünf Zeitpläne | Deploy-Ausgabe | 5 × `schedule:` | |
-| 3 | Bestand vollständig | Zeilenzahlen aus `POST /api/sicherung` = Zeilen in der Datei | identisch | |
+| 3 | Bestand vollständig | nach dem Einspielen (`pruefsumme` = `stimmt`) eine neue Sicherung ziehen, Zeilen je Tabelle mit der eingespielten Datei vergleichen; weniger bei `newsletter`, mehr bei `sperrliste` und `terminstopp` ist richtig, wenn der neue Dienst schon Abmeldungen kannte | sonst identisch | |
 | 4 | Seite auf Cloudflare Pages und GitHub Pages | Startseite, Events (31 Kacheln), Reservierung, Takeaway laden ohne Konsolenfehler | ja | |
 | 5 | Reservierung end-to-end | Reservierung anlegen → Bestätigungsmail kommt → in Wirt-Ansicht sichtbar → Absage über Mail-Link | alle vier | |
 | 6 | Takeaway end-to-end | Bestellung → Nummer → in Wirt-Ansicht → „abgeholt“ | ja | |
@@ -151,9 +151,9 @@ ein kompletter Wochenwechsel im Haus (der gespeicherte Plan ist seit
 3. Cloudflare Access vor der Wirt-Ansicht – erst mit der Zone bei Cloudflare.
 4. Ticketist-Preise als Datei – **erledigt 11.11.2026**: Ticketist gibt Kategorien, Preise und freie Karten öffentlich heraus, der Dienst liest sie selbst; `ticketist-preise.json` ist nur der Rückfall (erzeugt von `npm run sync:termine`). Kein Zugang bei Ticketist nötig.
 5. Tischautomatik aus = keine Online-Obergrenze – vor dem Start bewusst entscheiden.
-6. TEST-Einträge im Echtbetrieb (15 Reservierungen, 11 Bestellungen, Stand 30.09.) – vor dem Start entfernen.
-7. Probemodus ohne sichtbares Band (seit 22.09.) – Verwechslungsgefahr bewusst in Kauf genommen. Zum Herzeigen dient die Testseite `https://probe-wirtschaft-dornbirn.pages.dev`: immer Testbetrieb, mit Band „Testseite“.
-8. Cloudflare Pages veröffentlicht nicht automatisch – Repository im Dashboard verbinden.
+6. TEST-Einträge im Echtbetrieb (15 Reservierungen, 11 Bestellungen, Stand 30.09.). Ihre Termine sind vorbei; der Dienst löscht sie nach Ablauf der Frist selbst. Vor dem Start nachsehen, was noch dasteht, und den Rest entfernen.
+7. Probemodus ohne sichtbares Band (seit 22.09.) – Verwechslungsgefahr bewusst in Kauf genommen. Zum Herzeigen dient die Testseite `https://probe-wirtschaft-dornbirn.pages.dev`: immer Testbetrieb, ebenfalls ohne Beschriftung (so gewünscht am 27.12.2026), zu erkennen nur an der Adresse.
+8. Cloudflare Pages veröffentlicht nicht automatisch. Das bestehende Projekt lässt sich nicht nachträglich mit dem Repository verbinden (Vorgabe von Cloudflare); dafür braucht es ein neues.
 
 ---
 
@@ -187,8 +187,8 @@ erledigt der Dienst)
 4. Die vier Brevo-Einträge setzen. Den bestehenden SPF-Eintrag **ändern,
    nicht verdoppeln**: `v=spf1 a mx include:spf.brevo.com ~all` –
    **erledigt** für beide Domains (von außen geprüft am 10.11.2026).
-5. Für die Seite: Custom Domain im Cloudflare-Pages-Projekt anlegen, die
-   angezeigten Ziele eintragen (`umzug-domain-plan.md` §2a).
+5. Für die Seite: Domain und Pages-Projekt müssen im selben Cloudflare-Konto
+   liegen, dem des Hauses. Ablauf: `uebergabe-wirtschaft.md`, Etappen 5 und 6.
 6. Warten, bis die Einträge sichtbar sind (`dig +short …`), dann
    „Authenticate“ für beide Domains im Brevo-Konto des Hauses – seit
    15.11.2026 erledigt das der Dienst beim Prüfen in der Wirt-Ansicht
@@ -218,18 +218,21 @@ erledigt der Dienst)
 | Falle | Was passiert | Was hilft |
 |---|---|---|
 | Probe-Deploy ohne `"crons": []` | löscht die fünf Zeitpläne des Echtbetriebs (17.09.: drei Tage keine Mails) | nach **jedem** Deploy die `schedule:`-Zeilen zählen |
-| `HAUS_TOKEN` der Probe | ein Deploy der Probe kann das Geheimnis verlieren | danach `secret put HAUS_TOKEN --env probe` erneut |
+| Geheimnisse nach einem Deploy | im September fehlte danach einmal der Hausschlüssel der Probe; im Dezember 2026 blieb er nach mehreren Deploys erhalten | nach jedem Deploy `npx wrangler@4 secret list` ansehen (Probe: `--env probe`); fehlt etwas, mit `secret put` neu setzen |
+| Befehl im falschen Cloudflare-Konto | `secret put` legt dort ohne Warnung einen leeren Dienst an, `deploy` einen zweiten | bei zwei Konten immer `CLOUDFLARE_ACCOUNT_ID=<Kontonummer>` vor den Befehl |
+| Domain in einem Konto, Webseite im anderen | Cloudflare verbindet die Hauptdomain nur mit einem Projekt im selben Konto | das Projekt im Konto des Hauses anlegen (`uebergabe-wirtschaft.md`, Etappe 5) |
+| Hetzner hat zwei Stellen | die **Einträge** der Domain stehen in der Hetzner Console, die **Nameserver** ändert man nur in konsoleH | beide Zugänge vor dem Umzugstag öffnen (nur ansehen) |
 | `deploy.sh` ohne Terminal | hängt bei `secret put` | Befehle einzeln, Schlüssel per `printf … \|` |
-| Cloudflare Pages | veröffentlicht nicht von selbst | `npm run deploy:seite` nach jedem Merge, oder Repository im Dashboard verbinden |
+| Cloudflare Pages | veröffentlicht nicht von selbst | `npm run deploy:seite` nach jedem Merge, bis Etappe 7 in beide Projekte |
 | `npm run ci` rot, trotzdem gemergt | Befehlsketten mit `;` laufen weiter | erst Ergebnis prüfen, dann committen (01.10. passiert) |
 | Alter Stand im Browser | CSS/JS ohne neuen `?v=`-Hash | `npm run ci` (schreibt `sync:versions`) |
-| Brevo-Absender zu früh umgestellt | Brevo verschickt **gar nichts** mehr | in der Wirt-Ansicht umstellen: der Dienst beglaubigt, prüft mit fünf Testmails und stellt Schlüssel und Absender gemeinsam um; über Cloudflare nur in der Reihenfolge *Authenticate*, `BREVO_KEY`, `BREVO_ABSENDER` |
+| Brevo-Absender zu früh umgestellt | Brevo verschickt **gar nichts** mehr | in der Wirt-Ansicht umstellen: der Dienst beglaubigt, prüft mit Testmails und stellt Schlüssel und Absender gemeinsam um; über Cloudflare nur in der Reihenfolge *Authenticate*, `BREVO_KEY`, `BREVO_ABSENDER` |
 | Absender ist die private Adresse von Jonas | ihr Anbieter hat DMARC `p=reject` – Gmail/Outlook weisen ab | Absender auf die eigene, beglaubigte Domain |
 | Testadressen `@example.at` | Brevo verbucht sie als unzustellbar | harmlos, Statistik nicht verwechseln |
 | Neue Abende auf Blätterseiten | der Merker hielt `/page/2/` für erledigt (01.10.) | Listen werden jedes Mal gelesen – bei neuer Quelle daran denken |
 | Abende ohne Preise | fehlten bis 01.10. auf der Startseite | seit 11.11.2026 liest der Dienst Kategorien und Preise selbst bei Ticketist; `ticketist-preise.json` ist der Rückfall und entsteht mit `npm run sync:termine`, nie von Hand |
 | Ticketist-Schalter „nicht kaufbar“ | heißt nicht ausverkauft (Vorverkauf, Rückläufer) | Regel in `event-warteliste.md` |
-| Probemodus ohne Band | man sieht einem Tab nicht an, ob er im Testdienst ist | neuer Tab = Echtbetrieb; `window.WIRTSCHAFT_PROBE`. Zum Herzeigen die Testseite `probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb, Band „Testseite“) |
+| Probemodus ohne Band | man sieht einem Tab nicht an, ob er im Testdienst ist | neuer Tab = Echtbetrieb; `window.WIRTSCHAFT_PROBE`. Zum Herzeigen die Testseite `probe-wirtschaft-dornbirn.pages.dev` (immer Testbetrieb, zu erkennen nur an der Adresse) |
 | Lokale Tests über `127.0.0.1` | Dienst kennt die Herkunft nicht (CORS) – Felder bleiben leer | `localhost` benutzen oder die Live-Seite mit `?probe=1` |
 | Abruf-Limit des Dienstes | ~50 Abrufe je Durchgang (Gratisstufe) | Suche liest Listen, holt höchstens 6 neue Abende sofort |
 | Hetzner und Hauptdomain | kein CNAME auf `@` | Zone zu Cloudflare oder A-Einträge |

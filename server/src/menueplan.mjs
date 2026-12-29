@@ -152,8 +152,7 @@ export function tagIndex(datum) {
 /**
  * Die Takeaway-Karte aus dem Plan. Mit Abholtag: das Gericht dieses Tages,
  * dazu Vital und A la carte - genau das, was es an dem Tag gibt. Ohne Datum:
- * alles - fuer die Bestellpruefung und den Kuechenzettel, die jede bestellte
- * Kennung kennen muessen.
+ * die ganze Woche.
  *
  * Die Kennungen sind stabil (m1-1 = Montag, erstes Gericht; v1; a1): eine
  * Bestellung nennt sie, und der Dienst findet das Gericht wieder, egal an
@@ -174,7 +173,11 @@ export function takeawayAusPlan(plan, datum = '') {
   // ploetzlich auf ein anderes Gericht.
   const mit = liste => liste.map((g, n) => ({ g, n })).filter(({ g }) => g.takeaway !== false);
 
-  const index = datum ? tagIndex(datum) : -1;
+  // Ein Plan gilt ab seinem Montag. Veroeffentlicht das Haus die neue Woche,
+  // waehrend die laufende noch kocht, gibt es fuer die Tage davor weder
+  // Tagesgericht noch Vital - sie gehoeren zur alten Woche.
+  const nochNicht = Boolean(datum) && datum < plan.montag;
+  const index = datum && !nochNicht ? tagIndex(datum) : -1;
   const tage = datum ? (index >= 0 ? [index] : []) : [0, 1, 2, 3, 4];
   for (const i of tage) {
     const liste = mit(plan.tage[i]?.gerichte || []);
@@ -190,7 +193,7 @@ export function takeawayAusPlan(plan, datum = '') {
       }))
     });
   }
-  const vital = mit(plan.vital);
+  const vital = nochNicht ? [] : mit(plan.vital);
   if (vital.length) {
     gruppen.push({
       id: 'vital', titel: 'vitalgerichte', fenster, hinweis: '',

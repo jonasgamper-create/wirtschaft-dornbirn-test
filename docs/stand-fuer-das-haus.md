@@ -1,5 +1,13 @@
 # Stand der neuen Webseite · 11. November 2026
 
+> **Überholt seit 27. Dezember 2026.** Was heute gilt und wer was tut, steht im
+> Blatt „Was noch zu tun ist“ (`was-noch-zu-tun-ist.md`). Dieses Blatt bleibt
+> als Nachweis stehen, was bis November gemacht wurde. Drei Punkte darin
+> stimmen nicht mehr: Bei `eugen.family` fehlen zwei Einträge auf der Seite von
+> Brevo. Sarah legt die Domain dort neu an, umgestellt werden kann auch ohne sie.
+> Die beiden Fragen an Hannah sind beantwortet. Und für den Umzug stehen noch
+> Entscheidungen von Wolfgang aus.
+
 Für Sarah, Hannah und Wolfgang. Dieses Blatt erklärt sich selbst – es braucht
 keine Erklärung dazu. Es sagt, **was seit eurer Nachricht vom 3. November
 gemacht ist**, **wo ihr es ansehen könnt** und **was noch offen ist und wer
@@ -31,7 +39,7 @@ voneinander (Punkt 7). Nichts ist geraten.
 
 | Adresse | Was es ist | Was passiert, wenn ihr dort etwas tut |
 | --- | --- | --- |
-| [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev) | die **Testumgebung** | nichts Echtes: eigene, getrennte Daten, keine Mail an Gäste, kein Klingeln am Handy. Unten steht ein weinrotes Band „Testseite“. Hier dürft ihr alles ausprobieren. |
+| [probe-wirtschaft-dornbirn.pages.dev](https://probe-wirtschaft-dornbirn.pages.dev) | die **Testumgebung** | nichts Echtes: eigene, getrennte Daten, keine Mail an Gäste, kein Klingeln am Handy. Hier dürft ihr alles ausprobieren. Die Mails seht ihr in der Wirt-Ansicht unter haus → Mailversand. |
 | [wirtschaft-dornbirn.pages.dev](https://wirtschaft-dornbirn.pages.dev) | die **neue Seite** auf einer kostenlosen Adresse, mit dem echten Dienst | Reservierungen, Bestellungen und Anfragen sind **echt** und kommen im Haus an. Zum Ansehen ja, zum Ausprobieren bitte die Testumgebung. |
 | `wirtschaft-dornbirn.at` | die **alte Seite** (WordPress bei Hetzner) | unverändert, wie bisher |
 
@@ -177,7 +185,7 @@ Jonas:
 2. **In der Wirt-Ansicht umstellen.** Unter *haus → Mailversand* den
    Schlüssel einfügen. Der Dienst prüft ihn, **beglaubigt eure beiden Domains
    bei Brevo selbst** (die Einträge bei Hetzner sind gesetzt, es fehlte nur
-   dieser Klick), schickt von jeder eurer fünf Absenderadressen eine Testmail
+   dieser Klick), schickt von jeder eurer Absenderadressen eine Testmail
    und stellt Schlüssel und alle Absender gemeinsam um – erst, wenn die
    Testmails angekommen sind. Mit einem Knopf geht es zurück. Schritt für
    Schritt steht es in der Anleitung *Mailversand selbst umstellen*.
@@ -224,8 +232,6 @@ stillstehen.
    im Spam-Ordner, solange der Absender noch nicht umgestellt ist. Seit der
    Umstellung kam noch keine echte Anfrage, deshalb ist dieser eine Test
    noch offen.
-3. Aus dem letzten Blatt: kurz bestätigen, dass das Passwort bei Hetzner
-   geändert ist.
 
 **Wolfgang:** nichts.
 
@@ -315,8 +321,13 @@ am 10. November):
   einem großen Newsletter. Dann das kleinste Bezahl-Paket, 7 € im Monat für
   5.000 Mails. Ein zweiter Benutzer im Konto kostet 9 € im Monat – mit dem
   Schlüssel aus Punkt 4 ist er nicht nötig.
-- **Cloudflare:** 5 US-Dollar im Monat erst ab 100.000 Aufrufen am Tag oder
-  einem sechsten Zeitplan. Heute nutzen wir unter 5 % davon.
+- **Cloudflare:** 5 US-Dollar im Monat erst ab 100.000 Aufrufen am Tag, mit
+  einem sechsten Zeitplan oder wenn die Datenbank an einem Tag mehr liest oder
+  schreibt, als die kostenlose Stufe erlaubt. Gerechnet für einen gewöhnlichen
+  Tag brauchen wir davon höchstens ein Zehntel, für einen sehr vollen knapp die
+  Hälfte (gemessen am 23. Dezember). Das gilt, sobald der neue Stand des
+  Dienstes ausgerollt ist; der bisherige schreibt schon an einem gewöhnlichen
+  Tag mehr, als erlaubt ist.
 
 Die Beträge des Hetzner-Pakets und die Gebühren von Ticketist stehen nicht
 im Projekt; sie ändern sich durch die neue Seite nicht.

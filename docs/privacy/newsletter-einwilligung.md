@@ -40,6 +40,7 @@ bleibt die Reservierung unberührt – und umgekehrt.
 | Feld | Inhalt | Wozu |
 | --- | --- | --- |
 | `email` | die Adresse | Versand |
+| `liste` | `mittagskarte` oder `events` | zwei Zwecke, zwei Einwilligungen: jede Liste hat ihren eigenen Wortlaut und ihre eigene Bestätigung |
 | `status` | `offen` oder `bestaetigt` | ohne Bestätigung kein Versand |
 | `quelle` | `reservierung` oder `seite` | Nachweis, wo eingetragen wurde |
 | `wortlaut` | der Einwilligungstext im Volltext | Nachweis nach Art. 7 Abs. 1 DSGVO |
@@ -51,8 +52,13 @@ bleibt die Reservierung unberührt – und umgekehrt.
 Nicht gespeichert: Name, IP-Adresse, Öffnungs- oder Klickverhalten,
 Geräteangaben, Zuordnung zu einer Reservierung.
 
-Der aktuelle Wortlaut steht als Konstante `WORTLAUT` in
-`server/src/newsletter.mjs` und lautet:
+Je Adresse gibt es eine Zeile, darin höchstens eine Anmeldung je Liste (seit
+23.12.2026). Bis dahin trug die Zeile nur eine: Wer sich zusätzlich für die
+Termine eintrug – oder von jemand anderem eingetragen wurde –, verlor damit
+die bestätigte Mittagskarte.
+
+Der aktuelle Wortlaut beider Listen steht in `LISTEN` in
+`server/src/newsletter.mjs`; der für die Mittagskarte lautet:
 
 > Ich möchte die Mittagskarte der Wirtschaft Dornbirn per E-Mail erhalten.
 > Die Einwilligung kann ich jederzeit über den Abmeldelink in jeder Mail
@@ -80,7 +86,8 @@ Klick bleibt nichts liegen.
 ## 5. Widerruf und Löschung
 
 Jede Mail enthält einen Abmeldelink. Der Widerruf löscht den Eintrag
-vollständig; er wird nicht auf „inaktiv" gesetzt.
+vollständig, für beide Listen; er wird nicht auf „inaktiv" gesetzt. Die Seite
+dahinter sagt das, bevor der Gast drückt.
 
 Zurück bleibt ausschließlich ein **SHA-256-Fingerabdruck** der Adresse in der
 Tabelle `sperrliste`, mit Zeitpunkt. Er verhindert, dass dieselbe Adresse durch

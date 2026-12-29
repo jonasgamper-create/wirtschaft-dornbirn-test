@@ -67,9 +67,8 @@ const embed = value => JSON.stringify(value)
 const hausKonfig = JSON.parse(await readFile(path.join(site, 'data', 'haus.json'), 'utf8'));
 const dienstAdresse = String(hausKonfig.api || '').trim().replace(/\/+$/, '');
 // Der Testdienst wandert mit: die Einzeldatei traegt ihre Adresse im Dokument
-// und kann sie nicht nachschlagen. Ohne ihn zeigte die Wirt-Ansicht im
-// Probemodus zwar das rote Band, aber die echten Bestellungen - eine Anzeige,
-// die das Gegenteil von dem behauptet, was sie tut (17.09.).
+// und kann sie nicht nachschlagen. Ohne ihn zeigte die Wirt-Ansicht der
+// Testseite die echten Bestellungen (17.09.).
 const probeAdresse = String(hausKonfig.probe || '').trim().replace(/\/+$/, '');
 const quellenFuer = adresse => {
   const url = new URL(adresse);

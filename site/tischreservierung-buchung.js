@@ -4,15 +4,20 @@
 // wie bisher und leitet auf den offiziellen Anbieter weiter. Erst wenn der
 // Dienst laeuft, wird aus dem Formular eine echte Buchung.
 
-import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, trageWartelisteEin } from './haus-api.js?v=ba79ed23';
-import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=c63fcaa8';
-import { istFeiertag, istOffenerTag, naechsterOffenerTag } from './feiertage.mjs?v=def9b961';
+import { apiAdresse, buche, holeAmpel, holeFrei, holeGeschlossen, holeKarteInfo, holeTakeawayKarte, karteAdresse, meldeMittagskarte, neuAnEinemAnderenTag, trageWartelisteEin } from './haus-api.js?v=cb396279';
+import { ladePlan, legende, wiederAb, wochenText, zeichneAlacarte, zeichneWoche } from './menuekarte.mjs?v=9b008833';
+import { istFeiertag, istOffenerTag, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
 // "Dienstag, 29. September" statt "2026-09-29" in der Erfolgsmeldung: der
 // Beleg darunter schreibt das Datum schon so, die Meldung soll nicht anders
 // klingen als der Beleg (gesehen 22.09.).
 const lesbaresDatum = tag => new Date(`${tag}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+const heuteIso = () => {
+  const jetzt = new Date();
+  const zweistellig = zahl => String(zahl).padStart(2, '0');
+  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`;
+};
 start();
 
 async function start() {
@@ -90,7 +95,10 @@ async function start() {
     // 08.09.). Ohne veroeffentlichten Plan bleibt der Kasten weg.
     const { plan, quelle } = await ladePlan('', { pdfErlaubt: false });
     if (!plan || quelle !== 'dienst') { kasten.hidden = true; return; }
-    byId('lunchLiveWoche').textContent = `Wochengerichte ${wochenText(plan)} – frisch vom Haus.`;
+    const wieder = wiederAb(plan);
+    byId('lunchLiveWoche').textContent = wieder
+      ? `${wochenText(plan)}: mittags geschlossen. Ab ${wieder}, kochen wir wieder.`
+      : `Wochengerichte ${wochenText(plan)} – frisch vom Haus.`;
     zeichneWoche(byId('lunchWoche'), plan);
     zeichneAlacarte(byId('lunchAlacarte'), plan);
     const text = legende(plan);
@@ -131,6 +139,50 @@ async function start() {
   }
   zeigeGerichte();
 
+  // ---- Der Status oben: offen, vorbei oder kein Mittagstisch ---------------
+  //
+  // Er kennt Feiertage und die Tage, die das Haus zugesperrt hat. Bis
+  // 27.12.2026 rechnete ihn tischreservierung.js nur nach dem Wochentag: im
+  // Urlaub und am Feiertag stand "Heute geöffnet", am Freitag nach dem Mittag
+  // "Morgen wieder ab 11:30 Uhr".
+
+  // Die zugesperrten Tage, fuer Status, Ampel und Datumsfeld. Sperrt das Haus
+  // heute zu, soll eine offene Seite nicht bis zum Abend "geoeffnet" sagen.
+  // Ohne Antwort gilt die letzte Liste.
+  let geschlosseneTage = [];
+  let geschlossenVomHaus;
+  const holeTage = () => {
+    geschlossenVomHaus = holeGeschlossen().then(antwort => {
+      if (Array.isArray(antwort?.tage)) geschlosseneTage = antwort.tage;
+      return geschlosseneTage;
+    });
+  };
+  holeTage();
+  setInterval(holeTage, 5 * 60 * 1000);
+
+  async function zeigeStatus() {
+    const name = document.querySelector('[data-status-name]');
+    const detail = document.querySelector('[data-status-detail]');
+    if (!name || !detail) return;
+    const geschlossen = await geschlossenVomHaus;
+    const heute = heuteIso();
+    const zeit = new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+    const offen = istOffenerTag(heute, geschlossen);
+    if (offen && zeit <= '13:30') {
+      name.textContent = zeit < '11:30' ? 'Heute geöffnet' : 'Jetzt geöffnet';
+      detail.textContent = zeit < '11:30' ? 'Küche ab 11:30 Uhr' : 'Küche bis 13:30 Uhr';
+      return;
+    }
+    const morgen = tagPlus(heute, 1);
+    const weiter = naechsterOffenerTag(morgen, geschlossen);
+    name.textContent = offen ? 'Für heute vorbei' : 'Heute kein Mittagstisch';
+    detail.textContent = weiter === morgen
+      ? 'Morgen wieder ab 11:30 Uhr'
+      : `Wieder ab ${new Date(`${weiter}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  }
+  zeigeStatus();
+  setInterval(zeigeStatus, 60 * 1000);
+
   // ---- Die Ampel: wie voll ist der Mittag heute ----------------------------
   //
   // Sie sagt vor jedem Klick, woran der Gast ist: gruen heisst Platz, Gold
@@ -141,9 +193,11 @@ async function start() {
   async function zeigeAmpel() {
     const kasten = byId('ampelStand');
     if (!kasten) return;
-    const jetzt = new Date();
-    const pad = zahl => String(zahl).padStart(2, '0');
-    const heute = `${jetzt.getFullYear()}-${pad(jetzt.getMonth() + 1)}-${pad(jetzt.getDate())}`;
+    const heute = heuteIso();
+    // An einem geschlossenen Tag sind alle Tische frei - die Ampel sagte
+    // deshalb bis 27.12.2026 auch im Urlaub "Heute Mittag ist noch gut Platz".
+    // Dass zu ist und wann es weitergeht, steht oben im Status.
+    if (!istOffenerTag(heute, await geschlossenVomHaus)) { kasten.hidden = true; return; }
     const antwort = await holeAmpel(heute);
     // Ohne ehrliche Auskunft keine Ampel: lieber nichts sagen als raten.
     if (!antwort?.ok || !antwort.stufe || antwort.stufe === 'vorbei') { kasten.hidden = true; return; }
@@ -165,7 +219,8 @@ async function start() {
   // wer sein Handy um 11:00 weglegt und um 12:30 draufschaut, sieht sonst
   // eine Ampel von vor anderthalb Stunden.
   setInterval(zeigeAmpel, 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) zeigeAmpel(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { holeTage(); zeigeStatus(); zeigeAmpel(); } });
+  neuAnEinemAnderenTag(() => !byId('bookingDone').hidden || byId('guestName').value !== '');
 
   // Die Unvertraeglichkeit erscheint erst, wenn das Merken angehakt ist -
   // ohne Profil gaebe es nichts, worin sie stehen koennte. Und wer den Haken
@@ -186,6 +241,14 @@ async function start() {
 
   const zeitKnoepfe = () => [...document.querySelectorAll('#timeSlots [data-time]')];
   const personenZahl = () => Number(document.querySelector('[name="guests"]')?.value || 0);
+
+  /**
+   * Warum das Datum gesprungen ist. Der Satz steht vor den Zeiten, solange
+   * dieser Tag gewaehlt ist - sonst sieht der Gast nur, DASS sich der Tag
+   * geaendert hat, aber nicht warum.
+   */
+  let sprungHinweis = '';
+  const sagZeiten = text => { byId('slotInfo').textContent = [sprungHinweis, text].filter(Boolean).join(' '); };
 
   let laeuft = 0;
   async function zeigeVerfuegbarkeit() {
@@ -208,9 +271,9 @@ async function start() {
         knopf.removeAttribute('data-voll');
         knopf.title = '';
       }
-      byId('slotInfo').textContent = antwort?.automatik === false
+      sagZeiten(antwort?.automatik === false
         ? 'Wir teilen jede Reservierung von Hand ein und melden uns kurz zurück.'
-        : '';
+        : '');
       return;
     }
 
@@ -239,11 +302,11 @@ async function start() {
     // Das eine ist Pech, das andere eine Oeffnungszeit; wer das verwechselt,
     // laesst Gaeste vergeblich anrufen.
     const keineZeitenAngeboten = antwort.zeiten.length === 0;
-    byId('slotInfo').textContent = keineZeitenAngeboten
+    sagZeiten(keineZeitenAngeboten
       ? 'An diesem Tag nehmen wir mittags keine Reservierung an. Wähl bitte einen anderen Tag.'
       : freie === 0
       ? `Für ${personen} ${personen === 1 ? 'Person' : 'Personen'} ist an diesem Tag mittags leider alles belegt. Trag dich unten auf die Warteliste ein – wird etwas frei, bekommst du sofort eine Mail. Oder ruf uns an: +43 (0)5572 20 540`
-      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} schon belegt.`;
+      : `Grau hinterlegte Zeiten sind für ${personen} ${personen === 1 ? 'Person' : 'Personen'} nicht mehr frei.`);
     // Voll ist der Moment der Warteliste - vorher waere sie Laerm.
     // ...und an einem Tag ohne Mittagsbetrieb auch keine Warteliste: warten
     // kann man nur auf einen Tisch, den es an dem Tag ueberhaupt gibt.
@@ -256,24 +319,12 @@ async function start() {
   // abgelehnt wird, ist ein verlorener Gast - deshalb sofort sagen. Die
   // Sperrtage kommen vom Dienst; ohne Antwort bleibt nur die Kalenderregel.
   const istWochenende = tag => [0, 6].includes(new Date(`${tag}T12:00:00`).getDay());
-  let geschlosseneTage = [];
-
-  const heuteIso = () => {
-    const jetzt = new Date();
-    const zweistellig = zahl => String(zahl).padStart(2, '0');
-    return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`;
-  };
-
-  /**
-   * Warum das Datum gerade gesprungen ist. Der Hinweis muss den nachladenden
-   * Verfuegbarkeitstext ueberleben - sonst sieht der Gast nur, DASS sich der
-   * Tag geaendert hat, aber nicht warum.
-   */
-  let sprungHinweis = '';
 
   function pruefeTag() {
     const tag = byId('day').value;
-    if (!tag) return false;
+    sprungHinweis = '';
+    // Vergangenes sagt der Dienst - und beim Tippen steht hier kurz das Jahr 2.
+    if (!tag || tag < byId('day').min) return;
     if (istWochenende(tag)) {
       sprungHinweis = 'Mittags kochen wir Montag bis Freitag – hier gleich der nächste Werktag. '
         + 'Am Wochenende gibt es abends Platz über das Eventticket.';
@@ -281,25 +332,31 @@ async function start() {
       sprungHinweis = 'Der gewählte Tag ist ein Feiertag – hier gleich der nächste offene Tag.';
     } else if (geschlosseneTage.includes(tag)) {
       sprungHinweis = 'An dem Tag bleibt der Mittag ausnahmsweise zu – hier gleich der nächste offene Tag.';
-    } else {
-      return true;
     }
+    if (!sprungHinweis) return;
     // Der gesperrte Tag springt auf den naechsten offenen - ein geleertes
     // Feld liesse den Gast raten, was denn nun ginge.
     byId('day').value = naechsterOffenerTag(tag, geschlosseneTage);
-    return false;
+    sagZeiten('');
   }
 
-  byId('day')?.addEventListener('change', async () => {
-    // Auch nach einem Sprung auf den naechsten offenen Tag sollen gleich die
-    // richtigen Zeiten dastehen - pruefen, dann laden, dann den Grund davor.
-    sprungHinweis = '';
+  // Auch nach einem Sprung auf den naechsten offenen Tag sollen gleich die
+  // richtigen Zeiten dastehen - pruefen, dann laden.
+  function tagGewaehlt() {
     pruefeTag();
-    await zeigeVerfuegbarkeit();
-    if (sprungHinweis) {
-      byId('slotInfo').textContent = `${sprungHinweis} ${byId('slotInfo').textContent}`;
-      sprungHinweis = '';
-    }
+    zeigeVerfuegbarkeit();
+  }
+
+  // Am Computer meldet das Feld jede getippte Ziffer als neuen Tag: aus der "1"
+  // von "15" wurde Neujahr, daraus sofort der naechste offene Tag, und die "5"
+  // begann von vorn. Wer tippt, bekommt deshalb eine Sekunde Ruhe.
+  let getippt = false;
+  let tippUhr = 0;
+  byId('day')?.addEventListener('keydown', () => { getippt = true; });
+  byId('day')?.addEventListener('change', () => {
+    clearTimeout(tippUhr);
+    if (getippt) tippUhr = setTimeout(tagGewaehlt, 1000); else tagGewaehlt();
+    getippt = false;
   });
   document.querySelector('#bookingForm')?.addEventListener('click', event => {
     // Personenzahl geaendert: die Verfuegbarkeit haengt daran.
@@ -340,41 +397,43 @@ async function start() {
   // Der Standardtag: heute, wenn heute offen ist - sonst der naechste offene
   // Tag. Ein leeres Datumsfeld ist die erste Huerde des Formulars; ein schon
   // richtiger Vorschlag ist die halbe Reservierung. Vergangenes sperrt `min`.
+  function schlageTagVor() {
+    // Nicht nur der Kalender zaehlt, auch die Uhr: um 15 Uhr ist "heute"
+    // zwar ein offener Tag, aber jede Uhrzeit darunter schon gestrichen.
+    // Der Gast sah dann als Erstes neun durchgestrichene Zeiten und den
+    // Hinweis, er moege einen anderen Tag waehlen - der Vorschlag soll
+    // aber die halbe Reservierung sein, nicht die erste Huerde. Ist die
+    // letzte Zeit vorbei, beginnt der Vorschlag bei morgen.
+    const letzte = zeitKnoepfe().at(-1)?.dataset.time || '13:30';
+    const jetzt = new Date().toTimeString().slice(0, 5);
+    byId('day').value = naechsterOffenerTag(jetzt < letzte ? heuteIso() : tagPlus(heuteIso(), 1), geschlosseneTage);
+  }
+
   (async () => {
     const feld = byId('day');
     if (!feld) return;
     const heute = heuteIso();
     feld.min = heute;
-    const antwort = await holeGeschlossen();
-    if (Array.isArray(antwort?.tage)) geschlosseneTage = antwort.tage;
+    await geschlossenVomHaus;
     // Aus der Warteliste-Mail kommt der Gast mit ?tag= - dieser Tag hat
-    // Vorrang vor dem errechneten Standard, wenn er gueltig und offen ist.
+    // Vorrang vor dem errechneten Standard. Ist er inzwischen zu, springt er
+    // wie jeder andere auf den naechsten offenen, und der Grund steht dabei.
     const gewuenscht = new URLSearchParams(location.search).get('tag');
-    if (gewuenscht && /^\d{4}-\d{2}-\d{2}$/.test(gewuenscht) && gewuenscht >= heute
-      && istOffenerTag(gewuenscht, geschlosseneTage)) {
-      feld.value = gewuenscht;
-    }
-    if (!feld.value) {
-      // Nicht nur der Kalender zaehlt, auch die Uhr: um 15 Uhr ist "heute"
-      // zwar ein offener Tag, aber jede Uhrzeit darunter schon gestrichen.
-      // Der Gast sah dann als Erstes neun durchgestrichene Zeiten und den
-      // Hinweis, er moege einen anderen Tag waehlen - der Vorschlag soll
-      // aber die halbe Reservierung sein, nicht die erste Huerde. Ist die
-      // letzte Zeit vorbei, beginnt der Vorschlag bei morgen.
-      const zeiten = [...document.querySelectorAll('#timeSlots [data-time]')];
-      const letzte = zeiten.length ? zeiten[zeiten.length - 1].dataset.time : '13:30';
-      const jetzt = new Date();
-      const vorbei = jetzt.getHours() * 60 + jetzt.getMinutes()
-        >= Number(letzte.slice(0, 2)) * 60 + Number(letzte.slice(3, 5));
-      const start = new Date(jetzt);
-      if (vorbei) start.setDate(start.getDate() + 1);
-      const zweistellig = zahl => String(zahl).padStart(2, '0');
-      const startIso = `${start.getFullYear()}-${zweistellig(start.getMonth() + 1)}-${zweistellig(start.getDate())}`;
-      feld.value = naechsterOffenerTag(startIso, geschlosseneTage);
-    }
-    pruefeTag();
-    zeigeVerfuegbarkeit();
+    if (gewuenscht && /^\d{4}-\d{2}-\d{2}$/.test(gewuenscht) && gewuenscht >= heute) feld.value = gewuenscht;
+    if (!feld.value) schlageTagVor();
+    tagGewaehlt();
   })();
+
+  // Angefangen und ueber Nacht liegen gelassen: der gewaehlte Tag ist vorbei. Name
+  // und Uhrzeit bleiben, der Tag wird neu vorgeschlagen - und der Grund steht dabei.
+  document.addEventListener('visibilitychange', () => {
+    const feld = byId('day');
+    if (document.hidden || !byId('bookingDone').hidden || !feld.value || feld.value >= heuteIso()) return;
+    feld.min = heuteIso();
+    schlageTagVor();
+    tagGewaehlt();
+    sprungHinweis = 'Der gewählte Tag ist inzwischen vorbei – hier gleich der nächste offene Tag.';
+  });
 
   /**
    * Die Bestaetigung. Sie ist der Beleg des Gastes - deshalb steht dort alles,
@@ -539,10 +598,12 @@ async function start() {
     knopf.disabled = false;
 
     if (!antwort?.ok) {
+      // Die Seite war laenger offen als die Zeit frei: die Knoepfe nachziehen.
+      if (['voll', 'uhrzeit'].includes(antwort?.grund)) zeigeVerfuegbarkeit();
       const gruende = {
         name: 'Der Name ist zu kurz.',
         datum: 'Das Datum passt nicht.',
-        uhrzeit: 'Die Uhrzeit passt nicht.',
+        uhrzeit: 'Diese Uhrzeit geht nicht mehr – wähl bitte eine andere.',
         personen: 'Die Personenzahl passt nicht.',
         vergangen: 'Dieser Tag liegt in der Vergangenheit.',
         zu_weit: 'So weit im Voraus nehmen wir online noch keine Reservierung an.',
@@ -559,8 +620,15 @@ async function start() {
       return sag(gruende[antwort?.grund] || 'Das hat nicht geklappt. Bitte ruf uns kurz an: +43 (0)5572 20 540.', 'fehler');
     }
     if (antwort.doppelt) {
+      const { name: auf, time, guests } = antwort.reservierung;
+      // Es bleibt bei der ersten Reservierung. Kommen jetzt mehr oder weniger, muss
+      // der Gast das hier erfahren - sonst stehen vier vor einem Tisch fuer zwei.
+      if (guests !== gaeste) {
+        return sag(`Um ${time} Uhr haben wir schon eine Reservierung auf den Namen ${auf}, aber für ${guests} ${guests === 1 ? 'Person' : 'Personen'}. `
+          + 'Zum Ändern ruf uns bitte kurz an: +43 (0)5572 20 540.', 'warnung');
+      }
       dankeAmKnopf();
-      return sag(`Diese Reservierung haben wir schon – auf den Namen ${antwort.reservierung.name} um ${antwort.reservierung.time}. Bis dann!`, 'gut');
+      return sag(`Diese Reservierung haben wir schon – auf den Namen ${auf} um ${time}. Bis dann!`, 'gut');
     }
     if (antwort.fix || antwort.tisch) {
       dankeAmKnopf();

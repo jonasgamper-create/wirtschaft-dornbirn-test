@@ -9,7 +9,7 @@
 //
 // Die Aufteilung folgt der Arbeit, nicht der Technik:
 //   heute - was jetzt passiert: Bestellungen und Reservierungen, abhakbar.
-//   karte - die Woche: Menueplan eintragen, veroeffentlichen, drucken.
+//   karte - die Woche: zusperren, Menueplan eintragen, veroeffentlichen, drucken.
 //   haus  - alles Selteneres: Tische, Zeiten, Termine, Einstellungen.
 //
 // Die Haken bleiben. Sie sind jetzt aber die Ausnahme (etwas dauerhaft
@@ -45,7 +45,9 @@
 // (Jonas, 20.09.: eigener Reiter, nicht irgendwo unter haus).
 // -13: der Reiter hat zwei Abschnitte - Abende und Mittagstisch (Jonas,
 // 21.09.). Die Mittagsliste gab es laengst, sie stand nur nirgends.
-const SCHLUESSEL = 'wirtschaft-wirt-ansicht-14';
+// -15: "Kein Mittag" (bisher "Zusperren" unter haus) steht unter karte, gleich
+// ueber dem Menueplan (Jonas, 27.12.: leichter zu finden).
+const SCHLUESSEL = 'wirtschaft-wirt-ansicht-15';
 
 /** Die drei Reiter, in der Reihenfolge der Leiste unten. */
 export const REITER = [
@@ -73,6 +75,7 @@ export const BLOECKE = [
   { id: 'heute', titel: 'Bestellungen & Reservierungen des Tages', an: true, reiter: 'heute' },
 
   // karte - die Woche.
+  { id: 'zuKasten', titel: 'Kein Mittag – Tage zusperren', an: true, reiter: 'karte' },
   { id: 'planKasten', titel: 'Menüplan der Woche', an: true, reiter: 'karte' },
   { id: 'karteKasten', titel: 'Mittagskarte als PDF (Übergang)', an: false, reiter: 'karte' },
   { id: 'textKasten', titel: 'Gerichte als Textliste (Übergang)', an: false, reiter: 'karte' },
@@ -96,7 +99,6 @@ export const BLOECKE = [
   { id: 'zettelKasten', titel: 'Küchenzettel', an: true, reiter: 'haus' },
   { id: 'eventKasten', titel: 'Eigene Termine', an: true, reiter: 'haus' },
   { id: 'oeffnungKasten', titel: 'Öffnungszeiten', an: true, reiter: 'haus' },
-  { id: 'zuKasten', titel: 'Zusperren – wenn ein Mittag ausfällt', an: true, reiter: 'haus' },
   { id: 'auslastungKasten', titel: 'Auslastung – Plätze gegen Reservierungen', an: true, reiter: 'haus' },
   { id: 'annahmeKasten', titel: 'Online-Reservierungen: Tag voll, Zeiten blockieren', an: true, reiter: 'heute' },
   { id: 'bestandKasten', titel: 'Tische & Stühle – was das Haus hat', an: true, reiter: 'haus' },

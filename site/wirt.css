@@ -58,8 +58,11 @@ h2{font-size:clamp(20px,5vw,24px);margin-bottom:6px;text-wrap:balance}
 h1,h3,.werkzeug>summary{text-wrap:balance}
 p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .wer b{line-height:1.25}
-.annahme>summary .annahme-titel{flex:1 1 auto;min-width:0}
-.annahme>summary .annahme-kurz{flex:0 0 auto;margin-left:auto;white-space:nowrap}
+/* Wird es am Handy eng, bricht zuerst der Titel um, erst dann der Zustand -
+   uebereinander stehen sie nie. */
+.annahme>summary .annahme-titel{flex:1 9999 auto;min-width:min-content}
+.annahme>summary .annahme-kurz{margin-left:auto;text-align:right}
+.annahme .zeile-kopf .hinweis{flex:1}
 /* Am Handy steht der Erklaertext ueber dem Knopf statt eingequetscht daneben. */
 @media(max-width:560px){
   .annahme .zeile-kopf{flex-wrap:wrap}
@@ -109,7 +112,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .lauf-knoepfe button:disabled{opacity:.4;cursor:default}
 .lauf-ergebnis{margin:12px 0 0;min-height:1.4em;font-size:15px;color:#3c3833}
 .lauf-ergebnis[data-art="gut"]{color:var(--green);font-weight:700}
-.lauf-ergebnis[data-art="fehler"]{color:var(--wine);font-weight:700}
+.lauf-ergebnis[data-art="fehler"],.plan-lage[data-art="fehler"]{color:var(--wine);font-weight:700}
 
 /* Wer sitzt: eine Zeile je Gruppe, ein Knopf je Zeile. */
 .haus-liste{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -117,6 +120,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .haus-liste .wer{display:grid;gap:2px;min-width:0}
 .haus-liste .wer b{font-size:17px;font-weight:700;line-height:1.3}
 .haus-liste .wer span{color:var(--muted);font-size:13px}
+.lauf-ergebnis+.haus-liste{margin-top:12px}
 .haus-liste .leer{border-style:dashed;background:transparent;color:var(--muted);justify-content:flex-start;font-size:14.5px}
 
 .knopf{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid var(--green);border-radius:999px;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:lowercase;text-decoration:none;cursor:pointer}
@@ -286,7 +290,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 
 /* Textlinks in Hinweisen und im Fuss: unsichtbar vergroesserte Tippflaeche.
    16 Pixel Zeilenhoehe treffen Finger nicht - 44 schon. */
-.hinweis a,.fuss a,.model-note a{padding:13px 0;margin:-13px 0}
+.hinweis a,.fuss a,.model-note a,.wer a{padding:13px 0;margin:-13px 0}
 
 /* ---- Einrichten-Seite ------------------------------------------------------ */
 .einrichten-lead{max-width:56ch}
@@ -311,9 +315,10 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .betrieb-zeilen select{min-height:52px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px;font-weight:400;letter-spacing:0;text-transform:none}
 
 /* ---- Zusperren ------------------------------------------------------------- */
-.zu-form{display:flex;align-items:end;gap:10px;margin:0 0 12px}
-.zu-form label{display:grid;gap:5px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:lowercase}
-.zu-form input{min-height:46px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px}
+.zu-form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:0 0 12px}
+.zu-form label{flex:1 1 140px;min-width:0;display:grid;gap:5px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:lowercase}
+#oeffnungForm label{flex-basis:90px}
+.zu-form input{width:100%;min-width:0;min-height:46px;padding:8px 12px;border:1px solid #11110f3d;border-radius:8px;background:#fff;font-size:16px}
 .zu-liste{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .zu-liste li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px dashed #11110f3d;border-radius:10px;background:#11110f05;color:#57524a}
 .zu-liste li.leer{border-style:solid;border-color:#11110f1f;background:#fff;color:var(--leise)}
@@ -321,10 +326,11 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .mail-schritte li{justify-content:flex-start;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .mail-schritte li[data-art="gut"]{border-style:solid;color:var(--green)}
 .mail-schritte li[data-art="fehler"]{border-style:solid;border-color:var(--wine);color:var(--wine);font-weight:600}
+#mailErsatzKasten{margin-bottom:16px}
+#mailSchritte,#mailZurueckKasten{margin-top:12px}
 /* Der Absage-Knopf ist ROT: er schickt Mails hinaus, das ist keine
    Umsortierung. Wein ist der Ton des Hauses fuer "Achtung". */
 .knopf.warn{background:var(--wine);border-color:var(--wine);color:#fff}
-.zu-absage{display:grid;gap:8px;margin:0 0 8px}
 
 /* ---- Laptop und Bildschirm ------------------------------------------------
  *
@@ -371,6 +377,7 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
      Reichweite. */
   .wirt-seite .wirt-bloecke>[data-block="zahlen"],
   .wirt-seite .wirt-bloecke>[data-block="planKasten"],
+  .wirt-seite .wirt-bloecke>[data-block="zuKasten"],
   /* Der Tag traegt selbst schon zwei Spalten - in einer halben Rasterspalte
      waeren daraus vier schmale Streifen geworden. */
   .wirt-seite .wirt-bloecke>[data-block="heute"],
@@ -515,12 +522,23 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 
 /* Der heutige Tag ist markiert: der Wirt sieht beim Hinschauen, was gerade
    auf dem Teller liegt - ohne im Kalender nachzuzaehlen. */
-.plan-tag-heute>h3{color:var(--green)}
+.plan-tag-heute h3{color:var(--green)}
 .plan-heute{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:999px;
   background:var(--green);color:#fff;font-size:11px;font-weight:700;letter-spacing:.1em}
+.plan-heute[hidden]{display:none}
 .plan-tag-heute{position:relative}
 .plan-tag-heute::before{content:"";position:absolute;left:-12px;top:2px;bottom:2px;width:3px;
   border-radius:2px;background:var(--green)}
+
+/* Kopf eines Wochentags: links Tag und Datum, rechts "kein mittag". Ist der
+   Tag zu, stehen die Gerichte niemandem im Weg - sie bleiben aber im Formular
+   und sind in der naechsten Woche wieder die Vorlage. */
+.plan-tag-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plan-datum{margin-left:8px;color:var(--muted);font-weight:400}
+.plan-sperre{flex:none;white-space:nowrap}
+/* Heute steht schon "heute" da: am Handy ist fuer das Datum daneben kein Platz. */
+@media(max-width:560px){.plan-tag-heute .plan-datum{display:none}}
+.plan-tag-zu>.plan-liste,.plan-tag-zu>.knopf{display:none}
 
 /* Die mitlaufende Leiste. Sie deckt nichts zu, was man zum Tippen braucht:
    sie sitzt unten und ist so hoch wie ein Knopf. */
@@ -623,6 +641,7 @@ main{padding-bottom:calc(var(--reiter-hoehe) + 34px + env(safe-area-inset-bottom
 body.ohne-schluessel #wirtBloecke,
 body.ohne-schluessel .reiter-leiste,
 body.ohne-schluessel .fuss,
+body.ohne-schluessel #tagWahl,
 body.ohne-schluessel #tagZeile{display:none}
 body.ohne-schluessel main{padding-bottom:64px}
 
@@ -677,7 +696,7 @@ body.ohne-schluessel main{padding-bottom:64px}
 .haus-liste li{position:relative;touch-action:pan-y;transform:translateX(var(--wisch,0px));
   transition:transform .18s ease-out}
 .haus-liste li[data-wischt]{transition:none;user-select:none;-webkit-user-select:none}
-.haus-liste li::before{content:"\2713";position:absolute;left:-38px;top:50%;transform:translateY(-50%);
+.haus-liste li::before{content:"\2713";content:"\2713" / "";position:absolute;left:-38px;top:50%;transform:translateY(-50%);
   width:28px;text-align:center;color:var(--green);font-size:20px;font-weight:700;
   opacity:var(--wisch-anteil,0);pointer-events:none}
 .haus-liste li[data-erledigt-wisch]{transform:translateX(24px);opacity:.6}
@@ -782,16 +801,19 @@ body.ohne-schluessel main{padding-bottom:64px}
 /* Online-Reservierungen eingeklappt: der Zustand steht in der Zeile. */
 .annahme summary{font-size:17px}
 .annahme-kurz{font-weight:700;color:var(--green)}
+@media(max-width:380px){.annahme-kurz{font-size:15px}}
 .annahme-kurz[data-zustand="voll"]{color:var(--wine)}
 .annahme-kurz[data-zustand="teils"]{color:var(--gold-text)}
 .annahme .zeile-kopf{align-items:start}
-.annahme .zeile-kopf .hinweis{margin:0;flex:1}
+.annahme .zeile-kopf .hinweis{margin:0}
 
 /* Der Knopf bleibt rechts, auch bei langen Namen: die Zeile bricht nicht
    um, der Name tut es (min-width:0 auf .wer). Vorher rutschte "da" bei
    "TEST Familie Moosbrugger · 4 P." unter die Zeile. */
 .haus-liste li{flex-wrap:nowrap}
-.haus-liste li .wer b{overflow-wrap:anywhere}
+.haus-liste li .wer b,#mailAusgang .wer span{overflow-wrap:anywhere}
+#zuListe .wer a{overflow-wrap:anywhere}
+#zuListe .knopf{flex:none;white-space:nowrap}
 
 /* Der Verlauf unter der Liste: sichtbar, ruhig, mit "wieder offen". */
 .archiv{margin-top:18px}
@@ -882,7 +904,6 @@ body.ohne-schluessel main{padding-bottom:64px}
 
 /* Hinweis auf der Startseite und Anfragen (01.10.) */
 .hinweis-form .hinweis-text{flex:1 1 260px}
-.hinweis-form .hinweis-text input{width:100%}
 .anfrage-liste{display:grid;gap:10px}
 .anfrage{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--linie);border-radius:14px;background:#fffdf8}
 .anfrage[data-status="erledigt"]{opacity:.6}

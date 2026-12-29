@@ -72,6 +72,8 @@ footer img{background:transparent;padding:0;filter:invert(1) brightness(1.55)}
 .kh-wege{display:flex;gap:11px;flex-wrap:wrap;margin-top:8px}
 .kh-wege .button.ghost{border-color:#ffffff66}
 @media(max-width:640px){.possibility-grid.privat{grid-template-columns:1fr}.kulturhaus-kontakt{padding:22px}}
+/* „Weihnachtsfeiern“ ist mit 32 px breiter als die Karte auf schmalen Handys. */
+@media(max-width:375px){.possibility-grid h3{font-size:8vw}}
 
 /* locations mit echten bildern */
 .location-grid .location-photo{position:relative;overflow:hidden;color:#fff;padding:0;border:1px solid #17130f20}
@@ -267,6 +269,14 @@ h1,h2,h3,.zitat,.kachel-zeile h2{overflow-wrap:normal;word-break:normal;hyphens:
   .partner-brand img,
   .brand .partner-logo,
   .brand-row .partner-logo{height:46px}
+}
+/* Bis 350 px (kleine iPhones, „Anzeigezoom“, schmale Faltgeraete) eine Stufe
+   kleiner: sonst ragt der Knopf rechts aus dem Kopf und die ganze Seite wackelt
+   seitlich. */
+@media(max-width:350px){
+  .brand img:first-of-type{height:28px}
+  .brand .partner-logo{height:40px}
+  .header-cta{padding:0 8px}
 }
 
 /* --- fusszeile ---

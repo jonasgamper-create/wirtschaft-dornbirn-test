@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://wirtschaft-dornbirn.at/</loc></url>
-  <url><loc>https://wirtschaft-dornbirn.at/feste-catering.html</loc></url>
-  <url><loc>https://wirtschaft-dornbirn.at/impressum.html</loc></url>
-  <url><loc>https://wirtschaft-dornbirn.at/datenschutz-sicherheit.html</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/events</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/tischreservierung</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/takeaway</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/mittagskarte</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/feste-catering</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/agentur</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/impressum</loc></url>
+  <url><loc>https://wirtschaft-dornbirn.at/datenschutz-sicherheit</loc></url>
 </urlset>

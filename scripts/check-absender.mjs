@@ -33,9 +33,10 @@ pruefe('#absender faellt nicht auf BREVO_ABSENDER zurueck',
   /#absender\(zweck, haus = 'wirtschaft'\) \{[\s\S]{0,1200}?this\.env\?\.BREVO_ABSENDER/.test(quelle));
 // Seit 15.11.2026: hat das Haus den Versand selbst umgestellt, gelten zuerst
 // seine Absender je Zweck (scripts/check-mailversand.mjs prueft sie am
-// laufenden Dienst).
+// laufenden Dienst). Im Testdienst gelten sie immer (28.12.2026).
 pruefe('#absender nimmt die Absender des Hauses nicht zuerst',
-  /#absender\(zweck, haus = 'wirtschaft'\) \{[\s\S]{0,400}?this\.#mailHaus\(\)\?\.absender/.test(quelle));
+  /#absender\(zweck, haus = 'wirtschaft'\) \{[\s\S]{0,400}?const eigen = this\.#eigeneAbsender\(\);/.test(quelle)
+  && /#eigeneAbsender\(\) \{\n\s*return this\.#mailHaus\(\)\?\.absender \|\| \(this\.#nurPostausgang\(\) \? HAUS_ABSENDER : null\);/.test(quelle));
 pruefe('#absender unterscheidet das Kulturhaus nicht',
   /ABSENDER_KULTURHAUS[\s\S]{0,120}ABSENDER_WARTELISTE/.test(quelle));
 

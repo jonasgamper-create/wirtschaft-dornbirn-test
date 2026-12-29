@@ -8,7 +8,7 @@
 // fertige SVG-Dateien im Repo (scripts/build-qr.mjs) - gedruckt heisst
 // dauerhaft, deshalb haengt hier nichts an einer Bibliothek im Browser.
 
-import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneFussnote, zeichneWoche } from './menuekarte.mjs?v=c63fcaa8';
+import { ladePlan, legende, wochenText, zeichneAlacarte, zeichneFussnote, zeichneWoche } from './menuekarte.mjs?v=9b008833';
 
 const byId = id => document.getElementById(id);
 
@@ -33,13 +33,33 @@ if (amApfelGeraet) {
   wurzel.setProperty('--druck-schrift', '7.16pt');
 }
 
+// Bis 1000 px Breite steht die Karte in einer Spalte zum Lesen. Das gefaltete
+// Blatt sieht dort nur, wer aus der Wirt-Ansicht kommt: er will wissen, was
+// aus dem Drucker kommt.
+if (/[?&](blatt|vorschau)=/.test(location.search)) document.body.classList.remove('lesen');
+
+/**
+ * Das Blatt so verkleinern, dass es ins Fenster passt - nie vergroessern.
+ */
+const passeZoomAn = () => {
+  // 40 px fuer den Rand des Behaelters links und rechts.
+  const platz = document.documentElement.clientWidth - 40;
+  // Nicht kleiner als 45 Prozent: am Telefon waere das Blatt sonst auf
+  // 29 Prozent geschrumpft (322 px breit) und niemand koennte pruefen,
+  // was er da druckt. Unterhalb dieser Grenze darf die Seite lieber
+  // seitlich scrollen - dafuer traegt der Behaelter overflow-x.
+  const zoom = Math.min(1, Math.max(0.45, platz / 1123));
+  byId('blaetter').style.setProperty('--blatt-zoom', String(Math.floor(zoom * 1000) / 1000));
+};
+passeZoomAn();
+addEventListener('resize', passeZoomAn, { passive: true });
+
 const druckKnopf = byId('drucken');
 if (imHaus) {
+  druckKnopf.hidden = false;
   druckKnopf.addEventListener('click', () => window.print());
   const hinweis = byId('druckHinweis');
   if (hinweis) hinweis.hidden = false;
-} else {
-  druckKnopf.hidden = true;
 }
 
 // Der Browser schreibt seine Kopfzeile aus dem Titel des Fensters. Der
@@ -66,11 +86,21 @@ fetch('data/qr-ziele.json', { cache: 'no-store' })
 
 (async () => {
   const { plan, quelle } = await ladePlan('', { pdfErlaubt: false });
+  if (quelle === 'datei' && !imHaus) {
+    // Die Beispielwoche ist fuer das Haus. Gaeste lasen sie bis 27.12.2026 als
+    // echte Karte, samt Datum vom August, sobald der Dienst kurz ausfiel.
+    byId('blaetter').hidden = true;
+    byId('meldung').hidden = false;
+    return;
+  }
   if (plan && quelle === 'datei') {
     // Noch kein Plan veroeffentlicht: die Vorschau zeigt die hinterlegte
     // Woche, damit man das Blatt sieht - gedruckt werden sollte sie so nicht.
     const hinweis = document.getElementById('leisteHinweis');
-    if (hinweis) hinweis.textContent = 'Noch kein Menüplan veröffentlicht – das ist die hinterlegte Beispielwoche. Erst in der Wirt-Ansicht veröffentlichen, dann drucken.';
+    if (hinweis) {
+      hinweis.textContent = 'Noch kein Menüplan veröffentlicht – das ist die hinterlegte Beispielwoche. Erst in der Wirt-Ansicht veröffentlichen, dann drucken.';
+      hinweis.dataset.art = 'hinweis';
+    }
   }
   if (!plan) {
     byId('woche').textContent = 'Die Karte lässt sich gerade nicht laden – bitte den Menüplan in der Wirt-Ansicht veröffentlichen.';
@@ -110,7 +140,9 @@ function passeAnsBlattAn() {
    * (1123 x 794), auch wenn sie am Bildschirm verkleinert dargestellt wird.
    * clientHeight und scrollHeight liefern beide diese Layout-Werte -
    * getBoundingClientRect dagegen die verkleinerte Darstellung, was die
-   * Messung von der Fensterbreite abhaengig gemacht haette.
+   * Messung von der Fensterbreite abhaengig gemacht haette. In der
+   * Lesefassung liegt kein Blatt da: fuer die Messung kurz hinlegen, sonst
+   * waere ein Ausdruck vom Telefon unten abgeschnitten.
    */
   // Nicht nur die Haelfte messen, auch jede Gruppe darin: die Gruppe ist ein
   // Flex-Kind mit min-height:0 und darf schrumpfen - ihre Zeilen laufen dann
@@ -120,6 +152,9 @@ function passeAnsBlattAn() {
     || [...h.querySelectorAll('.gruppe')].some(g => g.scrollHeight > g.clientHeight + 1));
   let stufe = 1;
   const messen = () => {
+    const lesen = document.body.classList.contains('lesen');
+    const stelle = scrollY;
+    document.body.classList.remove('lesen');
     // Bis 72 Prozent darf die Schrift schrumpfen. Das ist auf A5 immer noch
     // gut lesbar (7 statt 10 pt fuer die Gerichtsnamen) und faengt eine
     // laengere Woche ab, ohne dass jemand etwas tun muss.
@@ -133,30 +168,17 @@ function passeAnsBlattAn() {
       innen.style.setProperty('--karte-stufe', String(stufe));
     }
     const hinweis = document.getElementById('leisteHinweis');
-    if (zuVoll() && hinweis) {
+    if (imHaus && zuVoll() && hinweis) {
       hinweis.textContent = 'Achtung: Die Karte ist zu lang für ein Blatt. Bitte in der Wirt-Ansicht ein paar Gerichte '
         + 'entfernen – sonst fehlt beim Drucken das Ende.';
       hinweis.dataset.art = 'warnung';
     }
+    // Kommt die Schrift spaet, liest schon jemand: an derselben Stelle weiter.
+    if (lesen) {
+      document.body.classList.add('lesen');
+      scrollTo(0, stelle);
+    }
   };
-  /**
-   * Das Blatt so verkleinern, dass es ins Fenster passt - nie vergroessern.
-   * zoom und nicht transform: zoom aendert auch den Platzbedarf, sonst
-   * bliebe unter der Karte eine Luecke in Originalgroesse stehen.
-   */
-  const passeZoomAn = () => {
-    // 40 px fuer den Rand des Behaelters links und rechts.
-    const platz = document.documentElement.clientWidth - 40;
-    // Nicht kleiner als 45 Prozent: am Telefon waere das Blatt sonst auf
-    // 29 Prozent geschrumpft (322 px breit) und niemand koennte pruefen,
-    // was er da druckt. Unterhalb dieser Grenze darf die Seite lieber
-    // seitlich scrollen - dafuer traegt der Behaelter overflow-x.
-    const zoom = Math.min(1, Math.max(0.45, platz / 1123));
-    document.getElementById('blaetter')?.style
-      .setProperty('--blatt-zoom', String(Math.round(zoom * 1000) / 1000));
-  };
-  passeZoomAn();
-  window.addEventListener('resize', passeZoomAn, { passive: true });
 
   // Kein requestAnimationFrame: liegt die Seite im Hintergrund (Vorschau,
   // zweiter Tab), laeuft die Bildschleife nicht - die Karte bliebe dann

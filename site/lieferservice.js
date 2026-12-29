@@ -9,7 +9,7 @@
  * prueft, sammelt und uebergibt - abgeschlossen wird beim offiziellen Dienst.
  * Laeuft der Hausdienst, gehoert der Abschluss ihm und dieser Weg tritt ab.
  */
-import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=ba79ed23';
+import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=cb396279';
 
 (() => {
   'use strict';
@@ -247,6 +247,16 @@ import { apiAdresse, bestelleTakeaway } from './haus-api.js?v=ba79ed23';
       if (info) {
         info.dataset.art = 'info';
         info.textContent = `Danke! Die Bestellung liegt in der Küche – die Bestätigung geht an ${byId('taMail').value.trim()}.`;
+      }
+      return;
+    }
+
+    // Auf der Testseite kein Mailprogramm: von dort soll nie etwas an echte
+    // Adressen gehen (wie in agentur.js und feste-catering.js).
+    if (window.WIRTSCHAFT_PROBE) {
+      if (info) {
+        info.dataset.art = 'warnung';
+        info.textContent = 'Das hat gerade nicht geklappt. Bitte in ein paar Minuten noch einmal versuchen.';
       }
       return;
     }

@@ -115,6 +115,12 @@
       status.textContent = `Danke! Eure Anfrage ist bei uns angekommen. Ihr bekommt gleich eine Bestätigung an ${an} – wir melden uns persönlich.`;
       return;
     }
+    // Auf der Testseite kein Mailprogramm: von dort soll nie etwas an echte
+    // Adressen gehen.
+    if (window.WIRTSCHAFT_PROBE && !qaMode) {
+      status.textContent = 'Das hat gerade nicht geklappt. Bitte in ein paar Minuten noch einmal versuchen.';
+      return;
+    }
     status.textContent = `Die Anfrage für ${guests.value} Gäste am ${formattedDate} wurde im E-Mail-Programm vorbereitet. Bitte dort noch absenden.`;
     if (!qaMode) window.location.href = mailto;
   });

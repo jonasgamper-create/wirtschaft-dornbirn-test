@@ -168,9 +168,9 @@ bestehenden ändern, keinen zweiten anlegen.
    selbst.** Im Brevo-Konto des Hauses unter *SMTP & API* einen
    API-Schlüssel erzeugen (Rechte: *Transactional email* All, *Account*
    Read/write) und in der Wirt-Ansicht einfügen (haus → Mailversand). Der
-   Dienst prüft ihn, beglaubigt die Domains (Schritt 3), schickt von jeder
-   der fünf Absenderadressen eine Testmail und stellt Schlüssel und Absender
-   gemeinsam um; Schritt 5 entfällt dann. Anleitung:
+   Dienst prüft ihn, beglaubigt die Domains (Schritt 3), schickt Testmails
+   (fünf, oder drei, solange `eugen.family` bei Brevo noch fehlt) und stellt
+   Schlüssel und Absender gemeinsam um; Schritt 5 entfällt dann. Anleitung:
    `docs/mailversand-selbst-umstellen.md`. Der Weg über Cloudflare bleibt
    möglich, etwa für den Programmierer – nicht per Mail oder Chat:
    ```bash

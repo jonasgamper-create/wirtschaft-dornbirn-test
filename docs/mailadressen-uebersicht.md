@@ -30,9 +30,7 @@ seit 15.11.2026 dabei selbst. Erst danach wird der Absender umgestellt.
 **Hannah und Sarah** (etwa eine halbe Stunde)
 
 1. ~~Das Entscheidungsblatt ausfüllen~~ – **erledigt am 27.10.2026.**
-2. **Bei Hetzner das Passwort ändern.** Es stand im ausgefüllten Blatt und
-   hat damit den Weg über Download-Ordner und Chat genommen. Der Zugang
-   selbst ist vorhanden (Sarah) – das war die eigentliche Frage.
+2. ~~Klären, wer den Zugang bei Hetzner hat~~ – **erledigt** (Sarah).
 3. Konten bei Brevo und GitHub anlegen – **erledigt** (Sarah, Anfang
    November). Offen ist noch das kostenlose Konto bei **Cloudflare**, mit
    der Adresse `veranstaltungen@wirtschaft-dornbirn.at`. Anleitung:
@@ -46,8 +44,8 @@ seit 15.11.2026 dabei selbst. Erst danach wird der Absender umgestellt.
    eingeschränkt: *Transactional email* auf *All*, *Account* auf
    *Read/write*) und ihn selbst in der Wirt-Ansicht einfügen (haus →
    Mailversand) – nicht per Mail oder Chat schicken, auch nicht an Jonas. Der
-   Dienst prüft ihn, beglaubigt beide Domains bei Brevo, schickt von jeder
-   eurer fünf Absenderadressen eine Testmail und stellt erst dann um
+   Dienst prüft ihn, beglaubigt beide Domains bei Brevo, schickt Testmails
+   (fünf, oder drei, solange `eugen.family` dort noch fehlt) und stellt erst dann um
    (Anleitung „Mailversand selbst umstellen“, seit 15.11.2026). Grund für den
    Wechsel: Der Dienst verschickt heute noch über das Brevo-Konto von Jonas,
    und dort sind eure Domains nicht beglaubigt. Ein eigener Benutzer für
@@ -55,7 +53,7 @@ seit 15.11.2026 dabei selbst. Erst danach wird der Absender umgestellt.
    kostet nichts.
 7. **Einmal selbst eine Testanfrage schicken** über die neue Seite
    https://wirtschaft-dornbirn.pages.dev (Seite „Locations“; nicht über die
-   Testseite, dort geht keine Mail hinaus) und nachsehen, ob sie bei
+   Testseite, von dort geht nichts an euer Postfach) und nachsehen, ob sie bei
    `uri@eugen.family` ankommt. Seit der Umstellung am
    10.11. kam dort noch keine echte Anfrage an.
 
@@ -143,7 +141,7 @@ Bestätigung einer Anfrage antwortet an `uri@eugen.family`.
 ### … ein Gast mittags einen Tisch reserviert
 
 - **Der Gast** bekommt sofort eine Mail: *„Tisch reserviert: montag, 27. oktober 2026, 12:30 Uhr“* – mit seinen Angaben, einem Link zum Absagen und einem Kalendereintrag. Absender: künftig `service@` (Ziel).
-- **Ihr** bekommt: ein Klingeln am Handy (Wirt-Ansicht) und die Reservierung im Reiter *heute*. Keine extra Mail – sie steht im **Tageszettel um 08:00**.
+- **Ihr** bekommt: ein Klingeln am Handy (Wirt-Ansicht) und die Reservierung im Reiter *heute*. Keine extra Mail. Der **Tageszettel um 08:00** nennt, wie viele es sind.
 - Hat der Gast nur eine Telefonnummer angegeben: keine Mail, die Reservierung gilt trotzdem.
 
 ### … ein Gast über den Link absagt oder ihr einen Mittag absagt
@@ -187,7 +185,7 @@ Bestätigung einer Anfrage antwortet an `uri@eugen.family`.
 
 | Wann | Was | Wohin |
 |---|---|---|
-| werktags 08:00 | **Tageszettel**: wer kommt, was vorbestellt ist, Warnung „KARTE FEHLT“ | `veranstaltungen@` (`WIRT_MAIL`); die Kopie an Jonas ist vorbereitet, aber noch nicht eingeschaltet |
+| werktags 08:00 | **Tageszettel**: wie viele kommen, wie viel vorbestellt ist, Warnung „KARTE FEHLT“ | `veranstaltungen@` (`WIRT_MAIL`); die Kopie an Jonas ist vorbereitet, aber noch nicht eingeschaltet |
 | Freitag 15:00 | **Wochenbericht**: Gäste, Portionen | `veranstaltungen@` (`WIRT_MAIL`) |
 | sofort | jede Takeaway-Bestellung | `service@` (`TAKEAWAY_MAIL`) |
 | sofort | jede Anfrage | `uri@eugen.family` (`ANFRAGE_MAIL`) |
@@ -230,8 +228,8 @@ unsere Empfehlung.
 
 **So prüft ihr, dass es geklappt hat** (nach dem Umstellen): Testreservierung
 mit einer Gmail-Adresse → die Bestätigung liegt im Posteingang (nicht Spam)
-und zeigt „Wirtschaft Dornbirn ‹willkommen@…›“ als Absender. Auf die Mail
-antworten → die Antwort kommt in `willkommen@` an. Eine Anfrage über
+und zeigt „Wirtschaft Dornbirn ‹service@…›“ als Absender. Auf die Mail
+antworten → die Antwort kommt in `service@` an. Eine Anfrage über
 „Locations“ schicken → sie kommt bei `uri@eugen.family` an, und beim
 „Antworten“ auf diese Mail steht der Gast als Empfänger drin.
 

@@ -176,7 +176,9 @@ export const ERSTE_ABHOLUNG = '11:30';
  * Der naechste Tag, an dem gekocht wird. Samstag und Sonntag fallen aus -
  * und alles, was `zu` enthaelt: Feiertage und vom Wirt gesperrte Tage. Die
  * Menge kommt von aussen, damit diese Datei rein bleibt und der Aufrufer
- * entscheidet, was "zu" heisst.
+ * entscheidet, was "zu" heisst. Gesucht wird 120 Tage weit wie in
+ * feiertage.mjs: auf einmal zusperren lassen sich 60 Mittage. Bis 27.12.2026
+ * war nach 60 Tagen Schluss, und heraus kam ein Samstag.
  */
 export function naechsterWerktag(datum, zu = new Set()) {
   const tag = new Date(`${datum}T12:00:00Z`);
@@ -185,7 +187,7 @@ export function naechsterWerktag(datum, zu = new Set()) {
   do {
     tag.setUTCDate(tag.getUTCDate() + 1);
     schritte += 1;
-  } while (schritte < 60
+  } while (schritte < 120
     && (tag.getUTCDay() === 0 || tag.getUTCDay() === 6 || zu.has(tag.toISOString().slice(0, 10))));
   return tag.toISOString().slice(0, 10);
 }
@@ -203,9 +205,13 @@ export function pruefeWunschtag(datum, { heute, jetzt, zu = new Set() }) {
   if (!DATUM.test(String(datum || ''))) return { ok: false, grund: 'datum' };
   if (datum < heute) return { ok: false, grund: 'vergangen' };
 
+  // Der naechste Kochtag geht immer: ihn schlaegt die Seite selbst vor - auch
+  // nach einem Urlaub, der laenger dauert als der Vorlauf.
   const grenze = new Date(`${heute}T12:00:00Z`);
   grenze.setUTCDate(grenze.getUTCDate() + VORAUS_TAGE);
-  if (datum > grenze.toISOString().slice(0, 10)) return { ok: false, grund: 'zu_weit' };
+  if (datum > grenze.toISOString().slice(0, 10) && datum !== bestelltag({ heute, jetzt, zu }).datum) {
+    return { ok: false, grund: 'zu_weit' };
+  }
 
   const wochentag = new Date(`${datum}T12:00:00Z`).getUTCDay();
   if (wochentag === 0 || wochentag === 6) return { ok: false, grund: 'wochenende' };
@@ -259,9 +265,13 @@ export function abholzeitFuer(jetzt, wunsch = 'sofort', { vorbestellung = false 
     // Untergrenze bekam ein Gast, der um neun auf die Karte schaut, die
     // Zusage "abholbereit heute ca. 09:30 Uhr" - eine Zeit, zu der niemand
     // da ist.
+    //
+    // Und bis Bestellschluss gilt, was auf der Seite steht: wer um 13:40
+    // bestellt, holt zur letzten Abholzeit ab. Bis 27.12.2026 war von 13:31
+    // bis 13:45 Schluss, obwohl die Seite noch Bestellungen annahm.
+    if (start > zuMinuten(BESTELLSCHLUSS)) return { ok: false, grund: 'schluss' };
     const fertig = Math.max(Math.ceil((start + 30) / 5) * 5, zuMinuten(ERSTE_ABHOLUNG));
-    if (fertig > zuMinuten(LETZTE_ABHOLUNG)) return { ok: false, grund: 'schluss' };
-    return { ok: true, zeit: alsZeit(fertig) };
+    return { ok: true, zeit: alsZeit(Math.min(fertig, zuMinuten(LETZTE_ABHOLUNG))) };
   }
   const gewuenscht = zuMinuten(wunsch);
   if (gewuenscht === null) return { ok: false, grund: 'zeit' };
@@ -278,6 +288,9 @@ export function abholzeitFuer(jetzt, wunsch = 'sofort', { vorbestellung = false 
 /**
  * Eine Bestellung von aussen pruefen - streng, wie jede Eingabe von aussen.
  * `gerichte` ist die veroeffentlichte Karte, `jetzt` die Uhrzeit im Haus.
+ *
+ * Mit dem Menueplan hat jeder Tag seine eigene Karte. Dann ist `gerichte` eine
+ * Funktion: sie bekommt den Abholtag und gibt zurueck, was es an dem Tag gibt.
  */
 export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [], zu = new Set() }) {
   const name = String(roh?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -309,14 +322,24 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
     tag = bestelltag({ heute, jetzt, zu });
   }
 
-  const karte = new Map((gerichte || []).map(gericht => [gericht.id, gericht]));
+  const amTag = typeof gerichte === 'function' ? gerichte(tag.datum) : gerichte;
+  const karte = new Map((amTag || []).map(gericht => [gericht.id, gericht]));
   if (!karte.size) return { ok: false, grund: 'karte' };
 
   const posten = [];
   for (const eintrag of Array.isArray(roh?.posten) ? roh.posten.slice(0, 30) : []) {
     const gericht = karte.get(String(eintrag?.id || ''));
     const menge = Math.trunc(Number(eintrag?.menge));
-    if (!gericht || !Number.isFinite(menge) || menge < 1) continue;
+    if (!Number.isFinite(menge) || menge < 1) continue;
+    // Bestellt ist, was der Gast gesehen hat. Steht das Gericht an dem Tag
+    // nicht auf der Karte, oder heisst oder kostet es inzwischen etwas anderes,
+    // hat das Haus die Karte gewechselt, waehrend die Seite offen war. Bis
+    // 27.12.2026 fiel so ein Gericht still weg, und der Rest ging in die Kueche.
+    if (!gericht
+      || (eintrag.name !== undefined && eintrag.name !== gericht.name)
+      || (eintrag.preis !== undefined && eintrag.preis !== gericht.preis)) {
+      return { ok: false, grund: 'karte' };
+    }
     // Mehr als das Hoechstmass in einer Zeile ist keine Bestellung, die still
     // gekuerzt werden darf: der Gast glaubt sonst, zwoelf bestellt zu haben,
     // und die Kueche macht zehn (gesehen 22.09.). Also ablehnen.
@@ -327,12 +350,21 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
   const portionen = posten.reduce((sum, eintrag) => sum + eintrag.menge, 0);
   if (portionen > MAX_PORTIONEN) return { ok: false, grund: 'zu_viel' };
 
-  const abholung = abholzeitFuer(
-    jetzt,
-    roh?.abholung === 'sofort' || !roh?.abholung ? 'sofort' : String(roh.abholung),
-    { vorbestellung: tag.vorbestellung }
-  );
+  const wunschzeit = roh?.abholung === 'sofort' || !roh?.abholung ? 'sofort' : String(roh.abholung);
+  const abholung = abholzeitFuer(jetzt, wunschzeit, { vorbestellung: tag.vorbestellung });
   if (!abholung.ok) return { ok: false, grund: abholung.grund };
+
+  const summe = Math.round(posten.reduce((sum, eintrag) => sum + eintrag.preis * eintrag.menge, 0) * 100) / 100;
+  const bestellung = {
+    name, telefon, email, posten, summe,
+    date: tag.datum,
+    abholzeit: abholung.zeit,
+    // Der Wirt muss auf einen Blick sehen, dass das nicht fuer heute ist.
+    vorbestellung: tag.vorbestellung
+  };
+  // Hat der Gast die Zeit selbst genannt? Der Dienst braucht das, um einen
+  // Doppelklick zu erkennen (bestelleTakeaway) - gespeichert wird es nicht.
+  const zeitGenannt = wunschzeit !== 'sofort';
 
   // Die Kueche ist die eigentliche Grenze, nicht der Speicher. Passt die
   // Bestellung nicht mehr in die Viertelstunde, bekommt der Gast die
@@ -347,23 +379,21 @@ export function pruefeBestellung(roh, { gerichte, heute, jetzt, bestehende = [],
       frei: freieSlots({
         bestellungen: bestehende, datum: tag.datum, portionen,
         vorbestellung: tag.vorbestellung, jetzt
-      }).filter(slot => slot.lage === 'frei').map(slot => slot.zeit).slice(0, 4)
+      }).filter(slot => slot.lage === 'frei').map(slot => slot.zeit).slice(0, 4),
+      // Die gepruefte Bestellung geht mit, obwohl sie nicht mehr passt: steht
+      // genau sie schon in der Kueche (zweiter Klick), ist "ausgelastet" die
+      // falsche Antwort. Das entscheidet der Dienst; zum Gast geht davon nur
+      // `grund` und `frei`.
+      bestellung, zeitGenannt
     };
   }
 
-  const summe = Math.round(posten.reduce((sum, eintrag) => sum + eintrag.preis * eintrag.menge, 0) * 100) / 100;
   return {
     ok: true,
-    bestellung: {
-      name, telefon, email, posten, summe,
-      date: tag.datum,
-      abholzeit: abholung.zeit,
-      // Der Wirt muss auf einen Blick sehen, dass das nicht fuer heute ist.
-      vorbestellung: tag.vorbestellung,
-      // Eng heisst: angenommen, aber es kann laenger dauern. Der Gast erfaehrt
-      // das sofort - und der Wirt sieht es in seiner Liste.
-      eng: lage === 'eng'
-    }
+    // Eng heisst: angenommen, aber es kann laenger dauern. Der Gast erfaehrt
+    // das sofort - und der Wirt sieht es in seiner Liste.
+    bestellung: { ...bestellung, eng: lage === 'eng' },
+    zeitGenannt
   };
 }
 
@@ -418,17 +448,18 @@ export function kuechenzettel({ gerichte = [], bestellungen = [], parties = [], 
   }
 
   const erwarteteGaeste = parties
-    .filter(party => party.date === date)
+    .filter(party => party.date === date && party.status !== 'storniert')
     .reduce((summe, party) => summe + (Number(party.guests) || 0), 0);
 
   const ausErfahrung = frueherGesamt > 0;
-  const zeilen = gerichte.map(gericht => {
-    const anteil = ausErfahrung
-      ? (frueher.get(gericht.name) || 0) / frueherGesamt
-      : 1 / Math.max(1, gerichte.length);
-    const bestellt = bestelltJe.get(gericht.name) || 0;
+  // Bestellt ist bestellt: die Zeile bleibt auch, wenn das Gericht inzwischen
+  // von der Karte genommen wurde - erwartet wird davon dann keines mehr.
+  const zeilen = [...new Set([...aufDerKarte, ...bestelltJe.keys()])].map(name => {
+    let anteil = 0;
+    if (aufDerKarte.has(name)) anteil = ausErfahrung ? (frueher.get(name) || 0) / frueherGesamt : 1 / aufDerKarte.size;
+    const bestellt = bestelltJe.get(name) || 0;
     return {
-      name: gericht.name,
+      name,
       bestellt,
       // Aufgerundet: eine Portion zu wenig steht als "ausverkauft" auf der
       // Karte, eine zu viel ist das Personalessen.

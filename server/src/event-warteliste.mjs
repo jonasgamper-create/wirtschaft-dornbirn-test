@@ -17,6 +17,7 @@
 // Diese Datei rechnet nur - kein Netz, kein Speicher, keine Uhr. Genau
 // deshalb laesst sie sich in Node pruefen (scripts/check-event-warteliste.mjs).
 
+import { tagVersetzt } from './haus-logik.mjs';
 import { kategorienLesbar } from './ticketist.mjs';
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
@@ -94,6 +95,12 @@ export function wegAusTermin(termin, kennung, ersatz = {}) {
  * Einen Gast aufnehmen - je Weg ein Eintrag. Dieselbe Adresse steht je Weg
  * nur einmal: zweimal eintragen heisst nicht zweimal drankommen.
  *
+ * Wer schon verstaendigt war, "gebucht" oder "kein Bedarf" gemeldet hat und
+ * sich neu eintraegt, wartet wieder: hinten, mit seinen neuen Angaben. Bis
+ * 23.12.2026 las er "du stehst schon auf der Liste, wir melden uns" - und
+ * "alle verstaendigen" liess ihn aus. Kennung und Geheimnis bleiben, damit
+ * die Links in seinen frueheren Mails weiter stimmen.
+ *
  * `neu(weg)` liefert Kennung und Geheimnis fuer einen frischen Eintrag;
  * das kommt von aussen, weil diese Datei keinen Zufall kennt.
  */
@@ -104,10 +111,11 @@ export function nimmAufEvent(liste, eintrag, wegeInfo, jetzt, neu, quelle = 'gas
   const voll = [];
   for (const weg of eintrag.wege) {
     const vorhandene = ergebnis.filter(alt => alt.weg === weg);
-    if (vorhandene.some(alt => alt.email === eintrag.email)) { schon.push(weg); continue; }
-    if (vorhandene.length >= HOECHSTENS_JE_WEG) { voll.push(weg); continue; }
+    const bisher = vorhandene.find(alt => alt.email === eintrag.email);
+    if (bisher?.status === 'wartet') { schon.push(weg); continue; }
+    if (!bisher && vorhandene.length >= HOECHSTENS_JE_WEG) { voll.push(weg); continue; }
     const info = wegeInfo[weg] || wegAusTermin(null, weg);
-    const kennung = neu(weg);
+    const kennung = bisher || neu(weg);
     const frisch = {
       id: kennung.id,
       token: kennung.token,
@@ -120,14 +128,14 @@ export function nimmAufEvent(liste, eintrag, wegeInfo, jetzt, neu, quelle = 'gas
       email: eintrag.email,
       telefon: eintrag.telefon || '',
       personen: eintrag.personen,
-      notiz: eintrag.notiz || '',
+      notiz: eintrag.notiz || bisher?.notiz || '',
       quelle,
       status: 'wartet',
       eingetragen: jetzt,
-      mails: [],
+      mails: bisher?.mails || [],
       rueckmeldung: null
     };
-    ergebnis = [...ergebnis, frisch];
+    ergebnis = [...ergebnis.filter(alt => alt !== bisher), frisch];
     angelegt.push(frisch);
   }
   return { ok: angelegt.length > 0 || schon.length > 0, liste: ergebnis, angelegt, schon, voll };
@@ -194,14 +202,15 @@ export function antwortVomGast(liste, token, art, jetzt) {
 /**
  * Vergangenes raeumt sich weg - mitsamt Adresse und Telefonnummer. Eine
  * Warteliste fuer gestern wartet auf nichts. Der Abend selbst bleibt bis
- * Mitternacht; ein Eintrag ohne Datum (Weg unbekannt) bleibt 60 Tage.
+ * Mitternacht; ein Eintrag ohne Datum (Weg unbekannt) bleibt 60 Tage. Ebenso
+ * einer, dessen Abend mehr als zwei Jahre voraus liegt: kennt der Dienst den
+ * Weg nicht, kommt das Datum vom Gast, und das Jahr 2999 vergeht nie.
  */
 export function raeumeEventWartelisteAb(liste, heute) {
-  const grenze = new Date(`${heute}T12:00:00Z`);
-  grenze.setUTCDate(grenze.getUTCDate() - 60);
-  const alt = grenze.toISOString().slice(0, 10);
-  return (liste || []).filter(eintrag => eintrag.datum
-    ? eintrag.datum >= String(heute || '')
+  const alt = tagVersetzt(heute, -60);
+  const fern = tagVersetzt(heute, 730);
+  return (liste || []).filter(eintrag => eintrag.datum && eintrag.datum <= fern
+    ? eintrag.datum >= heute
     : String(eintrag.eingetragen || '').slice(0, 10) >= alt);
 }
 

@@ -11,6 +11,8 @@
 // normalen Weg mit denselben Grenzen. So kann die Warteliste nie an der
 // Kapazitaetspruefung vorbei buchen.
 
+import { ONLINE_TAGE_VORAUS, tagVersetzt } from './haus-logik.mjs';
+
 const MAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 /** Mehr waere keine Warteliste mehr, sondern ein Verteiler. */
@@ -32,14 +34,19 @@ export function pruefeWartelisteEintrag(roh) {
 /**
  * Einen Eintrag aufnehmen. Dieselbe Adresse steht je Tag nur einmal auf der
  * Liste - zweimal eintragen heisst nicht zweimal drankommen.
+ *
+ * Wer schon verstaendigt war und sich neu eintraegt, war zu spaet dran und
+ * wartet wieder: hinten, mit seinen neuen Angaben. Bis 23.12.2026 las er "du
+ * stehst schon auf der Liste", und beim naechsten freien Tisch kam er nie dran.
  */
 export function nimmAuf(liste, eintrag, jetzt) {
   const vorhandene = (liste || []).filter(alt => alt.datum === eintrag.datum);
-  if (vorhandene.some(alt => alt.email === eintrag.email)) return { ok: true, schon: true, liste };
-  if (vorhandene.length >= HOECHSTENS_JE_TAG) return { ok: false, grund: 'voll' };
+  const bisher = vorhandene.find(alt => alt.email === eintrag.email);
+  if (bisher?.status === 'wartet') return { ok: true, schon: true, liste };
+  if (!bisher && vorhandene.length >= HOECHSTENS_JE_TAG) return { ok: false, grund: 'voll' };
   return {
     ok: true,
-    liste: [...(liste || []), { ...eintrag, status: 'wartet', eingetragen: jetzt }]
+    liste: [...(liste || []).filter(alt => alt !== bisher), { ...eintrag, status: 'wartet', eingetragen: jetzt, mails: bisher?.mails || [] }]
   };
 }
 
@@ -68,9 +75,13 @@ export function markiereInformiert(liste, eintrag, jetzt) {
 /**
  * Vergangenes raeumt sich weg - mitsamt der Mailadresse. Die Warteliste ist
  * kein Verteiler: was der Tag nicht mehr braucht, behaelt niemand.
+ *
+ * Ebenso ein Tag, der weiter voraus liegt, als sich online buchen laesst. Bis
+ * 22.12.2026 nahm der Dienst jedes Datum an, und das Jahr 2999 vergeht nie.
  */
 export function raeumeWartelisteAb(liste, heute) {
-  return (liste || []).filter(eintrag => eintrag.datum >= String(heute || ''));
+  const bis = tagVersetzt(heute, ONLINE_TAGE_VORAUS);
+  return (liste || []).filter(eintrag => eintrag.datum >= heute && eintrag.datum <= bis);
 }
 
 // ---- Was der Wirt mit der Liste tun kann -----------------------------------

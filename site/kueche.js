@@ -9,7 +9,7 @@
 
 import {
   apiAdresse, bleibVerbunden, hausToken, holeStand, schluesselAusAdresse, sendeTakeawayAktion
-} from './haus-api.js?v=ba79ed23';
+} from './haus-api.js?v=cb396279';
 
 const byId = id => document.getElementById(id);
 const pad = zahl => String(zahl).padStart(2, '0');
@@ -28,8 +28,14 @@ async function start() {
     return;
   }
 
-  const erster = await holeStand(hausToken());
+  const erster = await holeStand(hausToken(), 'kueche');
   if (erster?.stand) { stand = erster.stand; male(); }
+  else if (erster?.grund === 'token') {
+    // Wie in der Uebersicht: Nach einem Wechsel des Hausschluessels stuende
+    // hier sonst endlos "verbinde neu", und am Herd weiss niemand, warum.
+    byId('verbindungText').textContent = 'Kein Zugang – bitte zuerst in der Wirt-Ansicht anmelden';
+    return;
+  }
 
   bleibVerbunden(hausToken() || 'offen', neuerStand => {
     stand = neuerStand;

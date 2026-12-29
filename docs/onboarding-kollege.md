@@ -13,7 +13,7 @@ Kurzanleitung zum Weitergeben. Ausführlicher Hintergrund steht in
 
 Die Testseite steht bewusst auf `noindex` und ist kein Produktivsystem: keine
 echten Reservierungen, keine Zahlungen, keine Gästedaten. Sie ist immer
-Testbetrieb (eigener Testdienst, keine Mails). Die Kopie auf GitHub Pages
+Testbetrieb (eigener Testdienst, keine Mail an Gäste). Die Kopie auf GitHub Pages
 (`jonasgamper-create.github.io/wirtschaft-dornbirn-test/`) spricht dagegen
 mit dem echten Dienst – sie ist kein Testlink mehr.
 

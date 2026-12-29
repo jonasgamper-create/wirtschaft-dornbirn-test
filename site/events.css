@@ -9,8 +9,19 @@
 .events-grid-bereich{width:min(1240px,calc(100% - 48px));margin:auto;padding:26px 0 30px}
 .events-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .events-laden{grid-column:1/-1;color:#c8c2b8}
+/* Nur die Zeile "werden geladen" traegt den Platzhalter: die Kacheln kommen
+   erst nach dem Abruf, und ohne freigehaltene Hoehe rutschten Hinweis,
+   Anmeldung und Fuss um mehrere Bildschirme nach unten (Messung 22.12.:
+   Layoutsprung 0,58; gut ist unter 0,1). Die Saetze "kein Termin" und
+   "nicht geladen" nutzen dieselbe Klasse events-laden ohne den Platz. */
+.events-platz{min-height:100vh;min-height:100svh}
 
 .event-kachel{display:flex;flex-direction:column;border:1px solid #ffffff1c;background:#1d1915}
+/* Ein Abend, der ueber seine Adresse aufgerufen wurde (#abend=<kennung>;
+   so landen auch die alten Eventadressen): eine goldene Linie um die
+   Kachel, damit man sie in der Reihe sofort findet. Die Linie liegt im
+   Zwischenraum des Rasters, sie verschiebt nichts. */
+.event-kachel.ist-gesucht{outline:2px solid var(--gold)}
 /* Das Fach fuer das Bild hat dasselbe Verhaeltnis wie die Fotos selbst:
    42 der 50 Pressefotos sind 2:1, der Rest liegt dazwischen. Vorher stand
    hier 16:10 mit "cover" - damit war von jedem Foto ein Fuenftel der Breite

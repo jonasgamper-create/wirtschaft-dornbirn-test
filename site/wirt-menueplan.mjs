@@ -8,6 +8,8 @@
 //
 // Handy zuerst: grosse Felder, je Gericht zwei Reihen.
 
+import { istFeiertag, montagVon, naechsterMittag, tagPlus } from './feiertage.mjs?v=e093f2cb';
+
 export const WOCHENTAGE = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'];
 const MAX_JE_TAG = 3;
 const MAX_VITAL = 4;
@@ -198,7 +200,8 @@ export function zeichneMenueplan(wurzel, plan = null) {
     feld('preis-mittag', alsPreisText(plan?.preise?.mittag ?? ''), 'vorgabe mittagsgerichte', { hinweis: '15,90 – gilt für neue zeilen', dezimal: true }),
     feld('preis-vital', alsPreisText(plan?.preise?.vital ?? ''), 'vorgabe vital & vegi', { hinweis: 'leer = wie mittag', dezimal: true })
   );
-  wurzel.append(kopf);
+  wurzel.dataset.montag = montag.value;
+  wurzel.append(kopf, el('p', { class: 'hinweis plan-wann' }));
 
   // 2. wochengerichte - wie auf der Karte: Zeitfenster, Hinweis, dann die Tage
   const woche = el('fieldset', { class: 'plan-woche' }, el('legend', { text: 'wochengerichte' }));
@@ -208,25 +211,17 @@ export function zeichneMenueplan(wurzel, plan = null) {
     feld('hinweis', plan?.hinweis ?? 'diese gerichte ändern sich wöchentlich.', 'hinweis unter dem titel', { hinweis: 'diese gerichte ändern sich wöchentlich.' })
   );
   woche.append(wocheKopf);
-  // Welcher Tag heute ist - aber nur, wenn der Plan die laufende Woche
-  // beschreibt. In einer Woche, die erst kommt, waere "heute" eine
-  // Behauptung ueber den falschen Montag.
-  const montagWert = montag.value;
-  const heuteIndex = (() => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(montagWert)) return -1;
-    const start = new Date(`${montagWert}T12:00:00`);
-    const jetzt = new Date(); jetzt.setHours(12, 0, 0, 0);
-    const tage = Math.round((jetzt - start) / 86400000);
-    return tage >= 0 && tage <= 4 ? tage : -1;
-  })();
 
   const vorgabeMittag = () => wurzel.querySelector('[data-feld="preis-mittag"]')?.value || '';
   const vorgabeVital = () => wurzel.querySelector('[data-feld="preis-vital"]')?.value || vorgabeMittag();
 
   WOCHENTAGE.forEach((tag, i) => {
+    // Datum, "heute" und "zugesperrt" traegt zeigeTageslage() ein.
     const block = el('div', { class: 'plan-tag', 'data-tag': String(i) },
-      el('h3', {}, tag, ...(i === heuteIndex ? [' ', el('span', { class: 'plan-heute', text: 'heute' })] : [])));
-    if (i === heuteIndex) block.classList.add('plan-tag-heute');
+      el('div', { class: 'plan-tag-kopf' },
+        el('h3', {}, `${tag} `, el('span', { class: 'plan-datum' }), ' ', el('span', { class: 'plan-heute', text: 'heute' })),
+        el('button', { type: 'button', class: 'knopf leise klein plan-sperre' })),
+      el('p', { class: 'hinweis plan-lage', role: 'status' }));
     const liste = el('div', { class: 'plan-liste' });
     const gerichte = plan?.tage?.[i]?.gerichte?.length ? plan.tage[i].gerichte : [{}];
     gerichte.forEach(g => liste.append(tagesZeile(g, vorgabeMittag())));
@@ -263,14 +258,62 @@ export function zeichneMenueplan(wurzel, plan = null) {
   wurzel.append(fuss);
 }
 
+/**
+ * Stellt das Formular auf die Woche, in der als Naechstes gekocht wird: im
+ * Urlaub ist das nicht die Woche, fuer die der Plan gilt. Gezaehlt wird immer
+ * von dort weg - wer wieder oeffnet, bekommt auch seine Woche zurueck.
+ */
+export function stellePlanWoche(wurzel, heute, geschlossene) {
+  const feld = wurzel.querySelector('[data-feld="montag"]');
+  if (!feld) return;
+  const { montag } = wurzel.dataset;
+  feld.value = montagVon(naechsterMittag(montag, heute, geschlossene));
+  const wann = wurzel.querySelector('.plan-wann');
+  wann.hidden = feld.value === montag || montag < montagVon(heute);
+  wann.textContent = `Davor ist mittags zu – das Formular steht schon auf der Woche ab ${new Date(`${feld.value}T12:00:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long' })}.`;
+  zeigeTageslage(wurzel, heute, geschlossene);
+}
+
+/**
+ * Welcher Tag ist welcher, und an welchem gibt es keinen Mittag? Schreibt an
+ * jeden Wochentag sein Datum und den Knopf zum Zusperren. An einem
+ * geschlossenen Tag verschwinden die Felder, nicht ihr Inhalt: die Gerichte
+ * bleiben im Plan stehen und sind naechste Woche wieder die Vorlage.
+ */
+export function zeigeTageslage(wurzel, heute, geschlossene) {
+  const gewaehlt = wurzel.querySelector('[data-feld="montag"]')?.value;
+  for (const block of wurzel.querySelectorAll('.plan-tag[data-tag]')) {
+    const datum = gewaehlt ? tagPlus(montagVon(gewaehlt), Number(block.dataset.tag)) : '';
+    const feiertag = istFeiertag(datum);
+    const zu = feiertag || geschlossene.includes(datum);
+    const [, monat, tag] = datum.split('-').map(Number);
+    block.dataset.datum = datum;
+    block.classList.toggle('plan-tag-heute', datum === heute);
+    block.classList.toggle('plan-tag-zu', zu);
+    block.querySelector('.plan-datum').textContent = datum && `${tag}.${monat}.`;
+    block.querySelector('.plan-heute').hidden = datum !== heute;
+    const knopf = block.querySelector('.plan-sperre');
+    knopf.hidden = !datum || feiertag || datum < heute;
+    knopf.textContent = zu ? 'öffnen' : 'kein mittag';
+    knopf.setAttribute('aria-label', `${knopf.textContent}, ${WOCHENTAGE[block.dataset.tag]} ${tag}.${monat}.`);
+    const lage = block.querySelector('.plan-lage');
+    lage.hidden = !zu;
+    delete lage.dataset.art;
+    lage.textContent = zu ? `${feiertag ? 'Feiertag' : 'Zugesperrt'} – auf der Karte steht „mittags geschlossen“.` : '';
+  }
+}
+
 const wert = (zeile, name) => zeile.querySelector(`[data-feld="${name}"]`)?.value ?? '';
 const haken = zeile => zeile.querySelector('[data-feld="takeaway"]')?.checked !== false;
 
 /** Liest das Formular als rohen Plan - geprueft wird beim Dienst. */
 export function liesMenueplan(wurzel) {
   const zeilen = block => [...block.querySelectorAll('.plan-gericht')];
+  const gewaehlt = wurzel.querySelector('[data-feld="montag"]')?.value;
   return {
-    montag: wurzel.querySelector('[data-feld="montag"]')?.value || '',
+    // Steht im Feld ein Mittwoch, ist seine Woche gemeint - so stehen auch die
+    // Daten an den Tagen.
+    montag: gewaehlt ? montagVon(gewaehlt) : '',
     preise: {
       mittag: wurzel.querySelector('[data-feld="preis-mittag"]')?.value || '',
       vital: wurzel.querySelector('[data-feld="preis-vital"]')?.value || ''

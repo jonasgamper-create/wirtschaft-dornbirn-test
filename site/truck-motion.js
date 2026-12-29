@@ -215,7 +215,7 @@
           .then(antwort => antwort.json())
           .then(daten => {
             // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-          const adresse = String((window.WIRTSCHAFT_PROBE && daten?.probe) || daten?.api || '').trim().replace(/\/+$/, '');
+          const adresse = String((window.WIRTSCHAFT_PROBE ? daten?.probe : daten?.api) || '').trim().replace(/\/+$/, '');
             return /^https?:\/\//.test(adresse) ? adresse : '';
           })
           .catch(() => '');

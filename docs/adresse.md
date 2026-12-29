@@ -42,17 +42,24 @@ ist die einzige Falle an dieser Lösung.
 
 Dauerhaft lösen lässt sich das auf zwei Arten, beide einmalig:
 
-1. **Cloudflare mit dem Repository verbinden** (Dashboard → Pages → Projekt →
-   Git). Danach baut Cloudflare bei jedem Zusammenführen selbst. Braucht eine
-   Anmeldung bei GitHub im Cloudflare-Dashboard, geht nicht von hier aus.
+1. **Ein neues Projekt anlegen, das von Anfang an mit dem Repository
+   verbunden ist.** Danach baut Cloudflare bei jedem Zusammenführen selbst.
+   Das bestehende Projekt lässt sich nicht nachträglich verbinden, weil es von
+   Hand befüllt wird (Vorgabe von Cloudflare). Braucht eine Anmeldung bei
+   GitHub im Cloudflare-Dashboard, geht nicht von hier aus.
+   Dabei die Umgebungsvariable `PUBLIC_ENV` auf `production` setzen – sonst
+   baut Cloudflare den Testbau, und die Seite ist für Google unsichtbar.
 2. **Einen API-Schlüssel hinterlegen** (`CLOUDFLARE_API_TOKEN` als Secret im
    Repository) und den Veröffentlichungsschritt in die bestehende
    GitHub-Action aufnehmen.
 
 ## Was beim Umzug auf die echte Domain zu tun ist
 
-Maßgeblich ist heute [umzug-domain-plan.md](umzug-domain-plan.md); hier nur
-die Kurzfassung vom September.
+Maßgeblich ist heute [uebergabe-wirtschaft.md](uebergabe-wirtschaft.md),
+Etappen 5 bis 7. Hier steht nur noch die Kurzfassung vom September. Zwei Dinge
+sind darin überholt: Die Domain und das Projekt der Webseite müssen im selben
+Cloudflare-Konto liegen, und die alten Adressen kommen erst Wochen nach dem
+Umzug aus der Liste des Dienstes, nicht am Umzugstag.
 
 1. DNS: `wirtschaft-dornbirn.at` und `www` auf Cloudflare Pages zeigen lassen
    (oder auf GitHub Pages – dann entfällt Cloudflare Pages wieder).
@@ -60,7 +67,8 @@ die Kurzfassung vom September.
    Testadressen entfernen (`server/wrangler.jsonc`); in der Probe bleibt
    `https://probe-wirtschaft-dornbirn.pages.dev` erlaubt, sonst steht die
    Testseite still.
-3. `GAESTE_SEITE` ebenfalls – daraus entstehen die Links in den Mails.
+3. `GAESTE_SEITE` ebenfalls – daraus entstehen die Links in den Mails. In der Probe
+   bleibt dort die Testseite.
 4. QR-Codes neu erzeugen: `site/data/qr-ziele.json` und die beiden SVG unter
    `site/assets/qr/` tragen die alte Adresse.
 5. Weiterleitungen für die alten `/event/…`-Adressen, siehe

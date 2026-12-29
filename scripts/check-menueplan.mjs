@@ -5,7 +5,9 @@
 
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { istFeiertag, naechsterMittag, tagPlus } from '../site/feiertage.mjs';
 import {
   allergenCodes, alsZahl, datumPlus, fortgeschrieben, normalisiereMenueplan, tagIndex, takeawayAusPlan, wochenText
 } from '../server/src/menueplan.mjs';
@@ -91,6 +93,12 @@ check('Dienstag: eigener Preis schlaegt Gruppenpreis', dienstag.gruppen[0].geric
 check('Mittwoch ohne Gericht: keine Tagesgruppe', takeawayAusPlan(plan, '2026-09-02').gruppen[0].id === 'vital');
 check('Samstag: keine Tagesgruppe', takeawayAusPlan(plan, '2026-09-05').gruppen[0].id === 'vital');
 check('Naechste Woche Montag: dasselbe Montagsgericht', takeawayAusPlan(plan, '2026-09-07').gruppen[0].id === 'tag-1');
+// Veroeffentlicht das Haus die neue Woche schon am Freitag, gelten ihre
+// Gerichte erst ab ihrem Montag. Bis 27.12.2026 liess sich am Freitag das
+// Freitagsgericht der kommenden Woche "fuer heute" bestellen.
+check('Freitag davor: kein Gericht der kommenden Woche, nur a la carte',
+  takeawayAusPlan(plan, '2026-08-28').gruppen.map(g => g.id).join(',') === 'alacarte',
+  JSON.stringify(takeawayAusPlan(plan, '2026-08-28').gruppen.map(g => g.id)));
 
 const alles = takeawayAusPlan(plan);
 const kennungen = alles.gerichte.map(g => g.id);
@@ -195,6 +203,18 @@ for (const name of ['events', 'takeaway']) {
 for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/menuekarte-falten.html']) {
   try { await access(path.join(root, seite)); } catch { check(`${seite} liegt bereit`, false); }
 }
+// Seit 29.12.2026: Gaeste lesen die Karte am Telefon in einer Spalte. Das
+// Blatt, wie es aus dem Drucker kommt, zeigt dort nur die Wirt-Ansicht.
+{
+  const [html, js, wirt] = await Promise.all(['site/mittagskarte.html', 'site/mittagskarte.js', 'site/wirt.js']
+    .map(seite => readFile(path.join(root, seite), 'utf8')));
+  check('Am Telefon steht die Karte in einer Spalte', html.includes('<body class="lesen">')
+    && /@media screen and \(max-width:1000px\)\{[^@]*\.lesen \.page\{display:block;width:auto/.test(html));
+  const alsBlatt = /if \((\/.+\/)\.test\(location\.search\)\) document\.body\.classList\.remove\('lesen'\)/.exec(js)?.[1];
+  const wege = [...wirt.matchAll(/mittagskarte\.html(\?\w+=)/g)].map(m => m[1]);
+  check('Die Wirt-Ansicht zeigt das Blatt, wie es gedruckt wird', wege.length === 2 && Boolean(alsBlatt)
+    && wege.every(w => new RegExp(alsBlatt.slice(1, -1)).test(`${w}1`)), wege.join(' '));
+}
 
 // ---- Die Woche schreibt sich fort (Jonas, 17.09.) -------------------------
 // Bleibt der Plan liegen, sehen die Gaeste dieselben Gerichte mit dem Datum
@@ -215,8 +235,115 @@ for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/men
   check('Ohne Plan kommt nichts', fortgeschrieben(null, '2026-09-18') === null);
 }
 
+// ---- An geschlossenen Tagen steht kein Gericht (27.12.2026) ----------------
+// Die Karte, wie sie der Gast sieht: der echte Zeichner aus site/menuekarte.mjs
+// auf einem Blatt, das nur den Text behaelt. Montag, 28.12.2026, 9 Uhr; Freitag
+// der Woche ist Neujahr.
+{
+  const blatt = () => ({
+    zeilen: [], append(...neu) { this.zeilen.push(...neu); },
+    set textContent(text) { this.zeilen = text ? [text] : []; },
+    get textContent() { return this.zeilen.map(z => z.textContent ?? z).join(' '); }
+  });
+  const quelle = (await readFile(path.join(root, 'site/menuekarte.mjs'), 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const { zeichneWoche } = new Function('istFeiertag', 'naechsterMittag', 'tagPlus', 'document', `${quelle}; return { zeichneWoche };`)(
+    istFeiertag, naechsterMittag, tagPlus, { createElement: blatt });
+  mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-28T09:00:00+01:00') });
+  const karte = geschlossen => {
+    const ziel = blatt();
+    zeichneWoche(ziel, { ...plan, montag: '2026-12-28', geschlossen });
+    return ziel.textContent;
+  };
+  const normal = karte([]);
+  check('Am Feiertag steht kein Gericht', normal.includes('freitag:  mittags geschlossen') && !normal.includes('Rindsstreifen'), normal);
+  check('An den anderen Tagen steht es', normal.includes('Cordon bleu') && normal.includes('Kalbsleber') && normal.includes('Lachsschnitte'));
+  const einTag = karte(['2026-12-29']);
+  check('Am zugesperrten Tag steht keines', einTag.includes('dienstag:  mittags geschlossen') && !/Kalbsleber|Käshörnle/.test(einTag) && einTag.includes('Cordon bleu'), einTag);
+  const urlaub = karte(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05', '2027-01-07', '2027-01-08']);
+  check('Im Urlaub steht nur, wann es weitergeht', urlaub.endsWith('mittags geschlossen ab montag, 11. jänner, kochen wir wieder.') && !urlaub.includes('€'), urlaub);
+  check('Die hinterlegte Ersatzwoche bleibt, wie sie ist', karte(undefined).includes('Rindsstreifen'));
+  mock.timers.reset();
+}
+
+// Bis 27.12.2026 kannte das Formular die Vorschau nicht: nach dem
+// Veroeffentlichen stand fuer immer "Wird veröffentlicht …" da.
+{
+  const wirt = await readFile(path.join(root, 'site/wirt.js'), 'utf8');
+  check('Das Formular bekommt die Vorschau mit, die es danach neu laedt',
+    /function verdrahteFormular\(ladeVorschau\)/.test(wirt) && !/verdrahteFormular\(\)/.test(wirt));
+}
+
+// Zusperren von-bis, und wer dann zu verstaendigen ist: die echten Funktionen
+// der Wirt-Ansicht gegen einen Dienst, der nur eine Liste fuehrt.
+{
+  const wirt = await readFile(path.join(root, 'site/wirt.js'), 'utf8');
+  const stueck = wirt.slice(wirt.indexOf('async function holeFrisch('), wirt.indexOf('/** Die Meldung nach dem Zusperren.'));
+  const zu = new Set();
+  let ausfallAb = '';
+  const gast = { date: '2027-01-20', time: '12:00', guests: 2, status: 'offen', kontakt: { email: 'gast@example.org' } };
+  const abgesagt = { ...gast, status: 'storniert', stornoGrund: 'Betriebsurlaub' };
+  const { setzeTage, zuGaeste } = new Function('setzeTagZu', 'holeStand', 'hausToken', 'male', 'kurzTag', 'sag', 'heuteDatum',
+    `let stand; let geschlossene = []; const uebernimmGeschlossene = tage => { geschlossene = tage; }; ${stueck}; return { setzeTage, zuGaeste };`)(
+    async (_, tag, an) => {
+      if (ausfallAb && tag >= ausfallAb) return null;
+      if (an) zu.add(tag); else zu.delete(tag);
+      return { ok: true, tage: [...zu].sort() };
+    },
+    async () => ({ stand: { parties: [
+      gast, { ...gast, arrived: '12:01' }, { ...gast, date: '2027-01-25' },
+      abgesagt, { ...abgesagt, absageOffen: true }, { ...abgesagt, date: '2027-01-25', kontakt: { telefon: '0660 0000000' } },
+      { ...abgesagt, date: '2027-01-15', absageOffen: true }, { ...abgesagt, stornoGrund: null, kontakt: null }
+    ] } }),
+    () => '', () => {}, tag => tag, () => {}, () => '2027-01-18');
+  const woche = ['2027-01-18', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22'];
+  check('Der Urlaub sperrt jeden Tag, nicht nur den ersten', await setzeTage(woche, true) === true && [...zu].join() === woche.join(), [...zu].join());
+  const { absagen, anrufen } = zuGaeste();
+  check('Abzusagen ist genau, wer an einem zugesperrten Tag noch kaeme', absagen.length === 1 && absagen[0] === gast, JSON.stringify(absagen));
+  // Ohne Mail abgesagt, oder die Mail ging nicht hinaus. Nicht: wer selbst abgesagt
+  // hat, wen die Mail erreicht hat, und was vorbei ist.
+  check('Anzurufen ist genau, wen die Absage nicht erreicht hat', anrufen.map(eintrag => eintrag.date).join() === '2027-01-20,2027-01-25', JSON.stringify(anrufen));
+  check('Oeffnen oeffnet alle', await setzeTage(woche, false) === true && zu.size === 0, [...zu].join());
+  ausfallAb = '2027-01-20';
+  check('Bricht die Verbindung mittendrin ab, sagt die Ansicht nicht, es sei alles zu', await setzeTage(woche, true) === false && zuGaeste().absagen.length === 0);
+  check('Abgesagte stehen nicht unter den erwarteten', /const heute = amTag\.filter\(party => party\.status !== 'storniert'\)/.test(wirt));
+
+  const karte = (await readFile(path.join(root, 'site/menuekarte.mjs'), 'utf8')).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  const { ladePlan } = new Function('holeMenueplan', 'holeGeschlossen', `${karte}; return { ladePlan };`)(
+    async () => ({ ok: true, plan }), async () => ({ ok: true, tage: woche }));
+  check('Die Karte bekommt die geschlossenen Tage vom Dienst', (await ladePlan()).plan.geschlossen?.join() === woche.join());
+}
+
+// Das Tageskaestchen im Takeaway zeigt genau, was der Dienst an dem Tag
+// verkauft. Bis 29.12.2026 stand nur das erste Gericht da, auch wenn es zwei
+// gab, und auch eines, das es nur am Tisch gibt.
+{
+  const seite = await readFile(path.join(root, 'site/takeaway.js'), 'utf8');
+  const stueck = seite.slice(seite.indexOf('async function zeigeWochengerichte('), seite.indexOf('/** Wird von zeigeTage() gesetzt'));
+  const gericht = (name, takeaway = true) => ({ name, beilage: '', allergene: '', takeaway });
+  const woche = {
+    montag: '2027-01-11', preise: { mittag: 12.5, vital: 13.5 }, fenster: '', alacarte: [], alacarteFenster: '',
+    tage: [[gericht('gulasch')], [gericht('kalbsleber'), gericht('käshörnle')], [gericht('backhendl', false), gericht('lasagne')], [gericht('fondue', false)], []]
+      .map(gerichte => ({ gerichte })),
+    vital: [{ titel: 'vital-gericht', ...gericht('lachs') }, { titel: 'vegi-gericht', ...gericht('maultaschen', false) }]
+  };
+  const element = () => ({ dataset: {}, kinder: [], append(...kinder) { this.kinder.push(...kinder); } });
+  const zeige = new Function('holeMenueplan', 'document', 'alsPreis', `${stueck}; return zeigeWochengerichte;`)(
+    async () => ({ ok: true, plan: woche }), { createElement: element }, wert => `€ ${wert}`);
+  const knoepfe = Array.from({ length: 5 }, element);
+  await zeige(knoepfe, '2027-01-11');
+  knoepfe.forEach((knopf, i) => {
+    const steht = knopf.kinder.map(zeile => zeile.kinder.map(teil => teil.textContent).join(' ')).join(', ');
+    const verkauft = takeawayAusPlan(woche, `2027-01-${11 + i}`).gruppen.flatMap(gruppe => gruppe.gerichte)
+      .map(eintrag => `${eintrag.name.replace(/^[\w-]+: /, '')} € ${eintrag.preis}`).join(', ');
+    check(`Takeaway, Tag ${i + 1}: im Kaestchen steht, was es zu bestellen gibt`, steht === verkauft && steht.includes('lachs'), `${steht} / ${verkauft}`);
+  });
+  const zu = Object.assign(element(), { dataset: { zu: '' } });
+  await zeige([zu], '2027-01-11');
+  check('Takeaway: an einem geschlossenen Tag steht nichts', zu.kinder.length === 0);
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Woche, Ersatzwoche, Fortschreibung und QR-Ziele geprüft (${kennungen.length} Kennungen).`);
+console.log(`Menüplan-Prüfung OK: Eintrag, Takeaway-Karte, Tageskästchen, Woche, Ersatzwoche, Fortschreibung, geschlossene Tage und QR-Ziele geprüft (${kennungen.length} Kennungen).`);

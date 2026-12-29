@@ -76,15 +76,60 @@ export function istOffenerTag(datum, geschlossene = []) {
 /**
  * Der naechste Tag, an dem gekocht wird - ab `von` einschliesslich. Das ist
  * der Standardtag im Reservierungsformular: heute, wenn heute offen ist,
- * sonst der naechste offene. Nach 60 Tagen wird abgebrochen; wer zwei Monate
- * durchgehend zusperrt, hat andere Sorgen als ein Formularfeld.
+ * sonst der naechste offene. Nach 120 Tagen wird abgebrochen: auf einmal
+ * zusperren lassen sich 60 Mittage (mittageZwischen), das sind zwoelf Wochen.
  */
 export function naechsterOffenerTag(von, geschlossene = []) {
   const datum = new Date(`${von}T12:00:00Z`);
-  for (let schritt = 0; schritt < 60; schritt += 1) {
+  for (let schritt = 0; schritt < 120; schritt += 1) {
     const kandidat = iso(datum.getUTCFullYear(), datum.getUTCMonth() + 1, datum.getUTCDate());
     if (istOffenerTag(kandidat, geschlossene)) return kandidat;
     datum.setUTCDate(datum.getUTCDate() + 1);
   }
   return String(von);
+}
+
+/** Datum plus Tage, als YYYY-MM-DD. */
+export function tagPlus(datum, tage) {
+  const d = new Date(`${datum}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + tage);
+  return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+}
+
+/** Der Montag der Woche, in der `datum` liegt. */
+export const montagVon = datum => tagPlus(datum, -((new Date(`${datum}T12:00:00Z`).getUTCDay() + 6) % 7));
+
+/**
+ * Der naechste Mittag aus Sicht der Woche ab `montag`: der erste offene Tag,
+ * der weder vor dieser Woche noch in der Vergangenheit liegt. Faellt er
+ * hinter ihren Freitag, wird in dieser Woche nicht mehr gekocht.
+ */
+export const naechsterMittag = (montag, heute, geschlossene = []) =>
+  naechsterOffenerTag(montag > heute ? montag : heute, geschlossene);
+
+/**
+ * Die Mittage von `von` bis einschliesslich `bis`: Werktage, die kein
+ * Feiertag sind. Wochenenden und Feiertage sind von selbst zu und gehoeren
+ * nicht auf die Liste der zugesperrten Tage. Beim 61. ist Schluss: so lange
+ * macht niemand Urlaub, und ein vertipptes Jahr soll nichts anhalten.
+ */
+export function mittageZwischen(von, bis) {
+  const tage = [];
+  for (let tag = von; tag <= bis && tage.length < 61; tag = tagPlus(tag, 1)) if (istOffenerTag(tag)) tage.push(tag);
+  return tage;
+}
+
+/**
+ * Zugesperrte Tage als Zeitraeume: was nur durch Wochenenden und Feiertage
+ * getrennt ist, gehoert zusammen. Der Urlaub vom 28.12. bis zum 08.01. ist
+ * EIN Eintrag, nicht acht.
+ */
+export function zeitraeume(geschlossene) {
+  const raeume = [];
+  for (const tag of [...geschlossene].sort()) {
+    const letzter = raeume.at(-1);
+    if (letzter && naechsterOffenerTag(tagPlus(letzter.at(-1), 1)) === tag) letzter.push(tag);
+    else raeume.push([tag]);
+  }
+  return raeume;
 }

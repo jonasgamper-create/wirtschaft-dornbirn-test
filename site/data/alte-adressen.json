@@ -1,6 +1,6 @@
 {
-  "_hinweis": "Alle Adressen der alten WordPress-Seite (Sitemap vom 01.10.2026) plus gaengige Pfade. scripts/check-umzug.mjs prueft, dass jede davon auf der neuen Seite irgendwo sinnvoll landet. Neue alte Adressen hier ergaenzen, die Weiterleitung steht in site/_redirects.",
-  "stand": "2026-10-01",
+  "_hinweis": "Alle Adressen der alten WordPress-Seite (Sitemap vom 01.10.2026, am 22.12.2026 um zwei neue Abende ergaenzt) plus gaengige Pfade. scripts/check-umzug.mjs prueft, dass jede davon auf der neuen Seite irgendwo sinnvoll landet. Neue alte Adressen hier ergaenzen, die Weiterleitung steht in site/_redirects.",
+  "stand": "2026-12-22",
   "pfade": [
     "/",
     "/category/allgemein/",
@@ -34,11 +34,13 @@
     "/event/neuschmid-voegel-02-2026/",
     "/event/notenlos-2026/",
     "/event/notenlos-2027/",
+    "/event/philippsmusikzimmer-01-2027/",
     "/event/philippsmusikzimmer-02-2026/",
     "/event/rebeltell-2026/",
     "/event/rock4-2026/",
     "/event/schicksisters-2027/",
     "/event/spoerk-2026/",
+    "/event/stefanvoegel-2027/",
     "/event/themonroes-2026/",
     "/event/tobiasgnacke-2027/",
     "/heiraten/",

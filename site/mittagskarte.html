@@ -7,9 +7,12 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
   <meta name="description" content="Die Mittagskarte der Wirtschaft Dornbirn: ein A4-Blatt, in der Mitte gefaltet – zum Ansehen, Speichern und Drucken.">
   <meta name="robots" content="noindex,nofollow">
+  <link rel="canonical" href="https://wirtschaft-dornbirn.at/mittagskarte">
   <title>Mittagskarte · Wirtschaft Dornbirn</title>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-400-normal.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-latin-600-normal.woff2" crossorigin>
+  <link rel="modulepreload" href="menuekarte.mjs?v=9b008833">
+  <link rel="modulepreload" href="haus-api.js?v=cb396279">
   <style>
 @font-face{font-family:Montserrat;font-style:normal;font-weight:400;font-display:swap;
   src:url("assets/fonts/montserrat-latin-400-normal.woff2") format("woff2")}
@@ -37,6 +40,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   padding:0 18px;border:1px solid var(--paper);border-radius:999px;background:transparent;
   color:var(--paper);font:inherit;font-size:14.5px;text-decoration:none;text-transform:lowercase;cursor:pointer}
 .leiste button{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.leiste button[hidden]{display:none}
 .leiste-wege{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .leiste p{margin:0;font-size:14.5px;max-width:60ch;line-height:1.4}
 .leiste{flex-wrap:wrap;row-gap:8px}
@@ -49,9 +53,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    links der Wochenplan, rechts A la carte. Wenig Farbe - Schwarz, Grau und
    ein Hauch Gold auf Weiss. */
 /* Die Seite IST das Blatt: 297 x 210 mm, in Bildpunkten 1123 x 794 bei
-   96 dpi. Am Bildschirm wird der Behaelter als Ganzes verkleinert (zoom),
-   im Layout bleibt jede Seite genau ein A4-Blatt - deshalb kann sich die
-   Karte selbst messen (mittagskarte.js).
+   96 dpi. Am Bildschirm wird sie nur kleiner gezeigt (transform), im Layout
+   bleibt jede Seite genau ein A4-Blatt - deshalb kann sich die Karte selbst
+   messen (mittagskarte.js). Bis 29.12.2026 stand hier zoom: Safari laesst
+   Schrift damit nicht unter 9 px schrumpfen, auf dem iPhone lief die
+   Fussnote deshalb in die Gerichte.
 
    Warum ohne doc-page: auf dem iPhone kamen VIER Druckseiten heraus statt
    zwei. iOS Safari erzwingt eigene Druckraender, dadurch war der bedruckbare
@@ -62,6 +68,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
    gewaehlt, dass das Blatt mit oder ohne Rand auf eine Seite passt, und
    der Falz bleibt in der Mitte des Papiers. */
 .blaetter{display:block}
+.blaetter[hidden]{display:none}
+/* Statt der Karte, wenn der Dienst gerade nicht antwortet. */
+.meldung{max-width:46ch;margin:48px auto;padding:0 20px;font-size:17px;line-height:1.55}
+.meldung a{color:inherit;white-space:nowrap}
 /* grid-template-rows:100% - ohne das ist die eine Zeile nur so hoch wie
    ihr Inhalt, und die Haelften (Flex-Spalten mit space-between) haben
    nichts zu verteilen: Adresse, Codes und Fusszeile klebten oben. */
@@ -69,8 +79,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   overflow:hidden;background:#fff;color:var(--ink);font-size:calc(9.5pt * var(--karte-stufe, 1));line-height:1.3}
 @media screen{
   body{background:#e9e6df;overflow-x:auto}
-  .blaetter{zoom:var(--blatt-zoom,1);padding:20px;width:max-content;margin:0 auto}
-  .page{box-shadow:0 6px 28px #11110f24;border-radius:4px}
+  .blaetter{padding:20px;width:max-content;margin:0 auto}
+  .page{transform:scale(var(--blatt-zoom,1));transform-origin:0 0;box-shadow:0 6px 28px #11110f24;border-radius:4px}
 }
 /* Die vier Haelften: Innenrand, Spalten-Flex (die Rueckseite verteilt
    Adresse, Codes und Fusszeile ueber die Hoehe, die Vorderseite zentriert),
@@ -83,10 +93,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Der Rahmen um jede Seite: am Bildschirm unsichtbar, im Druck die feste
    Box, die sicher in den bedruckbaren Bereich passt (siehe unten). */
 .blatt-rahmen{display:block}
-@media screen{.blatt-rahmen+.blatt-rahmen{margin-top:20px}}
+@media screen{
+  .blatt-rahmen{width:calc(1123px * var(--blatt-zoom,1));height:calc(794px * var(--blatt-zoom,1))}
+  .blatt-rahmen+.blatt-rahmen{margin-top:20px}
+}
 @media print{
   html,body{margin:0;padding:0;background:#fff}
-  .blaetter{zoom:1 !important;padding:0;width:auto;margin:0}
+  .blaetter{padding:0;width:auto;margin:0}
   /* Dritter Anlauf, und der ist grundsaetzlich anders: das Blatt wird im
      Druck nicht optisch verkleinert, sondern IST kleiner. Ein per zoom
      oder transform geschrumpftes Blatt bleibt im Layout 210 mm hoch -
@@ -153,12 +166,39 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .laden{color:var(--grau)}
 
 /* Am Handy nur die Knoepfe: der Satz kostete 60 px, die Knoepfe sind Weg
-   genug. Die Leiste war 179 px hoch - ein Fuenftel des Bildschirms. */
-@media(max-width:560px){.leiste p{display:none}.leiste{gap:10px}}
+   genug. Die Leiste war 179 px hoch - ein Fuenftel des Bildschirms. Was das
+   Haus vor dem Drucken wissen muss (data-art, mittagskarte.js), bleibt stehen. */
+@media(max-width:560px){.leiste p:not([data-art]){display:none}.leiste{gap:10px}}
 @media print{.leiste{display:none}}
+
+/* Zum Lesen auf Telefon und Tablet (29.12.2026): dieselbe Karte in einer
+   Spalte. Als Blatt waren die Beilagen am Telefon 5 px hoch, und die rechte
+   Haelfte stand ausserhalb des Bildschirms. Die Rueckseite faellt weg - den
+   QR-Code auf dem eigenen Telefon kann niemand abfotografieren. Gedruckt
+   wird immer das Blatt; am Bildschirm sieht es hier nur, wer aus der
+   Wirt-Ansicht kommt (mittagskarte.js nimmt dann die Klasse weg). */
+@media screen and (max-width:1000px){
+  .lesen .leiste p:not([data-art]){display:none}
+  .lesen .blaetter{width:auto;max-width:640px;padding:0}
+  .lesen .blatt-rahmen{width:auto;height:auto;margin:0}
+  .lesen .page{display:block;width:auto;height:auto;overflow:visible;font-size:16px;transform:none;box-shadow:none;border-radius:0}
+  .lesen .rueck{display:none}
+  .lesen .haelfte{padding:0 clamp(16px,4vw,40px) 34px;border:0;overflow:visible}
+  .lesen .titel{gap:12px;padding-top:34px}
+  .lesen .titel img{width:200px}
+  .lesen .titel h1{font-size:30px}
+  .lesen .titel .woche{color:var(--ink);font-size:17px}
+  .lesen .karte-gruppe{flex-wrap:wrap;gap:2px 9px;font-size:20px}
+  .lesen .karte-gruppe .karte-fenster{font-size:.8em}
+  .lesen .karte-zeile{max-height:none;padding:11px 0}
+  .lesen .fuss{margin-top:22px;padding-top:12px;font-size:14px}
+  .lesen .legende{margin-top:10px;font-size:13px}
+  /* Platz halten, bis die Gerichte da sind, sonst springt der Rest nach unten. */
+  .lesen .laden{min-height:100vh}
+}
   </style>
 </head>
-<body>
+<body class="lesen">
   <!-- EINE Karte fuer alles (Wunsch vom 04.09.): ein A4-Blatt, beidseitig,
        in der Mitte gefaltet - vier Seiten. Dieselbe Seite ist die Karte zum
        Ansehen fuer Gaeste und die Druckvorlage fuer den Tisch. -->
@@ -167,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="leiste-wege">
       <a href="tischreservierung.html">Zur Reservierung</a>
       <a href="takeaway.html">Zum Takeaway</a>
-      <button type="button" id="drucken">Als PDF speichern / drucken</button>
+      <button type="button" id="drucken" hidden>Als PDF speichern / drucken</button>
     </div>
     <!-- Kopf- und Fusszeile im Ausdruck (Adresse der Seite, Datum,
          "Seite 1 von 2") kommen vom Browser, nicht von dieser Seite: das
@@ -176,6 +216,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
          steht nur beim Haus - Gaeste drucken nicht. -->
     <p class="leiste-druckhinweis" id="druckHinweis" hidden>Im Druckfenster <b>A4, Querformat, Skalierung 100 %</b> wählen – im Hochformat legt der Browser das quer gesetzte Blatt verkleinert auf die Seite. Stehen oben oder unten die Adresse der Seite oder „Seite 1 von 2“, unter „Weitere Einstellungen“ die Kopf- und Fußzeilen abschalten. Einmal eingestellt, bleibt es so.</p>
   </nav>
+
+  <p class="meldung" id="meldung" hidden>Die Mittagskarte lässt sich gerade nicht laden. Bitte versuch es gleich noch einmal oder ruf uns an: <a href="tel:+43557220540">+43 (0)5572 20 540</a>.</p>
 
   <div class="blaetter" id="blaetter">
     <!-- Blatt 1, aussen: links die Rueckseite, rechts die Vorderseite. -->
@@ -215,6 +257,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     </section></div>
   </div>
 
-  <script type="module" src="mittagskarte.js?v=a778e9ea"></script>
+  <!-- Muss vor allen anderen laufen: setzt den Probemodus (siehe probe.js).
+       Ohne diese Zeile fragte die Karte auch auf der Testseite den echten
+       Dienst - der weist eine Testadresse ab, und die Karte zeigte dann nicht
+       den Menueplan der Probe, sondern den hinterlegten Stand (22.12.). -->
+  <script src="probe.js?v=7ffb777b" defer></script>
+  <script type="module" src="mittagskarte.js?v=2e198e76"></script>
 </body>
 </html>

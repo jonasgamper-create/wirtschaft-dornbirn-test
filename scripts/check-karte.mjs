@@ -93,7 +93,7 @@ const dienst = await readFile(path.join(root, 'server/src/index.js'), 'utf8');
     geschuetzt > -1
     && route.indexOf("method === 'DELETE'") > geschuetzt
     && route.indexOf("method === 'POST'") > geschuetzt);
-  check('DELETE ist in CORS erlaubt', /GET,POST,DELETE,OPTIONS/.test(dienst));
+  check('DELETE ist in CORS erlaubt', /'access-control-allow-methods': '[A-Z,]*\bDELETE\b/.test(dienst));
   check('Zu grosse Koerper scheitern am Tor', /content-length/.test(dienst));
 }
 {

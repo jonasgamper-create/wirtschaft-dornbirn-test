@@ -25,6 +25,12 @@
 //                  auf einmal.
 //   3. zurueck   - ein Knopf, und es gilt wieder, was in Cloudflare steht.
 //
+// Seit 28.12.2026 haelt eugen.family das nicht mehr auf. Von dieser Domain
+// kommen nur zwei der fuenf Absender (Warteliste fuers Kulturhaus, Terminliste).
+// Fehlt sie bei Brevo noch, gehen deren Mails vorerst vom Hausabsender hinaus,
+// Antworten kommen trotzdem bei den Richtigen an (mitErsatz), und der Dienst
+// sieht jede Nacht nach, ob sie so weit ist (pruefeSpaeter).
+//
 // Der Schluessel liegt danach in einer eigenen Tabelle des Dienstes, die in
 // keine Sicherungsdatei wandert (siehe sicherung.mjs), und kommt in keiner
 // Antwort des Dienstes je wieder heraus - nur seine letzten vier Zeichen, damit
@@ -40,8 +46,13 @@ export { deuteBrevo };
 
 export const BREVO_API = 'https://api.brevo.com/v3';
 
-/** Die beiden Domains des Hauses. Beide muessen bei Brevo beglaubigt sein. */
+/** Die beiden Domains des Hauses. */
 export const HAUS_DOMAINS = Object.freeze(['wirtschaft-dornbirn.at', 'eugen.family']);
+
+/** Ohne sie geht nichts: von ihr kommt, was jeder Gast bekommt - Reservierung, Bestellung, Absage. */
+export const PFLICHT_DOMAIN = HAUS_DOMAINS[0];
+
+const domainVon = email => String(email || '').split('@')[1] || '';
 
 /**
  * Die Absender aus dem Hausentscheid (docs/mailadressen-entscheidung.md,
@@ -127,6 +138,21 @@ export const schluesselEnde = schluessel => {
   return text.length >= 8 ? `…${text.slice(-4)}` : '';
 };
 
+/**
+ * Fehlt eine Domain des Hauses bei Brevo noch, kommt ihre Mail vom
+ * Hausabsender - und "Antworten" geht an die eigentliche Adresse. Brevo
+ * verschickte von ihr sonst nichts oder unter einem fremden Namen.
+ */
+export function mitErsatz(paket, einrichtung) {
+  const eigentlich = paket.sender.email;
+  if (!einrichtung?.ersatz.includes(domainVon(eigentlich))) return paket;
+  return { ...paket, sender: { ...paket.sender, email: einrichtung.absender.haupt }, replyTo: paket.replyTo || { email: eigentlich } };
+}
+
+/** Von welcher Adresse die Mails je Zweck gerade wirklich kommen. */
+export const wirksameAbsender = einrichtung => Object.fromEntries(Object.entries(einrichtung.absender)
+  .map(([zweck, email]) => [zweck, einrichtung.ersatz.includes(domainVon(email)) ? einrichtung.absender.haupt : email]));
+
 /** Ein Aufruf bei Brevo. Wirft nie; ein Netzfehler ist ein Grund wie jeder andere. */
 export async function brevoRuf(schluessel, pfad, { methode = 'GET', koerper = null, fetchImpl = fetch } = {}) {
   const kopf = { 'api-key': String(schluessel || ''), accept: 'application/json' };
@@ -135,7 +161,8 @@ export async function brevoRuf(schluessel, pfad, { methode = 'GET', koerper = nu
     const antwort = await fetchImpl(`${BREVO_API}${pfad}`, {
       method: methode,
       headers: kopf,
-      body: koerper ? JSON.stringify(koerper) : undefined
+      body: koerper ? JSON.stringify(koerper) : undefined,
+      signal: AbortSignal.timeout(20000)
     });
     const text = await antwort.text().catch(() => '');
     let daten = null;
@@ -234,18 +261,29 @@ export async function beglaubigeDomain(schluessel, name, { fetchImpl = fetch } =
   // Brevo hat "beglaubigt" gesagt und laesst sich nur nicht nachfragen: dann
   // gilt seine Antwort - die Testmails pruefen den Versand ohnehin.
   if (versuch.ok && !stand.ok) return { beglaubigt: true };
+  // Brevo kennt sie gar nicht (mehr): da hilft kein Warten, sie gehoert neu angelegt.
+  if (stand.status === 404) return { beglaubigt: false, grund: 'domain_fehlt' };
   const fehlt = stand.ok ? dnsLuecken(stand.daten) : [];
   return fehlt.length ? { beglaubigt: false, grund: 'dns_unvollstaendig', fehlt } : { beglaubigt: false, grund: 'nicht_beglaubigt' };
 }
 
-/** Die Testmail. Sie erklaert sich selbst - falls sie jemand anderer liest. */
-export function testMail({ absender, nummer, gesamt, konto }) {
+/**
+ * Die Testmail. Sie erklaert sich selbst - falls sie jemand anderer liest.
+ * Mit `nachtrag` ist es die fuer eine Domain, die erst nach dem Umstellen so
+ * weit war: da gibt es nichts mehr zu druecken.
+ */
+export function testMail({ absender, nummer, gesamt, konto, nachtrag = false }) {
   // Betreff nennt den Absender: so lassen sich fuenf Mails im Postfach abhaken.
   const wessen = konto?.name ? `„${konto.name}“` : 'eures Hauses';
   const absaetze = [
     `Diese Testmail kommt von ${absender}. Steht oben als Absender genau diese Adresse? Dann ist sie in Ordnung.`,
-    `Der Dienst der Webseite hat sie über das Brevo-Konto ${wessen} verschickt, um zu prüfen, ob der Versand klappt. Am laufenden Versand hat sich dabei noch nichts geändert.`,
-    `Sind alle ${gesamt} Testmails angekommen, drückt in der Wirt-Ansicht unter „haus → Mailversand“ auf „jetzt umstellen“. Diese Mail braucht keine Antwort.`
+    ...(nachtrag ? [
+      `Die Domain ${domainVon(absender)} ist jetzt auch im Brevo-Konto ${wessen} freigeschaltet. Nimmt Brevo alle ${gesamt} Testmails an, kommen ihre Mails ab sofort von der eigenen Adresse.`,
+      'Es ist nichts weiter zu tun, und diese Mail braucht keine Antwort.'
+    ] : [
+      `Der Dienst der Webseite hat sie über das Brevo-Konto ${wessen} verschickt, um zu prüfen, ob der Versand klappt. Am laufenden Versand hat sich dabei noch nichts geändert.`,
+      `Sind alle ${gesamt} Testmails angekommen, drückt in der Wirt-Ansicht unter „haus → Mailversand“ auf „jetzt umstellen“. Diese Mail braucht keine Antwort.`
+    ])
   ];
   return {
     betreff: `Testmail ${nummer} von ${gesamt} – Absender ${absender}`,
@@ -254,6 +292,28 @@ export function testMail({ absender, nummer, gesamt, konto }) {
       + absaetze.map(a => `<p style="margin:0 0 14px;font:400 15px/1.6 Helvetica,Arial,sans-serif;color:#11110f;">${escapeHtml(a)}</p>`).join('')
       + '</body></html>'
   };
+}
+
+/**
+ * Was bei eugen.family warten kann: alles, was bei Brevo oder im DNS liegt.
+ * Brevos eigene Eintraege fuer diese Domain gab es seit 18.11.2026 wochenlang
+ * nicht - und solange kam jede Reservierungsbestaetigung von einer privaten
+ * Adresse. Was am Schluessel liegt, haelt weiter auf: das behebt das Haus in
+ * einer Minute.
+ */
+const KANN_WARTEN = Object.freeze(['domain_fehlt', 'dns_unvollstaendig', 'nicht_beglaubigt']);
+
+/** Je Absenderadresse eine Testmail. Bricht bei der ersten ab, die Brevo nicht annimmt. */
+async function schickeTestmails({ schluessel, an, absender, konto, nachtrag, fetchImpl }) {
+  const schritte = [];
+  for (const [i, { email, name }] of absender.entries()) {
+    const inhalt = testMail({ absender: email, nummer: i + 1, gesamt: absender.length, konto, nachtrag });
+    const paket = brevoPaket({ absender: email, absenderName: name, an, betreff: inhalt.betreff, html: inhalt.html, text: inhalt.text });
+    const versand = await brevoRuf(schluessel, '/smtp/email', { methode: 'POST', koerper: paket, fetchImpl });
+    schritte.push({ was: 'testmail', absender: email, ok: versand.ok, grund: versand.ok ? null : versand.grund });
+    if (!versand.ok) return { grund: versand.grund, schritte };
+  }
+  return { grund: null, schritte };
 }
 
 /**
@@ -267,7 +327,9 @@ export function testMail({ absender, nummer, gesamt, konto }) {
  * sie von allen Adressen an, ist der Versand bewiesen - und das Haus sieht im
  * Postfach, ob jede mit ihrem richtigen Absender ankam.
  *
- * @returns {{ ok: boolean, grund?: string, schritte: object[], konto: object|null, domains: object[]|null }}
+ * `ersatz`: Domains, die noch fehlen und trotzdem nichts aufhalten (KANN_WARTEN).
+ *
+ * @returns {{ ok: boolean, grund?: string, schritte: object[], konto: object|null, domains: object[]|null, ersatz?: string[] }}
  */
 export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemVersand = null }) {
   const schritte = [];
@@ -287,6 +349,7 @@ export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemV
 
   const domainAntwort = await brevoRuf(schluessel, '/senders/domains', { fetchImpl });
   let domains = null;
+  const ersatz = [];
   if (domainAntwort.ok) {
     domains = bewerteDomains(domainAntwort.daten);
     if (!domains) {
@@ -304,12 +367,16 @@ export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemV
         if (b.beglaubigt) Object.assign(d, { beglaubigt: true, eben: true });
         else Object.assign(d, { grund: b.grund, fehlt: b.fehlt || [] });
       }
-      const schritt = { was: 'domain', name: d.name, ok: d.beglaubigt, grund: d.beglaubigt ? null : (d.grund || (d.da ? 'nicht_beglaubigt' : 'domain_fehlt')) };
+      if (!d.beglaubigt && !d.grund) d.grund = 'domain_fehlt';
+      const wartet = !d.beglaubigt && d.name !== PFLICHT_DOMAIN && KANN_WARTEN.includes(d.grund);
+      if (wartet) ersatz.push(d.name);
+      // ok: null - nicht in Ordnung, aber auch kein Hindernis.
+      const schritt = { was: 'domain', name: d.name, ok: wartet ? null : d.beglaubigt, grund: d.beglaubigt ? null : d.grund };
       if (d.eben) schritt.eben = true;
       if (d.fehlt?.length) schritt.fehlt = d.fehlt;
       schritte.push(schritt);
     }
-    const offen = domains.filter(d => !d.beglaubigt).map(d => d.grund || (d.da ? 'nicht_beglaubigt' : 'domain_fehlt'));
+    const offen = domains.filter(d => !d.beglaubigt && !ersatz.includes(d.name)).map(d => d.grund);
     if (offen.length) {
       // Was am Schluessel liegt, zuerst: es zu beheben, hilft bei beiden Domains.
       const grund = ['darf_nicht_beglaubigen', 'domain_fehlt', 'dns_unvollstaendig', 'nicht_beglaubigt'].find(g => offen.includes(g)) || offen[0];
@@ -325,14 +392,43 @@ export async function pruefeVersand({ schluessel, an, fetchImpl = fetch, vorDemV
   // Erst jetzt gehen Mails hinaus - und nur, wenn die Grenze es erlaubt.
   if (vorDemVersand && !(await vorDemVersand())) return ende('zu_oft', { konto: kontoInfo, domains });
 
-  for (const [i, absender] of TEST_ABSENDER.entries()) {
-    const inhalt = testMail({ absender: absender.email, nummer: i + 1, gesamt: TEST_ABSENDER.length, konto: kontoInfo });
-    const paket = brevoPaket({ absender: absender.email, absenderName: absender.name, an, betreff: inhalt.betreff, html: inhalt.html, text: inhalt.text });
-    const versand = await brevoRuf(schluessel, '/smtp/email', { methode: 'POST', koerper: paket, fetchImpl });
-    schritte.push({ was: 'testmail', absender: absender.email, ok: versand.ok, grund: versand.ok ? null : versand.grund });
-    if (!versand.ok) return ende(versand.grund, { konto: kontoInfo, domains });
+  const mails = await schickeTestmails({
+    schluessel, an, konto: kontoInfo, fetchImpl, absender: TEST_ABSENDER.filter(({ email }) => !ersatz.includes(domainVon(email)))
+  });
+  schritte.push(...mails.schritte);
+  // Ohne das Recht "Account" weiss der Dienst nicht, dass eugen.family noch
+  // fehlt, und verlangt sie. Mit dem Recht ginge es ohne sie: dann ist das der
+  // Handgriff, nicht die Domain.
+  if (mails.grund) return ende(!domains && mails.grund === 'absender_ungueltig' ? 'keine_berechtigung' : mails.grund, { konto: kontoInfo, domains });
+  return { ok: true, schritte, konto: kontoInfo, domains, ersatz };
+}
+
+/**
+ * Nach dem Umstellen: ist eine Domain, die damals noch fehlte, jetzt so weit?
+ * Dann beglaubigt der Dienst sie und schickt von ihren Adressen je eine
+ * Testmail an dasselbe Postfach. Fertig ist sie erst, wenn Brevo alle annimmt.
+ * `vorDemVersand` ist dieselbe Grenze fuer Testmails wie in pruefeVersand.
+ *
+ * @returns {{ fertig: string[], schritte: object[] }}
+ */
+export async function pruefeSpaeter({ schluessel, an, ersatz, konto = null, fetchImpl = fetch, vorDemVersand = null }) {
+  const fertig = [];
+  const schritte = [];
+  for (const name of ersatz) {
+    const b = await beglaubigeDomain(schluessel, name, { fetchImpl });
+    schritte.push({ was: 'domain', name, ok: b.beglaubigt || null, grund: b.beglaubigt ? null : b.grund, ...(b.fehlt?.length ? { fehlt: b.fehlt } : {}) });
+    if (!b.beglaubigt) continue;
+    if (vorDemVersand && !(await vorDemVersand())) {
+      schritte.push({ was: 'testmails', ok: false, grund: 'zu_oft' });
+      continue;
+    }
+    const mails = await schickeTestmails({
+      schluessel, an, konto, fetchImpl, nachtrag: true, absender: TEST_ABSENDER.filter(({ email }) => domainVon(email) === name)
+    });
+    schritte.push(...mails.schritte);
+    if (!mails.grund) fertig.push(name);
   }
-  return { ok: true, schritte, konto: kontoInfo, domains };
+  return { fertig, schritte };
 }
 
 /**
@@ -352,7 +448,8 @@ export function gueltigeEinrichtung(wert) {
   for (const zweck of Object.keys(HAUS_ABSENDER)) {
     if (!liesAdresse(absender[zweck]).ok) return null;
   }
-  return { ...wert, schluessel: schluessel.schluessel, absender };
+  const ersatz = HAUS_DOMAINS.filter(name => name !== PFLICHT_DOMAIN && Array.isArray(wert.ersatz) && wert.ersatz.includes(name));
+  return { ...wert, schluessel: schluessel.schluessel, absender, ersatz };
 }
 
 /** Eine bestandene Pruefung, die noch zum Umstellen reicht? */

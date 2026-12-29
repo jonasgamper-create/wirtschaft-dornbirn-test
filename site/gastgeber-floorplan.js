@@ -8,7 +8,7 @@ import { BIS_TAGESENDE, ELEMENTS, FLEX_STANDARD, FORMEN, GRID, METER_PRO_EINHEIT
 import { KARENZ_MINUTEN, assignTables, belegtBis, durationFor, occupiesAt, partyStatus, stamp } from './table-assignment.mjs?v=2dead16d';
 import { renderFloorplan } from './floorplan.js?v=f06f5e19';
 import { createHistory } from './plan-history.mjs?v=b86ccb46';
-import { apiAdresse, bleibVerbunden, hausToken, holeKarteInfo, holeTakeawayProtokoll, istOffen, karteAdresse, loescheKarte, schluesselAusAdresse, sendeAktion, sendeKarte, sendePlan, sendeReservierung, sendeTakeawayKarte, setzeToken } from './haus-api.js?v=ba79ed23';
+import { apiAdresse, bleibVerbunden, hausToken, holeKarteInfo, holeTakeawayProtokoll, istOffen, karteAdresse, loescheKarte, schluesselAusAdresse, sendeAktion, sendeKarte, sendePlan, sendeReservierung, sendeTakeawayKarte, setzeToken } from './haus-api.js?v=cb396279';
 
 const SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
 const store = window.WirtschaftData;
@@ -1506,6 +1506,13 @@ async function start() {
 
   byId('fpClearSeating').addEventListener('click', () => {
     if (!dayParties().length) return seatResult('Für diesen Tag ist nichts eingetragen.');
+    // Mit verbundenem Dienst liegt die Liste dort. Dieser Knopf kennt nur die
+    // Kopie im Browser; "geloescht" waere falsch, und mit der naechsten
+    // Aenderung staenden alle Namen wieder da.
+    if (dienst.an && (dienst.offen || hausToken())) {
+      return seatResult('Diese Reservierungen liegen im Reservierungsdienst, dieser Knopf löscht sie dort nicht. '
+        + 'Einzeln geht es mit „Entfernen“ in der Liste, der heutige Tag mit „Tag leeren“ in der Wirt-Ansicht.');
+    }
     if (!confirm(`Alle Reservierungen vom ${moment.date} mit Namen entfernen?`)) return;
     putParties(parties().filter(party => party.date !== moment.date));
     marked = null;
@@ -1537,14 +1544,11 @@ async function start() {
         ? 'Der Hausschlüssel stimmt nicht mehr. Bitte neu eintragen.'
         : 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
     }
-    if (Array.isArray(antwort.stand?.parties)) {
-      store.setParties(antwort.stand.parties);
-      paint();
-    }
+    uebernimm(antwort.stand);
     const anrufen = antwort.anrufen || [];
     sagen(`${antwort.abgesagt} Reservierung(en) abgesagt.`
       + (anrufen.length
-        ? ` Bitte noch anrufen: ${anrufen.map(gast => `${gast.name} (${gast.zeit}${gast.telefon ? `, ${gast.telefon}` : ', keine Nummer'})`).join(' · ')}`
+        ? ` Bitte noch verständigen: ${anrufen.map(gast => `${gast.name} (${gast.zeit}, ${gast.telefon || gast.email || 'keine Nummer'})`).join(' · ')}`
         : ' Alle Gäste wurden per Mail verständigt.'));
   });
 
@@ -1814,13 +1818,15 @@ async function start() {
       dienst.etage = buildFloorplan(current()).levels.find(l => l.id === stand.standardEtage)?.name || null;
     }
     if (!Array.isArray(stand?.parties)) return;
+    // Abgesagte bleiben draussen: ohne Tisch stuenden sie sonst als "offen" da.
+    const kommende = stand.parties.filter(party => party.status !== 'storniert');
     const state = store.load();
     const vorher = JSON.stringify(state.parties || []);
-    const nachher = JSON.stringify(stand.parties);
+    const nachher = JSON.stringify(kommende);
     if (vorher === nachher) return;
-    const neueOnline = stand.parties.filter(party => party.quelle === 'online'
+    const neueOnline = kommende.filter(party => party.quelle === 'online'
       && !(state.parties || []).some(alt => alt.id === party.id));
-    store.setParties(stand.parties);
+    store.setParties(kommende);
     paint();
     if (neueOnline.length) {
       const namen = neueOnline.map(party => `${party.name} (${party.guests}P, ${party.time})`).join(', ');
@@ -1996,7 +2002,7 @@ async function start() {
     hinweis.hidden = !dienst.offen;
     hinweis.textContent = 'Offener Betrieb: Diese Seite verlangt kein Passwort. '
       + 'Wer die Adresse kennt, sieht die Reservierungen mit Namen und kann einteilen. '
-      + 'Für den Testbetrieb so gewollt – vor echten Gästedaten bitte zusperren.';
+      + 'Vor echten Gästedaten bitte zusperren.';
 
     if (!dienst.offen && !hausToken()) {
       return dienstInfo('Dienst gefunden. Bitte einmal das Passwort eintragen, dann kommen Onlinebuchungen hier an.');

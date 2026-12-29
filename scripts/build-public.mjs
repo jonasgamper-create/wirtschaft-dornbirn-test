@@ -1,6 +1,7 @@
 import { access, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NICHT_FUER_GOOGLE } from './seiten-fuer-google.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'site');
@@ -77,7 +78,7 @@ await cp(source, output, {
 if (process.env.PUBLIC_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
   const entries = await readdir(output, { withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
+    if (!entry.isFile() || !entry.name.endsWith('.html') || NICHT_FUER_GOOGLE.includes(entry.name)) continue;
     const file = path.join(output, entry.name);
     const html = await readFile(file, 'utf8');
     await writeFile(file, html.replace(/<meta\s+name="robots"\s+content="noindex[^>]*>/gi, '<meta name="robots" content="index,follow">'));

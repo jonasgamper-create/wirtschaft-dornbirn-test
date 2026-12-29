@@ -3,10 +3,11 @@
 // schickt, waere schlimmer als keines.
 
 import {
-  apiAdresse, bestelleTakeaway, holeBestellStatus, holeMenueplan, holePushSchluessel,
+  apiAdresse, bestelleTakeaway, holeBestellStatus, holeGeschlossen, holeMenueplan, holePushSchluessel,
   holeTakeawayKarte, meldePushAb, meldePushAn,
-  holeKarteAusDatei, meldeMittagskarte,
-} from './haus-api.js?v=ba79ed23';
+  holeKarteAusDatei, meldeMittagskarte, neuAnEinemAnderenTag,
+} from './haus-api.js?v=cb396279';
+import { istOffenerTag, montagVon, naechsterOffenerTag, tagPlus } from './feiertage.mjs?v=e093f2cb';
 
 const byId = id => document.getElementById(id);
 
@@ -471,12 +472,27 @@ let vorbestellung = false;
  * leer, bis jemand wirklich etwas anderes will.
  */
 let wunschTag = '';
+/** Der Tag, fuer den Karte und Abholzeiten gerade dastehen - gewaehlt oder vom Dienst. */
+let bestellTag = '';
+/** Der Tageswechsel, dessen Antwort noch fehlt - die Bestellung wartet auf ihn. */
+let tagWechsel = null;
+/** Zaehlt die Tageswechsel: nur der letzte gilt. */
+let tagWahl = 0;
 /** Karte sichtbar, Bestellung aus - wenn die Gerichte aus der Datei kommen. */
 let nurAnsicht = false;
 /** Die Karte in ihren Gruppen (Wochengerichte, A la carte) wie beim Dienst. */
 let gruppen = [];
 
 start();
+neuAnEinemAnderenTag(() => !byId('taFertig').hidden || posten().length > 0);
+// Angefangen und ueber Nacht liegen gelassen: neu geladen wird dann nicht. Aber aus
+// "morgen" ist heute geworden und aus "heute" gestern. Der Tag wird noch einmal
+// gefragt: geht er nicht mehr, steht der Grund da. Name und Telefon bleiben.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || tagWechsel || !bestellTag) return;
+  const vorbei = new Date(`${bestellTag}T23:59:59`) < new Date();
+  if (vorbei || (vorbestellung && tagesName(bestellTag) === 'heute')) tagWechsel = waehleTag(bestellTag);
+});
 
 async function start() {
   const dienstDa = Boolean(await apiAdresse());
@@ -494,7 +510,9 @@ async function start() {
   // Erst der Dienst, dann die Datei. Ohne Dienst gibt es keine Bestellung,
   // aber die Karte steht trotzdem - das ist der Grund, warum jemand die Seite
   // aufruft.
-  let antwort = dienstDa ? await holeTakeawayKarte() : null;
+  // Die zugesperrten Tage gleich dazu: der Wochenstreifen soll keinen Tag
+  // anbieten, an dem nicht gekocht wird.
+  let [antwort, zu] = dienstDa ? await Promise.all([holeTakeawayKarte(), holeGeschlossen()]) : [];
   const dienstHatKarte = Boolean(antwort?.ok && Array.isArray(antwort.gerichte) && antwort.gerichte.length);
   if (!dienstHatKarte) antwort = await holeKarteAusDatei();
   if (!antwort?.ok || !Array.isArray(antwort.gerichte) || !antwort.gerichte.length) return;
@@ -504,7 +522,7 @@ async function start() {
   // oder am Sonntag nachschaut, will wissen, was es gibt; eine Seite, die
   // dann nur "geschlossen" sagt, verschweigt genau das, wofuer man
   // hergekommen ist. Zu ist nur das Bestellen, nicht die Karte.
-  zeigeTage();
+  zeigeTage(antwort, zu?.tage);
   uebernimmKarte(antwort);
   // Das Formular steht immer da - es ist der Bestellweg. Ohne laufenden
   // Hausdienst wird es beim offiziellen Lieferservice abgeschlossen.
@@ -582,6 +600,7 @@ function uebernimmTag(antwort) {
   vorbestellung = typeof antwort.vorbestellung === 'boolean'
     ? antwort.vorbestellung
     : (!werktag || minuten > BESTELLSCHLUSS);
+  bestellTag = antwort.bestelltag || '';
 
   // Der Erklaersatz gilt nur, wenn der Dienst den Tag gewaehlt hat. Hat der
   // Gast selbst uebermorgen eingetragen, waere "Die Kueche ist fuer heute
@@ -657,7 +676,7 @@ function markiereVolleSlots(slots) {
 /** Die Slot-Belegung neu holen - nach einer Ablehnung und nach dem Bestellen. */
 async function ladeSlots() {
   const antwort = await holeTakeawayKarte(wunschTag);
-  if (antwort?.ok) markiereVolleSlots(antwort.slots);
+  if (antwort?.ok && antwort.bestelltag === bestellTag) markiereVolleSlots(antwort.slots);
 }
 
 // ---- Der Abholtag ----------------------------------------------------------
@@ -686,7 +705,7 @@ function richteDatumEin(antwort) {
   if (DATUM_MUSTER.test(String(antwort.frueheste || ''))) feld.min = antwort.frueheste;
   if (DATUM_MUSTER.test(String(antwort.spaeteste || ''))) feld.max = antwort.spaeteste;
   feld.value = '';
-  sagDatum(antwort);
+  sagDatum(antwort.bestelltag);
 
   // Der Kalender soll aufgehen, wenn man das Feld antippt - nicht nur beim
   // winzigen Symbol am Rand. Auf dem Telefon macht das der Browser von selbst,
@@ -696,20 +715,16 @@ function richteDatumEin(antwort) {
   feld.addEventListener('click', oeffne);
   feld.addEventListener('focus', oeffne);
 
-  feld.addEventListener('change', () => waehleTag(feld.value));
-  byId('taDatumZurueck')?.addEventListener('click', () => { feld.value = ''; waehleTag(''); });
+  feld.addEventListener('change', () => {
+    byId('taErgebnis').hidden = true;
+    tagWechsel = waehleTag(feld.value);
+  });
+  byId('taDatumZurueck')?.addEventListener('click', () => { feld.value = ''; tagWechsel = waehleTag(''); });
 }
 
 /** Was unter dem Feld steht: welcher Tag jetzt gilt - und warum. */
-function sagDatum(antwort, fehler = '') {
-  // Was nach einer Ablehnung weiter gilt, ist der zuletzt gueltige Tag - nicht
-  // der Standardtag aus der Antwort. Sonst stand nach einem Fehlgriff "Es gilt
-  // weiter morgen", waehrend im Feld noch der gewaehlte Mittwoch stand.
-  const gueltig = fehler ? (wunschTag || antwort?.bestelltag) : antwort?.bestelltag;
-  const gilt = gueltig ? tagesName(gueltig) : null;
-  byId('taDatumInfo').textContent = fehler
-    ? `${fehler}${gilt ? ` Es gilt weiter ${gilt}.` : ''}`
-    : `Deine Bestellung läuft auf ${gilt || (wunschTag ? tagesName(wunschTag) : 'den nächsten Kochtag')}.`;
+function sagDatum(tag, fehler = '') {
+  byId('taDatumInfo').textContent = `${fehler ? `${fehler} ` : ''}Deine Bestellung läuft auf ${tag ? tagesName(tag) : 'den nächsten Kochtag'}.`;
   byId('taDatumInfo').dataset.art = fehler ? 'fehler' : '';
   const zurueck = byId('taDatumZurueck');
   if (zurueck) zurueck.hidden = !wunschTag;
@@ -719,32 +734,55 @@ function sagDatum(antwort, fehler = '') {
  * Einen Abholtag waehlen - oder das Feld wieder leeren. Geprueft wird beim
  * Dienst, nicht hier: er kennt die Feiertage und die Sperren des Wirts. Geht
  * der Tag nicht, bleibt der bisherige gueltig und die Seite sagt, warum.
+ *
+ * Streifen, Gerichte, Zeiten und Bestellung reden immer vom selben Tag. Bis
+ * 27.12.2026 war nach einem Aussetzer im Netz Mittwoch markiert, und bestellt
+ * wurde fuer Dienstag.
  */
 async function waehleTag(wert) {
   const gewuenscht = DATUM_MUSTER.test(String(wert || '')) ? wert : '';
+  const meine = ++tagWahl;
   const antwort = await holeTakeawayKarte(gewuenscht);
-  if (!antwort?.ok) {
-    byId('taDatumInfo').textContent = 'Der Tag ließ sich gerade nicht prüfen. Bitte gleich noch einmal versuchen.';
-    byId('taDatumInfo').dataset.art = 'fehler';
-    return;
+  // Der Streifen bot einen Tag an, der nicht mehr geht: er ist von gestern, von
+  // letzter Woche, oder das Haus hat eben zugesperrt. Dann wird er neu gezeichnet.
+  const zu = antwort?.wunschGrund ? await holeGeschlossen() : null;
+  // Schnell hintereinander gewaehlt: die Antworten koennen sich ueberholen.
+  if (meine !== tagWahl) return;
+  tagWechsel = null;
+
+  let fehler = '';
+  if (!antwort?.ok) fehler = 'Der Tag ließ sich gerade nicht prüfen. Bitte gleich noch einmal versuchen.';
+  else if (gewuenscht && antwort.wunschGrund) fehler = DATUM_GRUENDE[antwort.wunschGrund] || 'An diesem Tag geht es leider nicht.';
+
+  if (!fehler) wunschTag = gewuenscht;
+  // Der bisherige Tag ist inzwischen selbst vorbei: dann gilt der des Dienstes.
+  else if (wunschTag < (antwort?.bestelltag || '')) wunschTag = '';
+  byId('taDatum').value = wunschTag;
+  if (zu) {
+    zeigeTage(antwort, zu.tage);
+    richteStreifenNachDienst(null, antwort.vorbestellung);
   }
-  if (gewuenscht && antwort.wunschGrund) {
-    byId('taDatum').value = wunschTag;
-    markiereTag(wunschTag || antwort.bestelltag || '');
-    sagDatum(antwort, DATUM_GRUENDE[antwort.wunschGrund] || 'An diesem Tag geht es leider nicht.');
-    return;
+
+  const gilt = wunschTag || antwort?.bestelltag || bestellTag;
+  const andererTag = gilt !== bestellTag;
+  if (andererTag || (!fehler && antwort.vorbestellung !== vorbestellung)) {
+    const zeit = abholung;
+    uebernimmTag(antwort);
+    // Derselbe Tag, nur ist aus morgen heute geworden: die gewaehlte Zeit bleibt.
+    // 11:30 stand von selbst da, das heisst heute "so bald wie moeglich".
+    if (!andererTag && zeit !== '11:30') waehleZeit(zeit);
+    // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
+    // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
+    // neuen nicht - die Mengen fangen von vorn an. Geleert wird zuletzt: steht der
+    // Cursor noch in einem Mengenfeld, schreibt es sich beim Verschwinden ein.
+    if (andererTag && Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
+      uebernimmKarte(antwort);
+      mengen.clear();
+      zeigeSumme();
+    }
   }
-  wunschTag = gewuenscht;
-  uebernimmTag(antwort);
-  // Ein anderer Tag, ein anderes Tagesgericht: die Karte kommt vom Dienst
-  // fuer genau diesen Tag. Was fuer den alten Tag gewaehlt war, gibt es am
-  // neuen nicht - die Mengen fangen von vorn an.
-  if (Array.isArray(antwort.gruppen) && antwort.gruppen.length) {
-    mengen.clear();
-    uebernimmKarte(antwort);
-    zeigeSumme();
-  }
-  sagDatum(antwort);
+  markiereTag(gilt);
+  sagDatum(gilt, fehler);
 }
 
 /**
@@ -912,13 +950,16 @@ function zeigeZeiten(minuten) {
     sofort.dataset.abholung = 'sofort';
     sofort.textContent = 'So bald wie möglich';
     kasten.append(sofort);
+    // Was markiert ist, wird auch bestellt: nach einem Blick auf morgen stand
+    // hier sonst noch dessen Zeit, und die Bestellung ging auf 11:30 Uhr.
+    abholung = 'sofort';
   }
 
   // Vorbestellung: das ganze Fenster ab 11:30 steht offen, die heutige Uhr
   // spielt keine Rolle mehr.
   const fruehestens = vorbestellung
     ? 11 * 60 + 30
-    : Math.max(Math.ceil((minuten + VORLAUF) / 15) * 15, 12 * 60);
+    : Math.max(Math.ceil((minuten + VORLAUF) / 15) * 15, 11 * 60 + 30);
   for (let zeit = fruehestens; zeit <= LETZTE_ABHOLUNG; zeit += 15) {
     const slot = document.createElement('button');
     slot.type = 'button';
@@ -954,17 +995,24 @@ function zeigeZeiten(minuten) {
   kasten.dataset.hoert = '1';
   kasten.addEventListener('click', event => {
     const gewaehlt = event.target.closest('[data-abholung]');
-    if (!gewaehlt) return;
-    abholung = gewaehlt.dataset.abholung;
-    kasten.querySelectorAll('[data-abholung]').forEach(andere =>
-      andere.setAttribute('aria-checked', String(andere === gewaehlt)));
+    if (gewaehlt) waehleZeit(gewaehlt.dataset.abholung);
   });
+}
+
+/** Geht die Zeit nicht mehr, ist keine gewaehlt - der Bestellknopf fragt dann danach. */
+function waehleZeit(zeit) {
+  abholung = zeit;
+  for (const knopf of document.querySelectorAll('#taZeiten [data-abholung]')) {
+    knopf.setAttribute('aria-checked', String(knopf.dataset.abholung === zeit && !('voll' in knopf.dataset)));
+  }
 }
 
 function posten() {
   return karte
     .filter(gericht => (mengen.get(gericht.id) || 0) > 0)
-    .map(gericht => ({ id: gericht.id, menge: mengen.get(gericht.id) }));
+    // Name und Preis gehen mit: hat das Haus die Karte inzwischen gewechselt,
+    // merkt es der Dienst und bestellt nichts anderes als das Gezeigte.
+    .map(gericht => ({ id: gericht.id, name: gericht.name, preis: gericht.preis, menge: mengen.get(gericht.id) }));
 }
 
 function zeigeSumme() {
@@ -1015,7 +1063,7 @@ function sag(text, art = 'info') {
  * nicht doppelt. Sobald der Gast etwas aendert (Gericht, Zeit, Tag, Feld),
  * wird er wieder zum Bestellknopf.
  */
-const KNOPF_TEXT = byId('taBestellen')?.textContent || 'Bestellung aufgeben';
+const KNOPF_TEXT = byId('taBestellen')?.textContent || 'Zahlungspflichtig bestellen';
 let bestellt = false;
 function dankeAmKnopf() {
   const knopf = byId('taBestellen');
@@ -1085,6 +1133,19 @@ function markiereFehlend(fehlt) {
 }
 
 byId('taBestellen')?.addEventListener('click', async () => {
+  // Der neue Abholtag ist noch unterwegs: erst wissen, was fuer ihn gilt.
+  // Sonst ging die Bestellung auf den alten.
+  if (tagWechsel) {
+    const wahl = tagWahl;
+    sag('Einen Moment, der Abholtag wird noch geprüft …');
+    while (tagWechsel) await tagWechsel;
+    // Inzwischen einen anderen Tag angetippt: der Druck galt nicht ihm. Oder
+    // zweimal gedrueckt: einer der beiden bestellt schon.
+    if (wahl !== tagWahl || byId('taBestellen').disabled) return;
+    const info = byId('taDatumInfo');
+    if (info.dataset.art === 'fehler') return sag(info.textContent, 'fehler');
+  }
+
   // Vor- und Nachname sind zwei Pflichtfelder - in der Kueche und in der
   // Mail gehoert der ganze Name dazu, nicht nur der Nachname.
   const name = `${(byId('taVorname')?.value || '').trim()} ${byId('taName').value.trim()}`.trim();
@@ -1105,7 +1166,10 @@ byId('taBestellen')?.addEventListener('click', async () => {
   // "fertig" per Mail. Bisher blieb das Feld auf der Seite liegen und ging
   // nie mit - der Gast tippte es umsonst.
   const email = (byId('taMail')?.value || '').trim();
-  const antwort = await bestelleTakeaway({ name, telefon, email, posten: posten(), abholung, datum: wunschTag });
+  // Immer mit dem Tag, der auf der Seite steht. Bis 27.12.2026 ging nur ein
+  // selbst gewaehlter mit: wer die Karte um 13:40 Uhr oeffnete und um 13:50 Uhr
+  // bestellte, bekam das Gericht von heute fuer morgen.
+  const antwort = await bestelleTakeaway({ name, telefon, email, posten: posten(), abholung, datum: wunschTag || bestellTag });
   knopfSenden.disabled = false;
   if (antwort?.ok) dankeAmKnopf();
   // Das Haekchen fuer die Mittagskarte war bis 22.09. an nichts angeschlossen:
@@ -1130,10 +1194,10 @@ byId('taBestellen')?.addEventListener('click', async () => {
       // Abschicken kann der Wirt zugesperrt oder der Bestellschluss
       // vorbeigezogen sein.
       datum: 'Dieses Abholdatum können wir nicht lesen. Bitte noch einmal wählen.',
-      vergangen: 'Der gewählte Abholtag ist vorbei. Bitte einen kommenden Tag wählen.',
+      vergangen: 'Der gewählte Abholtag ist vorbei. Bitte lade die Seite neu und wähle einen kommenden Tag.',
       zu_weit: 'So weit im Voraus nehmen wir noch keine Bestellungen an. Bitte einen näheren Tag wählen.',
       geschlossen: 'An diesem Tag haben wir zu. Bitte einen anderen Abholtag wählen.',
-      karte: 'Die Karte wird gerade gewechselt. Versuch’ es gleich noch einmal.',
+      karte: 'Die Karte hat sich inzwischen geändert. Bitte lade die Seite neu und wähle noch einmal.',
       zu_viele: 'Gerade kommen sehr viele Bestellungen. Bitte ruf’ uns kurz an.',
       netz: 'Die Verbindung hat nicht geklappt. Bitte ruf’ uns kurz an: +43 (0)5572 20 540.'
     };
@@ -1141,11 +1205,15 @@ byId('taBestellen')?.addEventListener('click', async () => {
     // freien Zeiten stehen in der Antwort - sie zu verschweigen hiesse, den
     // Gast raten zu lassen.
     if (antwort?.grund === 'slot_voll') {
+      const zeit = abholung;
       await ladeSlots();
+      // Die Seite kreuzt dann von selbst die erste freie Zeit an - 11:30 statt
+      // 13:00. Hier waehlt der Gast.
+      if (abholung !== zeit) document.querySelector('#taZeiten [aria-checked="true"]')?.setAttribute('aria-checked', 'false');
       const frei = (antwort.frei || []).join(', ');
       return sag(frei
-        ? `Um ${abholung} Uhr ist die Küche schon ausgelastet. Frei wäre es um ${frei} – wähl’ einfach eine andere Zeit.`
-        : 'Für heute ist die Küche ausgelastet. Ruf’ uns kurz an: +43 (0)5572 20 540.', 'warnung');
+        ? `${zeit === 'sofort' ? 'Für „So bald wie möglich“' : `Um ${zeit} Uhr`} ist die Küche schon ausgelastet. Frei wäre es um ${frei} – wähl’ einfach eine andere Zeit.`
+        : `Für ${tagesName(bestellTag)} ist die Küche ausgelastet. Ruf’ uns kurz an: +43 (0)5572 20 540.`, 'warnung');
     }
     return sag(gruende[antwort?.grund] || 'Das hat nicht geklappt. Bitte ruf’ uns kurz an: +43 (0)5572 20 540.', 'fehler');
   }
@@ -1182,8 +1250,14 @@ byId('taBestellen')?.addEventListener('click', async () => {
  * der als naechstes gekocht wird; vergangene Tage stehen grau da statt zu
  * fehlen, damit die Woche als Woche lesbar bleibt. Die Wahl schreibt in das
  * Abholfeld - es gibt nur EINEN Tag, nicht zwei, die auseinanderlaufen.
+ *
+ * Welche Woche das ist, sagt der Dienst (`bestelltag`). Bis 27.12.2026 stand
+ * hier immer die laufende: im Urlaub - und jeden Freitag nach Bestellschluss -
+ * eine Woche, in der man nichts mehr bestellen konnte, waehrend die Bestellung
+ * schon auf die naechste lief. Feiertage und zugesperrte Tage standen mit
+ * Gericht und Preis da und sagten erst nach dem Antippen "haben wir zu".
  */
-function zeigeTage() {
+function zeigeTage({ bestelltag, spaeteste }, geschlossen = []) {
   const streifen = byId('taTage');
   if (!streifen) return;
   streifen.textContent = '';
@@ -1193,27 +1267,27 @@ function zeigeTage() {
   const jetzt = new Date();
   const heute = alsWert(jetzt);
 
-  // Montag der laufenden Woche; am Wochenende der Montag danach.
-  const montag = new Date(jetzt);
-  const wochentag = montag.getDay();
-  if (wochentag === 0) montag.setDate(montag.getDate() + 1);
-  else if (wochentag === 6) montag.setDate(montag.getDate() + 2);
-  else montag.setDate(montag.getDate() - (wochentag - 1));
+  const montag = montagVon(bestelltag || naechsterOffenerTag(heute, geschlossen));
 
   const knoepfe = [];
   for (let i = 0; i < 5; i++) {
-    const tag = new Date(montag);
-    tag.setDate(montag.getDate() + i);
-    const wert = alsWert(tag);
+    const wert = tagPlus(montag, i);
+    const tag = new Date(`${wert}T12:00:00`);
+    const zu = wert >= heute && !istOffenerTag(wert, geschlossen);
+    // Nach einem langen Urlaub reicht der Vorlauf nicht bis Freitag. Der Dienst
+    // nennt die Grenze; der Tag, auf den er selbst zeigt, geht immer.
+    const zuWeit = !zu && wert > (spaeteste || wert) && wert !== bestelltag;
     const knopf = document.createElement('button');
     knopf.type = 'button';
     knopf.className = 'ta-tag';
     knopf.dataset.wert = wert;
-    knopf.disabled = wert < heute;
+    knopf.disabled = wert < heute || zu || zuWeit;
+    if (zu) knopf.dataset.zu = '';
     const name = document.createElement('b');
     name.textContent = tag.toLocaleDateString('de-AT', { weekday: 'long' });
     const datum = document.createElement('span');
-    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' });
+    datum.textContent = tag.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' })
+      + (zu ? ' · geschlossen' : '') + (zuWeit ? ' · noch nicht bestellbar' : '');
     knopf.append(name, datum);
     knopf.setAttribute('aria-pressed', 'false');
     knopf.addEventListener('click', () => setzeTagAusStreifen(wert));
@@ -1234,10 +1308,7 @@ function zeigeTage() {
     feld.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
-  // Aendert der Gast das Datumsfeld selbst, wandert die Markierung mit.
   const feld = byId('taDatum');
-  feld?.addEventListener('change', () => markiere(feld.value));
-
   // Der erste offene Tag steht vorgewaehlt da - ohne Formular ist er die
   // einzige Stelle, an der ein Tag ueberhaupt festgehalten wird.
   const ersterOffener = knoepfe.find(k => !k.disabled);
@@ -1246,9 +1317,8 @@ function zeigeTage() {
   // Die Woche als Karte: jedes Tageskaestchen traegt sein Wochengericht mit
   // dem Preis rechts daneben - der Gast sieht die ganze Woche auf einen
   // Blick, nicht nur den gewaehlten Tag. Die Gerichte kommen aus dem
-  // Menueplan des Hauses; passt dessen Woche nicht zum Streifen (z. B. am
-  // Wochenende vor der Veroeffentlichung), bleibt das Kaestchen ehrlich leer.
-  zeigeWochengerichte(knoepfe, alsWert(montag));
+  // Menueplan des Hauses.
+  zeigeWochengerichte(knoepfe, montag);
 
   // Der Dienst weiss es besser: sagt er "Vorbestellung, Bestelltag X",
   // wandert die Markierung auf X und heute wird gesperrt. Vorher stand die
@@ -1268,17 +1338,23 @@ function zeigeTage() {
 /**
  * Das Wochengericht in jedes Tageskaestchen schreiben: Name links, Preis
  * rechts. Der Menueplan ist dieselbe Quelle wie Mittagskarte und Faltblatt -
- * eine Woche, eine Wahrheit. Ohne veroeffentlichten Plan oder bei einer
- * anderen Woche bleibt der Streifen wie bisher: nur die Tage.
+ * eine Woche, eine Wahrheit. Bis das Haus die neue Woche veroeffentlicht,
+ * gelten die Gerichte der alten weiter: so verkauft sie auch der Dienst. Bis
+ * 27.12.2026 blieben die Kaestchen am Freitagnachmittag leer, waehrend das
+ * Gericht darunter bestellbar war. Ohne Plan, oder wenn er erst ab einer
+ * spaeteren Woche gilt, stehen nur die Tage da.
  */
 async function zeigeWochengerichte(knoepfe, streifenMontag) {
   const antwort = await holeMenueplan().catch(() => null);
   const plan = antwort?.ok ? antwort.plan : null;
-  if (!plan || plan.montag !== streifenMontag || !Array.isArray(plan.tage)) return;
+  if (!plan || plan.montag > streifenMontag || !Array.isArray(plan.tage)) return;
+  // Was nur am Tisch zu haben ist, steht hier nicht - bestellen laesst es
+  // sich nicht (server/src/menueplan.mjs nimmt dieselbe Regel).
+  const zumMitnehmen = liste => (Array.isArray(liste) ? liste : [])
+    .filter(gericht => gericht?.name && gericht.takeaway !== false);
   // Vital und Vegi gelten die ganze Woche - sie stehen als leise Begleiter
   // unter dem Tagesgericht in jedem Kaestchen (Wunsch vom 09.09.).
-  const begleiter = (Array.isArray(plan.vital) ? plan.vital : [])
-    .filter(extra => extra?.name);
+  const begleiter = zumMitnehmen(plan.vital);
 
   const gerichtZeile = (titel, wert, leise = false) => {
     const zeile = document.createElement('span');
@@ -1292,13 +1368,15 @@ async function zeigeWochengerichte(knoepfe, streifenMontag) {
   };
 
   knoepfe.forEach((knopf, index) => {
-    const gericht = plan.tage[index]?.gerichte?.[0];
-    if (!gericht?.name) return;
-    // "mittagsgericht:" ist im Kaestchen Rauschen - der Streifen heisst schon so.
-    knopf.append(gerichtZeile(
-      String(gericht.name).replace(/^mittagsgericht:\s*/i, ''),
-      Number(gericht.preis ?? plan.preise?.mittag)
-    ));
+    if ('zu' in knopf.dataset) return;
+    // An manchen Tagen gibt es zwei Tagesgerichte - beide stehen da.
+    for (const gericht of zumMitnehmen(plan.tage[index]?.gerichte)) {
+      knopf.append(gerichtZeile(
+        // "mittagsgericht:" ist im Kaestchen Rauschen - der Streifen heisst schon so.
+        String(gericht.name).replace(/^mittagsgericht:\s*/i, ''),
+        Number(gericht.preis ?? plan.preise?.mittag)
+      ));
+    }
     for (const extra of begleiter) {
       knopf.append(gerichtZeile(
         String(extra.name),

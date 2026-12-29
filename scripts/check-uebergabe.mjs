@@ -21,8 +21,17 @@ const punkte = [
   })()],
   ['Bestellmeldung an den Service (TAKEAWAY_MAIL)', /"TAKEAWAY_MAIL": "service@wirtschaft-dornbirn\.at"/.test(wrangler)],
   ['Seite unter der eigenen Domain (GAESTE_SEITE)', /"GAESTE_SEITE": "https:\/\/(www\.)?wirtschaft-dornbirn\.at"/.test(wrangler)],
+  // Bleibt nach dem Umzug bewusst offen: scripts/umstellen.mjs nimmt keine
+  // Adresse heraus. Von Hand, wenn kein Geraet des Hauses und keine gedruckte
+  // Karte die alte Adresse mehr braucht (docs/uebergabe-wirtschaft.md, Etappe 7).
   ['Keine Test- oder GitHub-Adresse mehr erlaubt (ALLOWED_ORIGINS)', !/pages\.dev|github\.io/.test((wrangler.match(/"ALLOWED_ORIGINS": "([^"]*)"/) || [])[1] || '')],
-  ['QR-Codes zeigen auf die eigene Domain', /wirtschaft-dornbirn\.at\//.test(qr) && !/pages\.dev|github\.io/.test(qr)],
+  // Nur die Ziele zaehlen. Bis 22.12.2026 wurde die ganze Datei durchsucht -
+  // und ihr Hinweistext nennt die frueheren Adressen (github.io, pages.dev):
+  // der Punkt waere auch nach dem Umzug fuer immer offen geblieben.
+  ['QR-Codes zeigen auf die eigene Domain', (() => {
+    const ziele = Object.entries(JSON.parse(qr)).filter(([name]) => !name.startsWith('_')).map(([, ziel]) => String(ziel?.url || ''));
+    return ziele.length > 0 && ziele.every(url => /^https:\/\/(www\.)?wirtschaft-dornbirn\.at\//.test(url));
+  })()],
   ['Quelle neuer Abende ist nicht die abgeloeste WordPress-Eventseite', !/'https:\/\/wirtschaft-dornbirn\.at\/event\/'/.test(ticketist)]
 ];
 

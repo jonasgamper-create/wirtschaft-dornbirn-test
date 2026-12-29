@@ -7,7 +7,7 @@
   async function dienst() {
     try {
       const daten = await fetch('data/haus.json?t=' + Date.now(), { cache: 'no-store' }).then(a => a.json());
-      const adresse = String((window.WIRTSCHAFT_PROBE && daten?.probe) || daten?.api || '').trim().replace(/\/+$/, '');
+      const adresse = String((window.WIRTSCHAFT_PROBE ? daten?.probe : daten?.api) || '').trim().replace(/\/+$/, '');
       return /^https:\/\//.test(adresse) ? adresse : '';
     } catch { return ''; }
   }

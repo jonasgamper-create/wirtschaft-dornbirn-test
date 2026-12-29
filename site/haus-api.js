@@ -17,7 +17,7 @@ export async function apiAdresse() {
   // In der Einzeldatei steht die Adresse im Dokument: sie liegt allein unter
   // /tischplan/ und kann data/haus.json nicht nachladen.
   const haus = window.WIRTSCHAFT_HAUS;
-  const eingebettet = String((window.WIRTSCHAFT_PROBE && haus?.probe) || haus?.api || '').trim().replace(/\/+$/, '');
+  const eingebettet = String((window.WIRTSCHAFT_PROBE ? haus?.probe : haus?.api) || '').trim().replace(/\/+$/, '');
   if (eingebettet) {
     gemerkt = /^https?:\/\//.test(eingebettet) ? eingebettet : '';
     return gemerkt;
@@ -26,7 +26,7 @@ export async function apiAdresse() {
     const antwort = await fetch(`${KONFIG}?t=${Date.now()}`, { cache: 'no-store' });
     const daten = await antwort.json();
     // Im Probemodus der Testdienst, sonst der echte (siehe probe.js).
-    const adresse = String((window.WIRTSCHAFT_PROBE && daten?.probe) || daten?.api || '').trim().replace(/\/+$/, '');
+    const adresse = String((window.WIRTSCHAFT_PROBE ? daten?.probe : daten?.api) || '').trim().replace(/\/+$/, '');
     gemerkt = /^https?:\/\//.test(adresse) ? adresse : '';
   } catch {
     gemerkt = '';
@@ -187,6 +187,32 @@ export async function istOffen() {
   return antwort?.offen === true;
 }
 
+/**
+ * Handys halten offene Seiten tagelang. Kommt der Gast an einem anderen Tag
+ * zurueck, steht "heute" noch fuer damals - dann laedt die Seite neu, ausser er
+ * hat schon etwas angefangen: getippt (ein Tag oder ein Abend aus der Liste allein
+ * zaehlt nicht, der ist schnell neu gewaehlt) oder was die Seite selbst nennt.
+ *
+ * Ein Handy, das gerade aufwacht, hat oft noch kein Netz. Neu geladen wird
+ * deshalb erst, wenn die Seite zu haben ist; sonst stuende statt ihr die
+ * Fehlerseite des Browsers da.
+ */
+export function neuAnEinemAnderenTag(angefangen = () => false) {
+  const geladen = new Date().toDateString();
+  let getippt = false;
+  let uhr = 0;
+  document.addEventListener('input', ereignis => { if (!['date', 'select-one'].includes(ereignis.target.type)) getippt = true; });
+  const bleibt = () => document.hidden || new Date().toDateString() === geladen || getippt || angefangen();
+  const pruefe = async () => {
+    clearTimeout(uhr);
+    if (bleibt()) return;
+    const da = await fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(antwort => antwort.ok, () => false);
+    if (!da) uhr = setTimeout(pruefe, 5000);
+    else if (!bleibt()) location.reload();
+  };
+  document.addEventListener('visibilitychange', pruefe);
+}
+
 /** Was ist an diesem Tag noch frei? Oeffentlich, ohne Namen. */
 export const holeFrei = (datum, personen) =>
   ruf(`/api/frei?datum=${encodeURIComponent(datum)}&personen=${encodeURIComponent(personen)}`);
@@ -294,7 +320,12 @@ export const leereTag = token => ruf('/api/tag/leeren', { methode: 'POST', koerp
 export const stelleTagWiederHer = token =>
   ruf('/api/tag/wiederherstellen', { methode: 'POST', koerper: {}, token });
 
-export const holeStand = token => ruf('/api/stand', { token });
+/**
+ * Der Stand beim Laden der Seite. Die Rolle entscheidet wie beim Live-Draht,
+ * was mitkommt - sonst laedt die Kueche beim Oeffnen einmal alles.
+ */
+export const holeStand = (token, rolle = 'haus') =>
+  ruf(`/api/stand?rolle=${encodeURIComponent(rolle)}`, { token });
 
 /** Der Monat in Zahlen - anonym gezaehlt, nur mit Hausschluessel lesbar. */
 export const holeZahlen = (monat, token) =>
@@ -467,6 +498,10 @@ export const pruefeMailversand = (token, schluessel, an) =>
 export const stelleMailversandUm = (token, id) => ruf('/api/mail/versand/umstellen', { methode: 'POST', koerper: { id }, token });
 export const brecheMailversandAb = token => ruf('/api/mail/versand/abbrechen', { methode: 'POST', koerper: {}, token });
 export const mailversandZurueck = token => ruf('/api/mail/versand/zurueck', { methode: 'POST', koerper: {}, token });
+/** Fehlte beim Umstellen noch eine Domain bei Brevo: ist sie jetzt so weit? */
+export const seheMailversandNach = token => ruf('/api/mail/versand/nachsehen', { methode: 'POST', koerper: {}, token });
+/** Tageszettel, Wochenbericht oder Wochenkarte sofort statt zur gewohnten Zeit. */
+export const schickeJetzt = (token, was) => ruf(`/api/${was}`, { methode: 'POST', koerper: {}, token });
 
 export const sendeMittagWartelisteAktion = (token, befehl) =>
   ruf('/api/warteliste/aktion', { methode: 'POST', koerper: befehl, token });

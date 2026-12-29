@@ -9,7 +9,7 @@ import {
   OFFEN_TAGE, WORTLAUT, bestaetige, empfaenger, machEintrag, pruefeAnmeldung,
   raeumeAufOffene, sperrschluessel
 } from '../server/src/newsletter.mjs';
-import { absage, baueTermin, bestaetigung, brevoPaket, newsletterFrage } from '../server/src/mail.mjs';
+import { absage, baueTermin, bestaetigung, brevoPaket, newsletterFrage, tageszettelMail, wartelisteFreiMail, wochenberichtMail } from '../server/src/mail.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -172,9 +172,12 @@ check('Newsletter hat eine eigene Tabelle', /CREATE TABLE IF NOT EXISTS newslett
 check('Sperrliste hat eine eigene Tabelle', /CREATE TABLE IF NOT EXISTS sperrliste/.test(dienst));
 check('Der Token verlaesst den Dienst nicht', /const ohneGeheimnis/.test(dienst));
 // Der Bildschirm im Eingang haengt am selben Draht wie das Cockpit - aber
-// nicht an denselben Daten.
+// nicht an denselben Daten. Was er bekommt, ist aufgezaehlt: kein Rest, in dem
+// etwas mitreisen koennte.
+const fuerSchirm = dienst.match(/const \{ ([\w, ]+) \} = party;\n\s*return \{ \1 \};/)?.[1].split(', ') || [];
 check('Der Schirm bekommt keine Kontaktdaten',
-  /rolle === 'schirm'/.test(dienst) && /const \{ kontakt, gastSchluessel, \.\.\.rest \} = party/.test(dienst));
+  /rolle === 'schirm'/.test(dienst) && fuerSchirm.includes('name')
+  && !['kontakt', 'notiz', 'token', 'gastSchluessel', 'gast', 'organisator'].some(feld => fuerSchirm.includes(feld)));
 // Und erst recht kein Gastprofil: "4. Besuch, glutenfrei" neben einem Namen
 // waere auf einem Schirm, auf den jeder Gast schaut, ein Aushang ueber
 // Menschen, die dem nie zugestimmt haben.
@@ -186,13 +189,14 @@ check('Die Kueche ist eine eigene Rolle', /rolle === 'kueche'/.test(dienst));
 // Die Telefonnummer muss weg - welche Felder sonst noch wegfallen, ist dem
 // Test egal. Frueher stand hier das genaue Muster der Zerlegung; das brach,
 // sobald ein zweites Feld dazukam, obwohl die Sache selbst in Ordnung war.
+// Ebenso egal: ob der ganze Bestand gelesen wird oder nur der ab heute.
 check('Die Kueche bekommt keine Telefonnummer',
-  /takeaway: this\.#takeawayAlle\(\)\.map\(\(\{[^}]*\btelefon\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst));
+  /takeaway: this\.#\w+\([^)]*\)\.map\(\(\{[^}]*\btelefon\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst));
 // Die Push-Anmeldung ist eine Geraetekennung des Gastes. Sie geht an keinen
 // Bildschirm im Haus - weder in die Kueche noch zum Wirt.
 check('Kein Bildschirm im Haus bekommt die Push-Anmeldung',
   /\.map\(\(\{[^}]*\bpush\b[^}]*\.\.\.rest \}\) => rest\)/.test(dienst)
-  && !/takeaway: this\.#takeawayAlle\(\),/.test(dienst));
+  && !/takeaway: this\.#\w+\([^)]*\),/.test(dienst));
 check('Die Kueche bekommt keine Reservierungen',
   !/rolle === 'kueche'[\s\S]{0,400}parties:/.test(dienst));
 
@@ -254,8 +258,28 @@ const viele = bestaetigung({
 check('Hoechstens drei Termine', (viele.html.match(/Genussroute 6850/g) || []).length <= 2,
   String((viele.html.match(/Genussroute 6850/g) || []).length));
 
+// ---- 7. Die Zahlen in den Mails ans Haus ----------------------------------
+
+// Reservierungen, Personen, Bestellungen, Portionen. In der letzten Zeile ist
+// jede Zahl eine andere: sonst faellt ein vertauschtes Feld nicht auf.
+for (const [[res, pers, best, port], erwartet] of [
+  [[0, 0, 0, 0], ['0 Reservierungen, 0 Vorbestellungen', '0 (0 Personen)', '0 (0 Portionen)', '0 Gäste, 0 Portionen Takeaway', '0 Gäste · 0 Portionen Takeaway', '0 Bestellungen, 0 Portionen, € 0,00']],
+  [[1, 1, 1, 1], ['1 Reservierung, 1 Vorbestellung', '1 (1 Person)', '1 (1 Portion)', '1 Gast, 1 Portion Takeaway', '1 Gast · 1 Portion Takeaway', '1 Bestellung, 1 Portion, € 12,50']],
+  [[2, 3, 4, 5], ['2 Reservierungen, 4 Vorbestellungen', '2 (3 Personen)', '4 (5 Portionen)', '3 Gäste, 5 Portionen Takeaway', '3 Gäste · 5 Portionen Takeaway', '4 Bestellungen, 5 Portionen, € 62,50', '2 (3 Gäste)', '4 (5 Portionen, € 62,50)', 'Montag: 3 Gäste, 5 Portionen']]
+]) {
+  const mails = [
+    tageszettelMail({ tag: '2027-01-11', reservierungen: res, personen: pers, vorbestellungen: best, portionen: port, karteDa: true, warteliste: 0, geschlossen: false }),
+    wochenberichtMail({ von: '2027-01-11', bis: '2027-01-15', tage: [{ name: 'Montag', gaeste: pers, portionen: port }], gaeste: pers, reservierungen: res,
+      nichtDa: 0, bestellungen: best, portionen: port, umsatz: port * 12.5, bestseller: [{ name: 'Gulasch', portionen: port }] })
+  ].map(mail => `${mail.betreff}\n${mail.html.replace(/<[^>]+>/g, ' ')}\n${mail.text}`).join('\n');
+  for (const text of erwartet) check(`Tageszettel und Wochenbericht: „${text}“`, mails.includes(text));
+  const falsch = mails.match(/(?<![\d.,])1 (Personen|Portionen|Gäste|Reservierungen|Vorbestellungen|Bestellungen)|€ \d+(?![\d,])/g) || [];
+  check(`Tageszettel und Wochenbericht (${res}): jede Zeile, im Text wie im HTML`, !falsch.length, falsch.join(' | '));
+}
+check('Warteliste: für eine Person', wartelisteFreiMail({ name: 'Huber', tag: '2027-01-11', personen: 1, buchungsLink: '' }).text.includes('Platz für 1 Person frei'));
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log('Mail-Prüfung OK: Kontakt, Kalenderabsage, Brevo-Paket, Einwilligung, Terminhinweise und Trennung geprüft.');
+console.log('Mail-Prüfung OK: Kontakt, Kalenderabsage, Brevo-Paket, Einwilligung, Terminhinweise, Trennung und die Zahlen in den Mails ans Haus geprüft.');

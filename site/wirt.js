@@ -17,11 +17,11 @@ import {
   holeTermine, legeEventWartelisteEintrag, sendeEventWartelisteAktion,
   frischeWarteliste, gibAbendHer, nimmAbendAuf, sendeMittagWartelisteAktion,
   holeHinweis, setzeHinweis, sendeAnfrageAktion,
-  brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, stelleMailversandUm
-} from './haus-api.js?v=ba79ed23';
-import { liesMenueplan, zeichneMenueplan } from './wirt-menueplan.mjs?v=de7cbcf5';
-import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=fb2735d0';
-import { istOffenerTag, naechsterOffenerTag } from './feiertage.mjs?v=def9b961';
+  brecheMailversandAb, holeMailversand, mailversandZurueck, pruefeMailversand, schickeJetzt, seheMailversandNach, stelleMailversandUm
+} from './haus-api.js?v=cb396279';
+import { liesMenueplan, stellePlanWoche, zeichneMenueplan, zeigeTageslage } from './wirt-menueplan.mjs?v=6828d7ee';
+import { liesAnsicht, setzeHeuteZahl, setzeWartelisteZahl, verdrahteReiter, wendeAn, zeichneEinstellungen } from './wirt-ansicht.mjs?v=f17ee0d8';
+import { istOffenerTag, mittageZwischen, naechsterOffenerTag, zeitraeume } from './feiertage.mjs?v=e093f2cb';
 import { buildFloorplan } from './floorplan-layout.mjs?v=7911e18a';
 import { planMitTischen, setzeAnzahl, zaehleGroessen } from './tisch-anzahlen.mjs?v=11ecb06c';
 import { durationFor, occupiesAt } from './table-assignment.mjs?v=2dead16d';
@@ -44,19 +44,47 @@ const heuteDatum = () => {
 };
 // Zugesperrte Tage kennt nur der Dienst; bis er antwortet, gelten Werktage.
 let geschlossene = [];
+let zuAbruf = 0;
+// Wie viele Handgriffe beim Zusperren laufen oder warten (nacheinander, unten).
+let zuOffen = 0;
+
+/** Holt die zugesperrten Tage. Kommt inzwischen etwas Neueres, zaehlt nur das. */
+async function ladeGeschlossene() {
+  zuAbruf += 1;
+  const nummer = zuAbruf;
+  const antwort = await holeGeschlossen();
+  if (nummer === zuAbruf && !zuOffen) uebernimmGeschlossene(antwort?.tage || geschlossene);
+}
+
+/** Malt alles neu, was an den zugesperrten Tagen haengt - wenn sich etwas geaendert hat. */
+function uebernimmGeschlossene(tage) {
+  zuAbruf += 1;
+  const bekannt = byId('tagWahl').children.length && String(tage) === String(geschlossene);
+  geschlossene = tage;
+  if (bekannt) return;
+  maleTagleiste();
+  schreibTagZeile();
+  male();
+  zeigeTageslage(byId('planForm'), heuteDatum(), geschlossene);
+}
 
 /**
  * Der Leittag: der Tag, um den es gerade geht. Bis 15:00 ist das heute
  * (wenn heute gekocht wird), danach der naechste offene Tag - der Mittag ist
  * vorbei, und was jetzt hereinkommt, ist fuer morgen (Jonas, 06.09.). Am
  * Wochenende und an Feiertagen zeigt die App so nie ins Leere.
+ *
+ * Wird mitten im Mittag zugesperrt, bleibt heute stehen, solange noch jemand
+ * sitzt, kommt oder abholt - sonst waeren "Fertig" und "Abgeholt" weg.
  */
 const SPRUNG_UM = '15:00';
 const leitTag = () => {
   const d = new Date();
   const heute = heuteDatum();
   const zeit = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if (zeit < SPRUNG_UM && istOffenerTag(heute, geschlossene)) return heute;
+  const nochWer = geschlossene.includes(heute) && [...(stand?.parties || []), ...(stand?.takeaway || [])]
+    .some(eintrag => eintrag.date === heute && !eintrag.left && !['storniert', 'abgeholt'].includes(eintrag.status));
+  if (zeit < SPRUNG_UM && (istOffenerTag(heute, geschlossene) || nochWer)) return heute;
   return naechsterOffenerTag(datumPlus(heute, 1), geschlossene);
 };
 
@@ -65,7 +93,8 @@ const leitTag = () => {
 // ein Neuladen, und ein Link "zeig mir Montag" laesst sich weitergeben.
 let gewaehlterTag = (() => {
   const wert = new URLSearchParams(window.location.search).get('tag') || '';
-  return /^\d{4}-\d{2}-\d{2}$/.test(wert) ? wert : '';
+  // Vorbei ist vorbei: beim Neuladen stuende sonst gestern als "heute" da.
+  return /^\d{4}-\d{2}-\d{2}$/.test(wert) && wert >= heuteDatum() ? wert : '';
 })();
 const jetzt = () => {
   const d = new Date();
@@ -99,12 +128,23 @@ async function start() {
 
   // Erst der letzte bekannte Stand, dann der offene Draht. So steht sofort
   // etwas da, auch wenn der Draht eine Sekunde braucht.
-  const erster = await holeStand(hausToken());
+  const [erster] = await Promise.all([holeStand(hausToken()), ladeGeschlossene()]);
+  // Der gespeicherte Schluessel gilt nicht mehr - der Hausschluessel wurde
+  // geaendert (17.11.2026). Ohne das hier haengt die App endlos bei
+  // "verbinde neu", und eine Homescreen-App hat keine Adresszeile fuer den
+  // neuen Link. Also wieder anmelden lassen. Der alte Wert bleibt liegen, bis
+  // ein neuer angenommen ist: ein kurzer Aussetzer beim Ausrollen sperrt so
+  // niemanden dauerhaft aus.
+  if (erster?.grund === 'token') { zeigeAnmelden(); return; }
   if (erster?.stand) { stand = erster.stand; male(); }
 
   bleibVerbunden(hausToken() || 'offen', neuerStand => {
     stand = neuerStand;
     male();
+    // Vielleicht hat ein anderes Geraet zugesperrt oder den Menueplan geaendert.
+    ladeGeschlossene();
+    ladePlan();
+    frischeMailAusgang();
   }, zustand => {
     byId('verbindung').dataset.zustand = zustand;
     byId('verbindungText').textContent = zustand === 'verbunden' ? 'Live verbunden' : 'Getrennt – verbinde neu …';
@@ -493,77 +533,106 @@ function schreibTagZeile() {
   })}`;
 }
 
-async function verdrahteTagwahl() {
+// Fuenf offene Tage ab dem Leittag - eine Arbeitswoche, Montag bis
+// Freitag. Bis 15:00 steht der heutige Tag vorne, danach der naechste.
+function maleTagleiste() {
+  const leiste = byId('tagWahl');
+  const start = leitTag();
+  const tage = [{ datum: start }];
+  let cursor = start;
+  while (tage.length < 5) {
+    const naechster = naechsterOffenerTag(datumPlus(cursor, 1), geschlossene);
+    if (!naechster || naechster === cursor) break;
+    tage.push({ datum: naechster });
+    cursor = naechster;
+  }
+  // Ein Tag aus der Adresse, der nicht in der Leiste steht, bekommt einen
+  // eigenen Knopf - sonst zeigte die Liste einen Tag, den keine Leiste nennt.
+  if (gewaehlterTag && !tage.some(t => t.datum === gewaehlterTag)) tage.push({ datum: gewaehlterTag });
+
+  leiste.textContent = '';
+  const gezeigt = jetzt().datum;
+  for (const tag of tage) {
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = 'tag-chip';
+    knopf.dataset.datum = tag.datum;
+    // Ein Knopf, eine Zeile: Wochentag und Datum, "mo 07.09." - fuenf
+    // davon nebeneinander, klein genug fuer 390 px (Jonas, 06.09.: alle
+    // Tage in einer Zeile, nichts gestapelt). Beides sind eigene Elemente:
+    // der Wochentag traegt die Farbe, das Datum steht ruhiger daneben.
+    // Zusammengesetzt statt aus der Landessprache geholt - `toLocaleDate`
+    // liefert je nach Browser "Mo., 07.09." oder "Mo, 07.09.", und das
+    // Wegschneiden der Punkte machte daraus "mo 0709.".
+    const teile = tagesTeile(tag.datum);
+    const wochentag = document.createElement('b');
+    wochentag.textContent = teile.wochentag;
+    const datumsteil = document.createElement('span');
+    datumsteil.textContent = teile.datum;
+    knopf.append(wochentag, datumsteil);
+    if (tag.datum === heuteDatum()) knopf.dataset.heute = '';
+    if (!istOffenerTag(tag.datum, geschlossene)) knopf.dataset.zu = '';
+    knopf.setAttribute('aria-pressed', String(tag.datum === gezeigt));
+    leiste.append(knopf);
+  }
+}
+
+// Fuer welchen Tag zuletzt gemalt wurde.
+let gemalterTag = heuteDatum();
+let gemalterLeittag = '';
+
+/**
+ * Um 15:00 springt die Leiste auf den naechsten Tag, um Mitternacht beginnt ein
+ * neuer - auch wenn die App seit gestern offen ist. Bis 27.12.2026 blieben dann
+ * "heute", der Knopf "kein mittag" und das Feld "Von" am alten Tag stehen, und
+ * wer zusperrte, sperrte gestern. Laeuft vor jedem Malen, also jede Minute.
+ */
+function folgeDemTag() {
+  const heute = heuteDatum();
+  const vorher = gemalterLeittag;
+  const neuerTag = heute !== gemalterTag;
+  if (!neuerTag && leitTag() === vorher) return;
+  // Was gestern jemand gewaehlt hat und vorbei ist, bleibt nicht stehen.
+  if (neuerTag && gewaehlterTag < heute) waehleTag('');
+  gemalterTag = heute;
+  gemalterLeittag = leitTag();
+  maleTagleiste();
+  schreibTagZeile();
+  // Im Formular zum Zusperren steht der Leittag, bis dort jemand etwas anderes
+  // eintraegt. Eben zugesperrt, bleibt er stehen: ein zweiter Tipp sperrt sonst
+  // gleich den naechsten Tag mit.
+  const von = byId('zuVon');
+  von.min = heute;
+  if (von.value < heute || (!geschlossene.includes(vorher) && von.value === vorher && byId('zuBis').value === vorher)) stelleZeitraum(gemalterLeittag);
+  if (!neuerTag) return;
+  delete byId('planForm').dataset.gewaehlt;
+  planFolgt();
+  ladeGeschlossene();
+  ladePlan();
+}
+
+/** Merkt sich den Tag, auch in der Adresse. Der Leittag braucht keine Wahl. */
+function waehleTag(datum) {
+  gewaehlterTag = datum === leitTag() ? '' : datum;
+  const adresse = new URL(window.location.href);
+  if (gewaehlterTag) adresse.searchParams.set('tag', gewaehlterTag);
+  else adresse.searchParams.delete('tag');
+  window.history.replaceState(null, '', adresse);
+}
+
+function verdrahteTagwahl() {
   const leiste = byId('tagWahl');
   if (!leiste) return;
-  const antwort = await holeGeschlossen().catch(() => null);
-  geschlossene = Array.isArray(antwort?.tage) ? antwort.tage : [];
-
-  // Fuenf offene Tage ab dem Leittag - eine Arbeitswoche, Montag bis
-  // Freitag. Bis 15:00 steht der heutige Tag vorne, danach der naechste.
-  const male_leiste = () => {
-    const start = leitTag();
-    const tage = [{ datum: start }];
-    let cursor = start;
-    while (tage.length < 5) {
-      const naechster = naechsterOffenerTag(datumPlus(cursor, 1), geschlossene);
-      if (!naechster || naechster === cursor) break;
-      tage.push({ datum: naechster });
-      cursor = naechster;
-    }
-    // Ein Tag aus der Adresse, der nicht in der Leiste steht, bekommt einen
-    // eigenen Knopf - sonst zeigte die Liste einen Tag, den keine Leiste nennt.
-    if (gewaehlterTag && !tage.some(t => t.datum === gewaehlterTag)) tage.push({ datum: gewaehlterTag });
-
-    leiste.textContent = '';
-    const gezeigt = jetzt().datum;
-    for (const tag of tage) {
-      const knopf = document.createElement('button');
-      knopf.type = 'button';
-      knopf.className = 'tag-chip';
-      knopf.dataset.datum = tag.datum;
-      // Ein Knopf, eine Zeile: Wochentag und Datum, "mo 07.09." - fuenf
-      // davon nebeneinander, klein genug fuer 390 px (Jonas, 06.09.: alle
-      // Tage in einer Zeile, nichts gestapelt). Beides sind eigene Elemente:
-      // der Wochentag traegt die Farbe, das Datum steht ruhiger daneben.
-      // Zusammengesetzt statt aus der Landessprache geholt - `toLocaleDate`
-      // liefert je nach Browser "Mo., 07.09." oder "Mo, 07.09.", und das
-      // Wegschneiden der Punkte machte daraus "mo 0709.".
-      const teile = tagesTeile(tag.datum);
-      const wochentag = document.createElement('b');
-      wochentag.textContent = teile.wochentag;
-      const datumsteil = document.createElement('span');
-      datumsteil.textContent = teile.datum;
-      knopf.append(wochentag, datumsteil);
-      if (tag.datum === heuteDatum()) knopf.dataset.heute = '';
-      if (!istOffenerTag(tag.datum, geschlossene)) knopf.dataset.zu = '';
-      knopf.setAttribute('aria-pressed', String(tag.datum === gezeigt));
-      leiste.append(knopf);
-    }
-  };
-  male_leiste();
-  schreibTagZeile();
-  male();
-  // Um 15:00 springt die Leiste von selbst auf den naechsten Tag - auch
-  // wenn die App seit dem Morgen offen ist.
-  let letzterLeittag = leitTag();
-  setInterval(() => {
-    if (leitTag() === letzterLeittag) return;
-    letzterLeittag = leitTag();
-    if (!gewaehlterTag) { male_leiste(); schreibTagZeile(); male(); }
-  }, 60 * 1000);
+  // Im Hintergrund steht die Uhr der App still: beim Zurueckkommen sofort nachsehen.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) male(); });
 
   leiste.addEventListener('click', ereignis => {
     const knopf = ereignis.target.closest('.tag-chip');
     if (!knopf) return;
-    gewaehlterTag = knopf.dataset.datum === leitTag() ? '' : knopf.dataset.datum;
+    waehleTag(knopf.dataset.datum);
     for (const k of leiste.querySelectorAll('.tag-chip')) {
       k.setAttribute('aria-pressed', String(k.dataset.datum === jetzt().datum));
     }
-    const adresse = new URL(window.location.href);
-    if (gewaehlterTag) adresse.searchParams.set('tag', gewaehlterTag);
-    else adresse.searchParams.delete('tag');
-    window.history.replaceState(null, '', adresse);
     schreibTagZeile();
     male();
   });
@@ -872,6 +941,7 @@ function zeile({ zeit, titel, info, knopfText, aktion, id, erledigt = false, lei
 
 /** Alles neu malen: die eine Wahrheit ist der Stand des Dienstes. */
 function male() {
+  folgeDemTag();
   if (!stand?.floorplan) return;
   maleSperren();
   maleBestand();
@@ -881,7 +951,10 @@ function male() {
   const at = `${nu.datum}T${nu.zeit}`;
   const dauer = party => durationFor(party.guests, policy);
 
-  const heute = (stand.parties || []).filter(party => party.date === nu.datum);
+  // Wer abgesagt hat, kommt nicht: er zaehlt nirgends mit und steht nur noch
+  // im Verlauf. Bis 27.12.2026 stand er weiter als "erwartet" in der Liste.
+  const amTag = (stand.parties || []).filter(party => party.date === nu.datum);
+  const heute = amTag.filter(party => party.status !== 'storniert');
   const takeaway = (stand.takeaway || []).filter(bestellung => bestellung.date === nu.datum);
   merkeNeue(heute, takeaway);
 
@@ -966,6 +1039,12 @@ function male() {
         knopfText: 'Da', aktion: 'ankunft', ton: ueberfaellig ? 'spaet' : ''
       }));
     }
+  }
+  for (const party of amTag.filter(eintrag => eintrag.status === 'storniert')) {
+    erledigte.push(zeile({
+      zeit: party.time, id: party.id, titel: `${party.name} ·\u00a0${party.guests}\u00a0P.`,
+      info: party.stornoGrund ? 'vom Haus abgesagt' : 'hat abgesagt', erledigt: true
+    }));
   }
   for (const bestellung of takeaway) {
     const posten = bestellung.posten || [];
@@ -1053,6 +1132,7 @@ function male() {
   maleMittagWarteliste();
   maleAbende();
   maleAnfragen();
+  maleZu();
 }
 
 // ---- Warteliste der ausverkauften Abende -----------------------------------
@@ -1509,8 +1589,8 @@ function mittagZeile(eintrag) {
   wer.append(name, wann, kontakt);
 
   // Derselbe Verlauf wie bei den Abenden: jede Mail mit Zeit und ob sie
-  // hinausging. Die Automatik schreibt hier nur informiertUm - darum zaehlt
-  // beides.
+  // hinausging. Bis 23.12.2026 schrieb die Automatik hier nur informiertUm -
+  // Eintraege von damals haben keine Mails, darum zaehlt beides.
   const teile = (eintrag.mails || []).map(m => m.ok
     ? `Mail ${stempel(m.um)}`
     : `Mail ${stempel(m.um)} nicht zugestellt (${m.grund === 'nicht_eingerichtet' ? 'kein Versand eingerichtet' : m.grund || 'Fehler'})`);
@@ -1533,7 +1613,8 @@ function mittagZeile(eintrag) {
       const gruende = {
         nicht_eingerichtet: 'Kein Mailversand eingerichtet – der Versuch steht in der Zeile. Bitte anrufen.',
         abgelehnt: 'Der Mailversand hat die Nachricht abgelehnt – der Versuch steht in der Zeile.',
-        netz: 'Keine Verbindung zum Mailversand – gleich noch einmal.'
+        netz: 'Keine Verbindung zum Mailversand – gleich noch einmal.',
+        geschlossen: 'An diesem Tag ist mittags zu – es ging keine Mail hinaus.'
       };
       return sag('mittagWarteInfo', gruende[antwort?.grund] || 'Das hat nicht geklappt.', 'fehler');
     }
@@ -1849,6 +1930,8 @@ function verdrahteNeueReservierung() {
     if (name.length < 2 || !date || !time || !guests) {
       return sag('neuErgebnis', 'Name, Tag, Uhrzeit und Personenzahl eintragen – mehr braucht es nicht.', 'fehler');
     }
+    // Der Gast staende sonst nirgends: geschlossene Tage ueberspringt die Leiste.
+    if (!istOffenerTag(date, geschlossene)) return sag('neuErgebnis', 'An diesem Tag ist mittags zu.', 'fehler');
     sag('neuErgebnis', 'Einen Moment …');
     const antwort = await legeEinfach(hausToken(), {
       name, date, time, guests,
@@ -1996,6 +2079,7 @@ const PLAN_GRUENDE = {
   kein_montag: 'Das Datum ist kein Montag – bitte den Montag der Woche wählen.',
   preis: 'Bitte den Preis der Mittagsgerichte eintragen, zum Beispiel 15,90.',
   leer: 'Bitte mindestens ein Tagesgericht eintragen.',
+  gelassen: 'Nicht veröffentlicht – auf der Webseite bleibt alles, wie es ist.',
   token: 'Dieses Gerät ist nicht angemeldet.',
   aus: 'Kein Dienst eingetragen.',
   netz: 'Keine Verbindung – bitte gleich noch einmal.'
@@ -2007,7 +2091,7 @@ async function verdrahteMenueplan() {
   // Die Karten-Seiten liegen neben der Wirt-Ansicht - oder eine Ebene
   // hoeher, wenn sie als Einzeldatei unter /tischplan/ laeuft.
   const wurzel = /\/tischplan\//.test(location.pathname) ? '../' : '';
-  byId('planAnsehen').href = `${wurzel}mittagskarte.html`;
+  byId('planAnsehen').href = `${wurzel}mittagskarte.html?blatt=1`;
   // Die Vorschau laedt erst beim Aufklappen und nach jedem Veroeffentlichen
   // neu - sie zeigt immer die Karte, die die Gaeste sehen, nie den Entwurf.
   const vorschau = byId('planVorschau');
@@ -2018,36 +2102,61 @@ async function verdrahteMenueplan() {
   };
   vorschauKasten?.addEventListener('toggle', ladeVorschau);
 
-  // Vorbefuellen: der Plan vom Dienst. Gibt es keinen, die hinterlegte
-  // Ersatzwoche - so steht A la carte schon da und muss nicht abgetippt werden.
-  const antwortPlan = await holeMenueplan();
-  let plan = antwortPlan?.plan || null;
-  const veroeffentlicht = Boolean(plan);
+  // Ohne Verbindung ist nicht "kein Plan": dann wartet das Formular, statt leer
+  // dazustehen und jemanden die Woche noch einmal tippen zu lassen.
+  let antwort = await holeMenueplan();
+  while (!antwort?.ok) {
+    byId('planStand').textContent = 'Keine Verbindung – der Menüplan kommt, sobald der Dienst wieder antwortet.';
+    await new Promise(weiter => setTimeout(weiter, 5000));
+    antwort = await holeMenueplan();
+  }
+  if (!antwort.plan) sag('planInfo', 'Noch kein Plan veröffentlicht. Montag, Preis und Gerichte eintragen, dann veröffentlichen.');
+  zeigePlan(antwort);
+  verdrahteFormular(ladeVorschau);
+}
+
+/**
+ * Zeichnet das Formular und stellt es auf die Woche, in der gekocht wird.
+ *
+ * Freitagabend legt der Dienst den Entwurf fuer die kommende Woche bereit. Er
+ * hat Vorrang im Formular: das ist die Woche, an der jetzt gearbeitet wird. Auf
+ * der Webseite steht solange weiter die bestaetigte Karte.
+ */
+function zeigePlan({ plan, entwurf = null }) {
+  const form = byId('planForm');
+  // Eine von Hand gewaehlte Woche bleibt, auch nach dem Veroeffentlichen: sonst
+  // laege unter dem Finger ein anderer Tag.
+  const montag = () => form.querySelector('[data-feld="montag"]');
+  const gewaehlt = form.dataset.gewaehlt && montag().value;
+  zeichneMenueplan(form, entwurf || plan);
+  stellePlanWoche(form, heuteDatum(), geschlossene);
+  if (gewaehlt) {
+    montag().value = gewaehlt;
+    montag().dispatchEvent(new Event('change', { bubbles: true }));
+  }
   byId('planWeg').hidden = !plan;
+  zeigePlanStand({ plan, entwurf });
+}
 
-  // Freitagabend legt der Dienst den Entwurf fuer die kommende Woche bereit.
-  // Er hat Vorrang im Formular: das ist die Woche, an der jetzt gearbeitet
-  // wird. Auf der Webseite steht solange weiter die bestaetigte Karte.
-  const entwurf = antwortPlan?.entwurf || null;
-  if (entwurf) {
-    zeichneMenueplan(form, entwurf);
-    zeigePlanStand(plan, entwurf);
-    verdrahteFormular();
-    return;
-  }
-
-  if (!plan) {
-    plan = await fetch(`${wurzel}data/menueplan.json`, { cache: 'no-store' })
-      .then(antwort => (antwort.ok ? antwort.json() : null)).catch(() => null);
-    sag('planInfo', 'Noch kein Plan veröffentlicht – vorbefüllt mit der hinterlegten Woche. Datum und Gerichte anpassen, dann veröffentlichen.');
-  }
-  zeichneMenueplan(form, plan);
-  zeigePlanStand(veroeffentlicht ? plan : null, null);
-  verdrahteFormular();
+/**
+ * Holt nach, was ein anderes Geraet veroeffentlicht oder der Dienst ueber Nacht
+ * bereitgelegt hat. Bis 27.12.2026 standen auf einem Tablet, das uebers
+ * Wochenende offen blieb, am Montag die alten Gerichte unter den neuen Daten, und
+ * eine Preisaenderung veroeffentlichte sie wieder. Was hier jemand eingetragen
+ * oder als Woche gewaehlt hat, bleibt stehen.
+ */
+async function ladePlan() {
+  const gleich = lage => JSON.stringify([lage.plan, lage.entwurf]);
+  const darf = () => planLage && !document.body.classList.contains('plan-offen');
+  if (!darf()) return;
+  planAbruf += 1;
+  const nummer = planAbruf;
+  const antwort = await holeMenueplan();
+  if (antwort?.ok && nummer === planAbruf && darf() && gleich(antwort) !== gleich(planLage)) zeigePlan(antwort);
 }
 
 /** Die Knoepfe des Menueplan-Kastens. Einmal verdrahtet, nicht je Neuzeichnen. */
-function verdrahteFormular() {
+function verdrahteFormular(ladeVorschau) {
   const form = byId('planForm');
   if (form.dataset.verdrahtet) return;
   form.dataset.verdrahtet = '1';
@@ -2056,14 +2165,56 @@ function verdrahteFormular() {
   // aendert, faehrt unten eine Leiste mit dem Veroeffentlichen-Knopf mit.
   // Ohne sie tippt man die Woche ein, scrollt weiter - und die Karte auf der
   // Webseite steht unveraendert da, ohne dass es irgendwo auffaellt.
-  const merkeAenderung = () => {
-    if (document.body.classList.contains('plan-offen')) return;
-    document.body.classList.add('plan-offen');
+  //
+  // Nur eine andere Woche zu waehlen ist noch keine Aenderung: so sperrt man
+  // auch einen einzelnen Tag in vier Wochen zu.
+  const merkeAenderung = event => {
+    if (!event.target.matches('[data-feld="montag"]')) document.body.classList.add('plan-offen');
   };
   form.addEventListener('input', merkeAenderung);
   form.addEventListener('change', merkeAenderung);
   form.addEventListener('click', event => {
-    if (event.target.closest('.plan-pfeil, .plan-weg, .knopf.klein')) merkeAenderung();
+    if (event.target.closest('.plan-pfeil, .plan-weg, .knopf.klein:not(.plan-sperre)')) merkeAenderung(event);
+  });
+  form.addEventListener('change', event => {
+    if (!event.target.matches('[data-feld="montag"]')) return;
+    form.dataset.gewaehlt = '1';
+    form.querySelector('.plan-wann').hidden = true;
+    zeigeTageslage(form, heuteDatum(), geschlossene);
+  });
+  // "kein mittag" am Wochentag: wirkt sofort und gehoert nicht zum Plan -
+  // deshalb keine Leiste "noch nicht veroeffentlicht". Mehrere Tage schnell
+  // hintereinander gehen auch. Gemeldet wird erst nach dem letzten: sonst springt
+  // die Seite zur Gaesteliste, waehrend der Finger schon beim naechsten Tag ist.
+  const gewollt = new Map();
+  form.addEventListener('click', event => {
+    const knopf = event.target.closest('.plan-sperre');
+    if (!knopf) return;
+    const block = knopf.closest('.plan-tag');
+    const tag = block.dataset.datum;
+    const zu = !block.classList.contains('plan-tag-zu');
+    nacheinander(knopf, async () => {
+      await setzeTage([tag], zu);
+      gewollt.set(tag, zu);
+      if (zuOffen > 1) return;
+      const tage = [...gewollt.keys()].sort();
+      const geklappt = datum => geschlossene.includes(datum) === gewollt.get(datum);
+      const neuZu = tage.filter(datum => gewollt.get(datum) && geklappt(datum));
+      const lagen = tage.filter(datum => !geklappt(datum)).map(datum => form.querySelector(`[data-datum="${datum}"] .plan-lage`));
+      gewollt.clear();
+      sag('zuInfo', '');
+      for (const lage of lagen.filter(Boolean)) {
+        lage.hidden = false;
+        lage.textContent = 'Das hat nicht geklappt – bitte noch einmal.';
+        lage.dataset.art = 'fehler';
+      }
+      if (neuZu.length && meldeZu(neuZu)) {
+        // Auch wenn das Haus den Kasten sonst ausgeblendet hat.
+        byId('zuKasten').hidden = false;
+        byId('zuKasten').open = true;
+        byId('zuKasten').scrollIntoView();
+      }
+    }, true);
   });
   byId('planLeisteSetzen')?.addEventListener('click', () => byId('planSetzen').click());
 
@@ -2071,6 +2222,8 @@ function verdrahteFormular() {
   // Freitagabend von selbst. Der Knopf hilft, wenn der Wirt frueher
   // anfangen will oder ein Freitag einmal ausgefallen ist.
   byId('planWoche')?.addEventListener('click', async () => {
+    if (document.body.classList.contains('plan-offen')
+      && !window.confirm('Im Menüplan gibt es Änderungen, die noch nicht veröffentlicht sind. Sie gehen dabei verloren. Trotzdem vorrücken?')) return;
     sag('planInfo', 'Woche wird vorgerückt …');
     const antwort = await rueckeWocheVor(hausToken());
     if (!antwort?.ok) return sag('planInfo', 'Das hat nicht geklappt.', 'fehler');
@@ -2078,26 +2231,48 @@ function verdrahteFormular() {
     if (antwort.grund === 'kein_plan') return sag('planInfo', 'Es gibt noch keinen Plan, den man vorrücken könnte.', 'fehler');
     if (antwort.grund === 'entwurf_liegt_schon') return sag('planInfo', 'Ein Entwurf für die kommende Woche liegt schon bereit.', 'gut');
     sag('planInfo', 'Entwurf für die kommende Woche liegt bereit – bitte prüfen und veröffentlichen.', 'gut');
-    verdrahteMenueplan.neuLaden?.();
-    location.reload();
+    document.body.classList.remove('plan-offen');
+    delete form.dataset.gewaehlt;
+    ladePlan();
   });
 
   byId('planSetzen').addEventListener('click', async () => {
+    const neu = liesMenueplan(form);
+    // Auf der Webseite steht immer genau eine Woche, die neue ab sofort. Wird
+    // davor noch gekocht, fehlen dort die Gerichte dieser Tage.
+    const davor = neu.montag > leitTag()
+      ? mittageZwischen(leitTag(), datumPlus(neu.montag, -1)).filter(tag => !geschlossene.includes(tag)) : [];
+    if (davor.length && !window.confirm(`Auf der Webseite steht dann sofort die Woche ab ${kurzTag(neu.montag)} `
+      + `Für ${spanne(davor)} stehen dort keine Tagesgerichte mehr. Jetzt schon veröffentlichen?`)) return;
     sag('planInfo', 'Wird veröffentlicht …');
-    const antwort = await sendeMenueplan(hausToken(), liesMenueplan(form));
+    // Was jetzt noch getippt wuerde, ginge mit der Antwort verloren.
+    form.inert = byId('planSetzen').disabled = true;
+    // Waehrend hier jemand tippte, kann ein anderes Geraet veroeffentlicht haben.
+    const dort = await holeMenueplan();
+    const antwort = dort?.ok && dort.plan?.stand !== planLage.plan?.stand
+      && !window.confirm('Auf der Webseite hat sich der Menüplan inzwischen geändert. Mit „OK“ gilt, was hier steht.')
+      ? { grund: 'gelassen' } : await sendeMenueplan(hausToken(), neu);
+    form.inert = byId('planSetzen').disabled = false;
     if (!antwort?.ok) {
       return sag('planInfo', PLAN_GRUENDE[antwort?.grund] || 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
     }
-    zeichneMenueplan(form, antwort.plan);
+    // Was noch unterwegs ist, kennt den neuen Plan nicht.
+    planAbruf += 1;
     document.body.classList.remove('plan-offen');
-    byId('planWeg').hidden = false;
     byId('planWeg').textContent = 'Plan entfernen';
-    zeigePlanStand(antwort.plan, null);
+    zeigePlan(antwort);
     ladeVorschau();
+    zeigeKarte();
+    // Am Wochenende bestellt, als noch die alten Gerichte da standen: das kann
+    // nur jemand am Telefon klaeren.
+    const anrufen = antwort.unpassend || [];
+    if (anrufen.length) {
+      return sag('planInfo', 'Veröffentlicht. Bitte anrufen – bestellt ist ein Gericht, das es an dem Tag nicht mehr gibt: '
+        + `${anrufen.map(({ name, nummer, date, telefon }) => `${name} (Takeaway Nr.\u00a0${nummer}, ${kurzTag(date)}) ${telefon}`).join(' · ')}`, 'fehler');
+    }
     const tagesgerichte = antwort.plan.tage.reduce((summe, tag) => summe + tag.gerichte.length, 0);
     sag('planInfo', `Veröffentlicht: ${tagesgerichte} Tagesgericht(e), ${antwort.plan.vital.length} vital, `
       + `${antwort.plan.alacarte.length} à la carte – Takeaway, Mittagskarte und Faltkarte sind auf dem neuen Stand.`, 'gut');
-    zeigeKarte();
   });
 
   // Entfernen in zwei Klicks: der erste fragt, der zweite tut es. Ein
@@ -2116,32 +2291,47 @@ function verdrahteFormular() {
     sag('planInfo', antwort?.ok
       ? 'Plan entfernt – Takeaway und Mittagskarte fallen auf PDF und Textliste zurück.'
       : 'Entfernen hat nicht geklappt.', antwort?.ok ? 'gut' : 'fehler');
-    if (antwort?.ok) weg.hidden = true;
+    if (antwort?.ok) {
+      planAbruf += 1;
+      weg.hidden = true;
+      zeigePlanStand({ plan: null, entwurf: planLage.entwurf });
+    }
     zeigeKarte();
   });
 }
+
+// Was auf der Webseite steht und welcher Entwurf bereitliegt. Leer, bis der
+// Dienst geantwortet hat.
+let planLage = null;
+let planAbruf = 0;
 
 /**
  * Der Stand oben im Kasten: fuer welche Woche der Plan gilt und wie viele
  * Gerichte davon zum Mitnehmen freigegeben sind. Eine Zeile, die beim
  * Hinschauen die Frage beantwortet "steht die Woche schon?".
  */
-function zeigePlanStand(plan, entwurf) {
+function zeigePlanStand(lage = planLage) {
   const zeile = byId('planStand');
-  if (!zeile) return;
+  if (!zeile || !lage) return;
+  planLage = lage;
+  const { plan } = lage;
+  // Ist in der Woche des Entwurfs mittags zu, steht das Formular schon weiter -
+  // dann ist es nicht mehr dieser Entwurf.
+  const entwurf = byId('planForm').querySelector('[data-feld="montag"]').value === lage.entwurf?.montag ? lage.entwurf : null;
   const kurz = datum => new Date(`${datum}T12:00:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long' });
   if (entwurf) {
     const bis = new Date(`${entwurf.montag}T12:00:00`);
     bis.setDate(bis.getDate() + 4);
     const bisText = bis.toLocaleDateString('de-AT', { day: 'numeric', month: 'long' });
     zeile.textContent = `Entwurf für ${kurz(entwurf.montag)} – ${bisText}: die Gerichte der Vorwoche stehen als Vorlage da. `
-      + `Anpassen und veröffentlichen – bis dahin steht auf der Webseite `
-      + (plan ? `die Woche ab ${kurz(plan.montag)}.` : 'noch nichts.');
+      + 'Anpassen und veröffentlichen – bis dahin '
+      + (plan?.fortgeschriebenSeit ? 'stehen auf der Webseite die alten Gerichte, schon mit dem neuen Datum.'
+        : `steht auf der Webseite ${plan ? `die Woche ab ${kurz(plan.montag)}.` : 'noch nichts.'}`);
     zeile.dataset.art = 'entwurf';
     return;
   }
   if (!plan) {
-    zeile.textContent = 'Noch nicht veröffentlicht – auf der Webseite steht die vorige Karte.';
+    zeile.textContent = 'Noch nicht veröffentlicht – auf der Webseite steht noch kein Menüplan.';
     zeile.dataset.art = 'offen';
     return;
   }
@@ -2213,7 +2403,10 @@ async function zeigeKarte() {
   byId('karteAnsehen').hidden = !da;
   byId('karteWeg').hidden = !da;
   if (!da) { byId('karteStand').textContent = 'Noch keine Karte hochgeladen.'; return; }
-  byId('karteAnsehen').href = await karteAdresse(info);
+  // Aus dem Menueplan ist die Karte eine Seite der Webseite - von der
+  // Einzeldatei unter /tischplan/ aus eine Ebene hoeher (wie planAnsehen).
+  const eineHoeher = info.art === 'plan' && /\/tischplan\//.test(location.pathname);
+  byId('karteAnsehen').href = `${eineHoeher ? '../' : ''}${await karteAdresse(info)}`;
   const von = new Date(info.stand);
   byId('karteStand').textContent = Number.isNaN(von.getTime())
     ? 'Eine Karte ist hinterlegt.'
@@ -2476,46 +2669,257 @@ function verdrahteBestand() {
 }
 
 
-// ---- Zusperren und Mittag absagen ------------------------------------------
+// ---- Kein Mittag: Tage zusperren, Gaeste verstaendigen ----------------------
 //
 // Zwei Entscheidungen, bewusst getrennt: Zusperren stoppt NEUE Buchungen.
-// Absagen verstaendigt die BESTEHENDEN Gaeste (und sperrt den Tag mit, das
-// macht der Dienst). Wer nur zusperrt, hat noch niemanden abgesagt - das
-// steht dann als Hinweis dabei.
+// Absagen verstaendigt die BESTEHENDEN Gaeste. Wer an einem zugesperrten Tag
+// noch kommen will, steht im Kasten, bis er abgesagt ist - und wer keine
+// Mailadresse hinterlassen hat, danach mit Telefonnummer, bis ihn jemand
+// angerufen hat.
 
-async function maleZu() {
+/** "mo 28.12." oder "mo 28.12. – fr 08.01." */
+const spanne = tage => [...new Set([tage[0], tage.at(-1)])].map(kurzTag).join(' – ');
+
+let zuReihe = Promise.resolve();
+let zuRuheBis = 0;
+
+/**
+ * Eins nach dem anderen. In der Liste zaehlt kein zweiter Tipp, solange etwas
+ * laeuft, und auch einen Augenblick danach nicht: sie ist dann zusammengerueckt,
+ * und unter dem Finger liegt schon der naechste Eintrag. Die Wochentage bleiben
+ * stehen - dort stellt sich jeder Tipp hinten an (`warten`). Nur derselbe Knopf
+ * ruht auch hier: er heisst jetzt "oeffnen", und ein Doppeltipp naehme alles
+ * zurueck.
+ */
+function nacheinander(knopf, tu, warten = false) {
+  if (warten ? performance.now() < knopf.ruhtBis : zuOffen || performance.now() < zuRuheBis) return;
+  zuOffen += 1;
+  knopf.disabled = true;
+  const lauf = zuReihe.then(tu);
+  zuReihe = lauf.catch(() => {});
+  lauf.finally(() => {
+    zuOffen -= 1;
+    knopf.ruhtBis = zuRuheBis = performance.now() + 600;
+    knopf.disabled = false;
+    ladeGeschlossene();
+  });
+}
+
+/** Den Stand sofort nachholen - auch wenn der Draht gerade unterbrochen ist. */
+async function holeFrisch() {
+  const frisch = await holeStand(hausToken());
+  if (frisch?.stand) { stand = frisch.stand; male(); }
+}
+
+/** Sperrt Tage zu oder wieder auf. Falsch: es hat nicht geklappt - was schon zu ist, steht in der Liste. */
+async function setzeTage(tage, zu) {
+  sag('zuInfo', 'Einen Moment …');
+  let antwort = null;
+  let bekannt = geschlossene;
+  for (const tag of tage) {
+    antwort = await setzeTagZu(hausToken(), tag, zu);
+    if (!antwort?.ok) break;
+    bekannt = antwort.tage;
+  }
+  uebernimmGeschlossene(bekannt);
+  // Wer inzwischen gebucht hat, muss gleich mit in der Liste stehen.
+  await holeFrisch();
+  return antwort?.ok === true;
+}
+
+/** Wer an den zugesperrten Tagen noch kommen will - und wen die Absage nicht per Mail erreicht hat. */
+function zuGaeste() {
+  const amGeschlossenen = liste => (liste || []).filter(eintrag => geschlossene.includes(eintrag.date));
+  // Wer selbst abgesagt hat (ohne Grund), weiss es schon. Und wird der Tag
+  // wieder geoeffnet, bleiben die anderen stehen: ihre Reservierung kommt davon
+  // nicht zurueck.
+  const nichtErreicht = (stand?.parties || []).filter(party => party.date >= heuteDatum() && party.status === 'storniert'
+    && party.stornoGrund && (party.absageOffen || !party.kontakt?.email));
+  return {
+    absagen: amGeschlossenen(stand?.parties).filter(party => party.status !== 'storniert' && !party.arrived && !party.left),
+    anrufen: [
+      ...nichtErreicht.map(party => ({
+        date: party.date, name: party.name, telefon: party.kontakt?.telefon, email: party.kontakt?.email,
+        was: `${kurzTag(party.date)} ${party.time} · ${party.guests}\u00a0P.${party.kontakt?.email ? ' · Mail ging nicht hinaus' : ''}`,
+        erledigt: () => sendeAktion(hausToken(), { art: 'entfernen', id: party.id })
+      })),
+      ...amGeschlossenen(stand?.takeaway).filter(bestellung => bestellung.status !== 'abgeholt').map(bestellung => ({
+        date: bestellung.date, name: bestellung.name, telefon: bestellung.telefon,
+        was: `${kurzTag(bestellung.date)} ${bestellung.abholzeit} · Takeaway Nr.\u00a0${bestellung.nummer}`,
+        erledigt: () => sendeTakeawayAktion(hausToken(), { art: 'entfernen', id: bestellung.id })
+      }))
+    ]
+  };
+}
+
+/** Die Meldung nach dem Zusperren. Wahr, wenn noch jemand zu verstaendigen ist. */
+function meldeZu(tage) {
+  const { absagen, anrufen } = zuGaeste();
+  const offen = [...absagen, ...anrufen].some(wer => tage.includes(wer.date));
+  sag('zuInfo', `Zugesperrt: ${zeitraeume(tage).map(spanne).join(', ')}`
+    + (offen ? ' Es gibt noch Gäste für diese Zeit – bitte hier darunter verständigen.' : ' Online geht für diese Zeit nichts mehr herein.'),
+  offen ? 'fehler' : 'gut');
+  return offen;
+}
+
+// Was zuletzt in der Liste stand.
+let zuInhalt = '';
+
+function maleZu() {
   const liste = byId('zuListe');
   if (!liste) return;
-  const antwort = await holeGeschlossen();
+  const { absagen, anrufen } = zuGaeste();
+  const raeume = zeitraeume(geschlossene);
+  const wartend = tage => (stand?.mittagWarteliste || []).filter(tag => tage.includes(tag.datum)).reduce((summe, tag) => summe + tag.wartend, 0);
+  const offen = absagen.length + anrufen.length;
+
+  const kurz = byId('zuKurz');
+  kurz.dataset.zustand = offen ? 'voll' : raeume.length ? 'teils' : 'offen';
+  kurz.textContent = offen ? 'Gäste verständigen'
+    : raeume.length > 1 ? `${geschlossene.length} Tage zu`
+      : raeume.length ? spanne(raeume[0]) : 'Tage zusperren';
+
+  // Nur neu bauen, wenn sich etwas geaendert hat: sonst verliert jede Minute den
+  // Platz, wer mit Tastatur oder Vorlesefunktion auf einem Knopf steht.
+  const inhalt = JSON.stringify([absagen, anrufen, raeume, raeume.map(wartend)]);
+  if (inhalt === zuInhalt) return;
+  zuInhalt = inhalt;
   liste.textContent = '';
-  const tage = antwort?.tage || [];
-  if (!tage.length) {
+  const reihe = ({ titel, telefon, email, info, knopfText, klasse = 'knopf leise', achtung = false, tu }) => {
+    const li = document.createElement('li');
+    if (achtung) li.dataset.ton = 'spaet';
+    const wer = document.createElement('div');
+    wer.className = 'wer';
+    const b = document.createElement('b');
+    b.textContent = titel;
+    wer.append(b);
+    if (telefon || email) {
+      const kontakt = document.createElement('a');
+      kontakt.href = telefon ? `tel:${telefon.replace(/\s+/g, '')}` : `mailto:${email}`;
+      kontakt.textContent = telefon || email;
+      wer.append(kontakt);
+    }
+    const s = document.createElement('span');
+    s.textContent = info;
+    wer.append(s);
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = klasse;
+    knopf.textContent = knopfText;
+    knopf.setAttribute('aria-label', `${knopfText}, ${titel}`);
+    knopf.addEventListener('click', () => nacheinander(knopf, tu));
+    li.append(wer, knopf);
+    liste.append(li);
+  };
+
+  for (const tag of geschlossene) {
+    const gruppen = absagen.filter(party => party.date === tag);
+    if (!gruppen.length) continue;
+    reihe({
+      // Mit Namen: das Absagen ist endgueltig, und der Tag steht nicht mehr in
+      // der Leiste unter "heute".
+      titel: kurzTag(tag), achtung: true, info: gruppen.map(party => `${party.name}\u00a0(${party.guests})`).join(', '),
+      knopfText: 'Absagen', klasse: 'knopf warn', tu: () => sageAb(tag, gruppen.length)
+    });
+  }
+  for (const wer of anrufen) {
+    reihe({
+      titel: `${wer.name} ${wer.telefon ? 'anrufen' : 'verständigen'}`, telefon: wer.telefon, email: wer.email, achtung: true,
+      info: `${wer.was}${wer.telefon || wer.email ? '' : ' · keine Nummer'}`,
+      knopfText: 'Erledigt',
+      tu: async () => {
+        if (!window.confirm(`Weiß ${wer.name} Bescheid? Der Eintrag wird dann gelöscht.`)) return;
+        const antwort = await wer.erledigt();
+        // "unbekannt": schon abgehakt, auf diesem oder einem anderen Geraet.
+        if (!antwort?.ok && antwort?.grund !== 'unbekannt') return sag('zuInfo', 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
+        await holeFrisch();
+        sag('zuInfo', '');
+      }
+    });
+  }
+  for (const tage of raeume) {
+    reihe({
+      titel: spanne(tage), knopfText: 'Öffnen',
+      info: `${wartePlural(tage.length, 'Mittag', 'Mittage')} zugesperrt${wartend(tage) ? ` · ${wartend(tage)} auf der Warteliste` : ''}`,
+      tu: async () => {
+        // Danach rueckt die Liste nach: ein zweiter Tipp traefe den naechsten Eintrag.
+        if (!window.confirm(`${spanne(tage)} wieder öffnen?`)) return;
+        if (!await setzeTage(tage, false)) return sag('zuInfo', 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
+        sag('zuInfo', `Wieder offen: ${spanne(tage)}`, 'gut');
+        // Der Zeitraum steht gleich wieder im Formular: vertippt oder nur
+        // kuerzer gemeint, ist er mit einem Handgriff richtig.
+        stelleZeitraum(tage[0], tage.at(-1));
+        planFolgt();
+      }
+    });
+  }
+  if (!liste.children.length) {
     const leer = document.createElement('li');
     leer.className = 'leer';
-    leer.textContent = 'Kein Tag gesperrt.';
+    leer.textContent = 'Kein Tag zugesperrt.';
     liste.append(leer);
-    return;
   }
-  for (const tag of tage) {
-    const li = document.createElement('li');
-    const wann = document.createElement('span');
-    wann.textContent = new Date(`${tag}T12:00:00`).toLocaleDateString('de-AT', {
-      weekday: 'long', day: '2-digit', month: 'long'
-    });
-    const auf = document.createElement('button');
-    auf.type = 'button';
-    auf.className = 'knopf leise';
-    auf.textContent = 'Wieder öffnen';
-    auf.addEventListener('click', async () => {
-      auf.disabled = true;
-      const ergebnis = await setzeTagZu(hausToken(), tag, false);
-      if (!ergebnis?.ok) { auf.disabled = false; return sag('zuInfo', 'Das hat nicht geklappt.', 'fehler'); }
-      sag('zuInfo', 'Der Tag ist wieder offen.', 'gut');
-      maleZu();
-    });
-    li.append(wann, auf);
-    liste.append(li);
+}
+
+/** Den Tag absagen: Mail an alle mit Adresse, die anderen stehen danach mit Nummer da. */
+async function sageAb(tag, anzahl) {
+  const wann = new Date(`${tag}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (!window.confirm(`${wartePlural(anzahl, 'Reservierung', 'Reservierungen')} am ${wann} absagen? Wer eine Mailadresse hinterlassen hat, bekommt sofort eine Absage. Das lässt sich nicht zurücknehmen.`)) return;
+  sag('zuInfo', 'Einen Moment …');
+  const antwort = await sageTagAb(hausToken(), tag, tag === heuteDatum()
+    ? 'Heute bleibt unser Mittag ausnahmsweise geschlossen.'
+    : 'Wir kochen an diesem Tag leider nicht mittags.');
+  if (!antwort?.ok) return sag('zuInfo', 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
+  if (antwort.stand) { stand = antwort.stand; male(); }
+  const ohneMail = antwort.anrufen.length;
+  sag('zuInfo', ohneMail
+    ? `Abgesagt. ${wartePlural(ohneMail, 'Gast ist', 'Gäste sind')} nicht per Mail zu erreichen – bitte hier darunter verständigen.`
+    : 'Abgesagt – die Mails an die Gäste sind unterwegs.', ohneMail ? 'fehler' : 'gut');
+}
+
+/**
+ * Fuellt von und bis. Der Knopf sagt vorher, wie viele Mittage das sind.
+ * Geschrieben wird nur, was anders ist: sonst leert der Browser das Feld, in dem
+ * jemand am Computer gerade ein Datum tippt.
+ */
+function stelleZeitraum(von, bis = von) {
+  for (const [id, was, wert] of [['zuVon', 'value', von], ['zuBis', 'value', bis], ['zuBis', 'min', von]]) {
+    if (byId(id)[was] !== wert) byId(id)[was] = wert;
   }
+  const anzahl = mittageZwischen(von, bis).length;
+  byId('zuSperren').textContent = anzahl > 1 && anzahl <= 60 ? `${anzahl} Mittage zusperren` : 'Zusperren';
+}
+
+/** Der Menueplan darunter wandert mit - seine Woche nur, solange niemand darin schreibt oder eine andere gewaehlt hat. */
+function planFolgt() {
+  const form = byId('planForm');
+  if (document.body.classList.contains('plan-offen') || form.dataset.gewaehlt) zeigeTageslage(form, heuteDatum(), geschlossene);
+  else stellePlanWoche(form, heuteDatum(), geschlossene);
+  zeigePlanStand();
+}
+
+function verdrahteZu() {
+  const form = byId('zuForm');
+  if (!form) return;
+  const von = byId('zuVon');
+  const bis = byId('zuBis');
+  von.min = heuteDatum();
+  stelleZeitraum(leitTag());
+  // Standen beide auf demselben Tag, ist einer gemeint: "Bis" wandert mit.
+  von.addEventListener('change', () => stelleZeitraum(von.value, bis.value < von.value || bis.value === bis.min ? von.value : bis.value));
+  bis.addEventListener('change', () => stelleZeitraum(von.value, bis.value));
+
+  form.addEventListener('submit', ereignis => {
+    ereignis.preventDefault();
+    const tage = mittageZwischen(von.value, bis.value);
+    if (!tage.length) return sag('zuInfo', 'Da ist von selbst zu – Wochenende oder Feiertag.', 'fehler');
+    if (tage.length > 60) return sag('zuInfo', 'Das sind mehr als 60 Mittage. Stimmt das Jahr?', 'fehler');
+    nacheinander(byId('zuSperren'), async () => {
+      if (!await setzeTage(tage, true)) return sag('zuInfo', 'Das hat nicht geklappt – bitte noch einmal.', 'fehler');
+      meldeZu(tage);
+      planFolgt();
+    });
+  });
 }
 
 // Die Oeffnungszeiten-Karte: zwei Zeiten, ein Speichern. Der Dienst haelt
@@ -2557,16 +2961,20 @@ async function verdrahteHinweis() {
 // nachsehen, umstellen. Der Dienst stellt nur um, was er vorher bewiesen hat
 // (server/src/mailversand.mjs). Der Schluessel steht danach nirgends mehr im
 // Browser - das Feld wird sofort geleert.
+//
+// Seit 28.12.2026 zwei Dinge mehr: fehlt bei Brevo nur eugen.family, haelt das
+// nicht mehr auf (`ersatz`), und hat der Dienst einen Postausgang, liegt jede
+// Mail zum Ansehen da (`ausgang`, server/src/postausgang.mjs).
 
 const MAIL_GRUENDE = {
   leer: 'Bitte den API-Schlüssel aus Brevo einfügen.',
   smtp_schluessel: 'Das ist ein SMTP-Schlüssel (er beginnt mit „xsmtpsib-“). Gebraucht wird ein API-Schlüssel: in Brevo unter Einstellungen → SMTP & API → API Keys & MCP.',
   form: 'Das sieht nicht wie ein Brevo-Schlüssel aus. Bitte den Schlüssel noch einmal ganz kopieren und einfügen.',
   an: 'Bitte eine gültige Mailadresse für die Testmails eintragen.',
-  zu_oft: 'Zu viele Versuche in der letzten Stunde. Bitte später noch einmal – jede Prüfung verschickt fünf Mails.',
+  zu_oft: 'Zu viele Versuche in der letzten Stunde. Bitte später noch einmal – jede Prüfung verschickt bis zu fünf Mails.',
   konto_gesperrt: 'Brevo hat euer Konto gesperrt oder prüft es gerade. Bitte in Brevo nachsehen oder den Brevo-Support fragen.',
   pruefung_veraltet: 'Inzwischen wurde neu geprüft (vielleicht auf einem anderen Gerät). Bitte die neuen Testmails ansehen und dann umstellen.',
-  testumgebung: 'In der Testumgebung lässt sich der Mailversand nicht umstellen – das geht nur in der echten Wirt-Ansicht.',
+  testumgebung: 'Unter dieser Adresse verschickt der Dienst keine Mails, deshalb lässt sich hier auch nichts umstellen.',
   schluessel_ungueltig: 'Brevo kennt diesen Schlüssel nicht. Bitte den Schlüssel noch einmal ganz kopieren – oder in Brevo einen neuen erzeugen.',
   ip_gesperrt: 'Brevo sperrt die Adresse des Dienstes (IP-Sperre). In Brevo: Einstellungen → Sicherheit → Autorisierte IPs, bei „API keys“ auf „Deactivate“. Danach noch einmal prüfen.',
   konto_nicht_freigeschaltet: 'Brevo hat den Versand in eurem Konto noch nicht freigeschaltet. Bitte den Brevo-Support um die Freischaltung bitten (Vorlage in der Anleitung) und danach noch einmal prüfen.',
@@ -2608,7 +3016,12 @@ const mailUhr = iso => {
   return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '';
 };
 
-function maleMailSchritte(schritte) {
+// Fuenf Absender - fehlt eugen.family bei Brevo noch, sind es drei.
+const testmails = ersatz => (ersatz?.length
+  ? { zahl: 'drei', von: 'willkommen@, service@ und veranstaltungen@wirtschaft-dornbirn.at' }
+  : { zahl: 'fünf', von: 'willkommen@, service@, veranstaltungen@wirtschaft-dornbirn.at, tickets@ und uri@eugen.family' });
+
+function maleMailSchritte(schritte, nachgesehen = false) {
   const liste = byId('mailSchritte');
   liste.textContent = '';
   for (const s of schritte || []) {
@@ -2625,6 +3038,7 @@ function maleMailSchritte(schritte) {
       else if (s.grund === 'darf_nicht_beglaubigen') text = `${s.name}: Der Schlüssel darf die Domain nicht beglaubigen`;
       else if (s.grund === 'nicht_beglaubigt') text = `${s.name} ist noch nicht beglaubigt`;
       else text = `${s.name}: ${mailKurz(s.grund)}`;
+      if (s.ok === null && !nachgesehen) text += ' – das hält nicht auf';
     } else if (s.was === 'domains') {
       text = s.ok === null
         ? 'Domains: Der Schlüssel darf sie nicht lesen – deshalb entscheiden die Testmails.'
@@ -2646,15 +3060,100 @@ function maleMailSchritte(schritte) {
 let mailStandZuletzt = null;
 let mailPruefung = '';
 
+const MAIL_HINAUS = {
+  unterwegs: ' · geht gerade an euer Postfach', ja: ' · an euer Postfach geschickt', nein: ' · von Brevo nicht angenommen', tagesgrenze: ' · heute nicht mehr verschickt (Tagesgrenze)'
+};
+
+/** Die Mails zum Ansehen - nur, wenn der Dienst einen Postausgang hat. */
+async function maleMailAusgang(ausgang) {
+  byId('mailAusgangKasten').hidden = !ausgang;
+  if (!ausgang) return;
+  const basis = await apiAdresse();
+  const zeilen = ausgang.map(mail => {
+    const li = document.createElement('li');
+    const wer = document.createElement('div');
+    wer.className = 'wer';
+    const betreff = document.createElement('b');
+    betreff.textContent = mail.betreff;
+    const wann = document.createElement('span');
+    wann.textContent = `${mailZeit(mail.zeit)} · von ${mail.von} an ${mail.an}${MAIL_HINAUS[mail.hinaus] || ''}`;
+    wer.append(betreff, wann);
+    const link = document.createElement('a');
+    link.className = 'knopf leise';
+    link.href = `${basis}/post/${mail.id}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'ansehen';
+    link.setAttribute('aria-label', `${mail.betreff} ansehen`);
+    li.append(wer, link);
+    return li;
+  });
+  if (!zeilen.length) {
+    const leer = document.createElement('li');
+    leer.className = 'leer';
+    leer.textContent = 'Noch keine – zum Beispiel einen Tisch reservieren, dann liegt die Bestätigung hier.';
+    zeilen.push(leer);
+  }
+  byId('mailAusgang').replaceChildren(...zeilen);
+}
+
+/** Wann zuletzt etwas geklappt hat, und woran es seither scheitert. */
+function maleMailZuletzt(z) {
+  const teile = [];
+  if (z?.ok) teile.push(`Zuletzt erfolgreich verschickt: ${mailZeit(z.ok)}.`);
+  if (z?.fehler && (!z.ok || Date.parse(z.fehler.zeit) > Date.parse(z.ok))) {
+    teile.push(`Letzter Fehler beim Versand (${mailZeit(z.fehler.zeit)}): ${mailGrund(z.fehler.art)}`);
+  }
+  byId('mailZuletzt').textContent = teile.join(' ');
+  byId('mailZuletzt').hidden = !teile.length;
+}
+
+/**
+ * Es hat sich etwas getan, und der Kasten steht offen: die Liste neu holen.
+ * War der Dienst beim Laden nicht erreichbar, holt das den ganzen Kasten nach.
+ */
+let mailAusgangUhr = 0;
+let mailAbruf = 0;
+function frischeMailAusgang() {
+  if ((mailStandZuletzt?.ok && !mailStandZuletzt.ausgang) || !byId('mailKasten').open) return;
+  clearTimeout(mailAusgangUhr);
+  // Eine Sekunde spaeter: die Mail entsteht erst nach der Buchung.
+  mailAusgangUhr = setTimeout(async () => {
+    mailAbruf += 1;
+    const nummer = mailAbruf;
+    const stand = await holeMailversand(hausToken());
+    // Inzwischen kam etwas Neueres: die alte Antwort zaehlt nicht mehr.
+    if (nummer !== mailAbruf || !stand?.ok) return;
+    if (!mailStandZuletzt?.ok) return maleMailStand(stand);
+    maleMailAusgang(stand.ausgang);
+    maleMailZuletzt(stand.zuletzt);
+  }, 1000);
+}
+
+/** Was „Jetzt nachsehen“ ergeben hat - als Meldung unter dem Kasten. */
+function mailNachgesehen({ aktiv, ersatz, fertig, schritte = [] }) {
+  if (!aktiv) return ['Inzwischen wurde zurückgestellt – hier ist nichts mehr nachzusehen.'];
+  if (fertig.length) return [`${fertig.join(' und ')} ist jetzt freigeschaltet: Ab sofort kommen auch diese Mails von der eigenen Adresse.`, 'gut'];
+  if (!ersatz.length) return ['Schon erledigt: Alle Mails kommen inzwischen von der eigenen Adresse.', 'gut'];
+  // Nur was bei Brevo oder im DNS liegt, erledigt sich von selbst. Alles andere
+  // braucht einen Handgriff, und der Text dazu steht schon oben (MAIL_GRUENDE).
+  const grund = schritte.find(s => !s.ok)?.grund;
+  return ['dns_unvollstaendig', 'nicht_beglaubigt'].includes(grund)
+    ? ['Bei Brevo ist es noch nicht so weit (siehe oben). Die Webseite sieht jede Nacht von selbst nach.']
+    : [mailGrund(grund), 'fehler'];
+}
+
 function maleMailStand(stand) {
+  mailAbruf += 1;
   mailStandZuletzt = stand;
   mailPruefung = stand?.pruefung?.id || '';
+  maleMailAusgang(stand?.ausgang);
+  byId('mailErsatzKasten').hidden = !stand?.ersatz?.length;
   const feld = byId('mailStand');
   const form = byId('mailForm');
-  const zuletzt = byId('mailZuletzt');
   byId('mailUmstellenKasten').hidden = true;
   byId('mailZurueckKasten').hidden = true;
-  zuletzt.hidden = true;
+  maleMailZuletzt(stand?.erlaubt ? stand.zuletzt : null);
   if (!stand?.ok) {
     feld.textContent = mailGrund(stand?.grund);
     feld.dataset.art = 'offen';
@@ -2662,7 +3161,7 @@ function maleMailStand(stand) {
     return;
   }
   if (!stand.erlaubt) {
-    feld.textContent = 'Testumgebung: Hier lässt sich der Mailversand nicht umstellen. Das geht nur in der echten Wirt-Ansicht – hier wird nie eine Mail verschickt.';
+    feld.textContent = mailGrund('testumgebung');
     delete feld.dataset.art;
     form.hidden = true;
     return;
@@ -2671,14 +3170,20 @@ function maleMailStand(stand) {
   if (stand.aktiv) {
     const konto = stand.konto?.name ? ` „${stand.konto.name}“` : '';
     const absender = stand.absender
-      ? ` Absender: ${stand.absender.haupt} (Haus), ${stand.absender.service}, ${stand.absender.warteliste}, ${stand.absender.kulturhaus}, ${stand.absender.events}.`
+      ? ` Absender: ${[...new Set([`${stand.absender.haupt} (Haus)`, stand.absender.service, stand.absender.warteliste, stand.absender.kulturhaus, stand.absender.events])]
+        .filter(adresse => adresse !== stand.absender.haupt).join(', ')}.`
       : '';
-    feld.textContent = `Umgestellt: Seit ${mailZeit(stand.seit)} gehen alle Mails über euer Brevo-Konto${konto} (Schlüssel ${stand.schluessel}).${absender}`;
+    const wohin = stand.ausgang ? ` Unter dieser Adresse kommen sie nur bei ${stand.postfach} an – kein Gast bekommt eine.` : '';
+    feld.textContent = `Umgestellt: Seit ${mailZeit(stand.seit)} gehen alle Mails über euer Brevo-Konto${konto} (Schlüssel ${stand.schluessel}).${wohin}${absender}`;
     feld.dataset.art = 'gut';
+    byId('mailErsatz').textContent = `Bei Brevo fehlt noch ${(stand.ersatz || []).join(' und ')}. Bis dahin kommen die Mails der Kulturhaus-Warteliste und der Terminliste `
+      + `von ${stand.absender.haupt}; Antworten gehen trotzdem an tickets@ und uri@eugen.family. Die Webseite sieht jede Nacht nach und stellt dann von selbst um.`;
     byId('mailZurueckKasten').hidden = false;
     byId('mailPruefen').textContent = 'Neuen Schlüssel prüfen';
   } else {
-    feld.textContent = stand.bisher
+    feld.textContent = stand.ausgang
+      ? 'Unter dieser Adresse bekommt kein Gast eine Mail. Jede liegt unten zum Ansehen, so wie sie ankäme. Mit Schlüssel und Adresse kommt sie auch wirklich an – aber nur bei euch.'
+      : stand.bisher
       ? 'Noch nicht umgestellt: Die Mails gehen über das Brevo-Konto von Jonas, mit seiner privaten Adresse als Absender – deshalb landen sie oft im Spam.'
       : 'Noch nicht umgestellt: Im Dienst ist noch kein Mailversand eingerichtet.';
     feld.dataset.art = 'entwurf';
@@ -2686,18 +3191,9 @@ function maleMailStand(stand) {
   }
   if (stand.pruefung) {
     byId('mailUmstellenKasten').hidden = false;
-    sag('mailInfo', `Geprüft um ${mailUhr(stand.pruefung.geprueftAm)} mit dem Schlüssel ${stand.pruefung.schluessel}: Fünf Testmails sind an ${stand.pruefung.an} unterwegs. `
-      + `Sind alle fünf angekommen, jede mit ihrem Absender (bitte auch im Spam-Ordner nachsehen)? Dann jetzt umstellen. Die Prüfung gilt bis ${mailUhr(stand.pruefung.gueltigBis)} Uhr.`, 'gut');
-  }
-  const z = stand.zuletzt;
-  if (z?.fehler || z?.ok) {
-    const teile = [];
-    if (z.ok) teile.push(`Zuletzt erfolgreich verschickt: ${mailZeit(z.ok)}.`);
-    if (z.fehler && (!z.ok || Date.parse(z.fehler.zeit) > Date.parse(z.ok))) {
-      teile.push(`Letzter Fehler beim Versand (${mailZeit(z.fehler.zeit)}): ${mailGrund(z.fehler.art)}`);
-    }
-    zuletzt.textContent = teile.join(' ');
-    zuletzt.hidden = !teile.length;
+    const { zahl, von } = testmails(stand.pruefung.ersatz);
+    sag('mailInfo', `Geprüft um ${mailUhr(stand.pruefung.geprueftAm)} mit dem Schlüssel ${stand.pruefung.schluessel}: An ${stand.pruefung.an} sind ${zahl} Testmails unterwegs, je eine von ${von}. `
+      + `Sind alle ${zahl} angekommen, jede mit ihrem Absender (bitte auch im Spam-Ordner nachsehen)? Dann jetzt umstellen. Die Prüfung gilt bis ${mailUhr(stand.pruefung.gueltigBis)} Uhr.`, 'gut');
   }
 }
 
@@ -2705,6 +3201,37 @@ async function verdrahteMailversand() {
   const form = byId('mailForm');
   if (!form) return;
   const lade = async () => maleMailStand(await holeMailversand(hausToken()));
+
+  // Der Postausgang: beim Aufklappen und beim Zurueckkommen auf dem neuesten Stand.
+  byId('mailKasten').addEventListener('toggle', frischeMailAusgang);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) frischeMailAusgang(); });
+  for (const knopf of document.querySelectorAll('[data-jetzt]')) {
+    knopf.addEventListener('click', async () => {
+      knopf.disabled = true;
+      const antwort = await schickeJetzt(hausToken(), knopf.dataset.jetzt);
+      knopf.disabled = false;
+      frischeMailAusgang();
+      const warum = {
+        keine_karte: 'Es gibt noch keine Mittagskarte – zuerst im Reiter karte eine veröffentlichen.',
+        kommende_woche: 'Der Menüplan gilt erst ab einem späteren Montag – so lange wartet auch diese Mail.',
+        woche_zu: 'Diese Woche wird nicht mehr gekocht – dann kommt auch keine Wochenkarte.'
+      }[antwort?.grund];
+      if (!antwort?.ok || warum) return sag('mailAusgangInfo', warum || mailGrund(antwort?.grund), 'fehler');
+      if (antwort.abonnenten === 0) return sag('mailAusgangInfo', 'Noch niemand hat die Mittagskarte abonniert und die Anmeldung in der Mail bestätigt.', 'fehler');
+      sag('mailAusgangInfo', 'Liegt gleich hier in der Liste.', 'gut');
+    });
+  }
+  byId('mailNachsehen').addEventListener('click', async () => {
+    const knopf = byId('mailNachsehen');
+    knopf.disabled = true;
+    sag('mailInfo', 'Frage bei Brevo nach …');
+    const antwort = await seheMailversandNach(hausToken());
+    knopf.disabled = false;
+    if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
+    maleMailStand(antwort);
+    maleMailSchritte(antwort.schritte, true);
+    sag('mailInfo', ...mailNachgesehen(antwort));
+  });
 
   // Erst die Knoepfe verdrahten, dann laden: sonst schickte ein frueher
   // Druck auf Enter das Formular als Seite ab.
@@ -2725,8 +3252,9 @@ async function verdrahteMailversand() {
     if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
     mailPruefung = antwort.id || '';
     byId('mailUmstellenKasten').hidden = false;
-    sag('mailInfo', `Alles geprüft (Schlüssel ${antwort.schluessel}). Bitte jetzt im Postfach ${antwort.an} nachsehen (auch im Spam-Ordner): Es müssen fünf Testmails da sein, `
-      + 'je eine von willkommen@, service@, veranstaltungen@wirtschaft-dornbirn.at, tickets@ und uri@eugen.family – und bei jeder muss genau diese Adresse als Absender stehen. '
+    const { zahl, von } = testmails(antwort.ersatz);
+    sag('mailInfo', `Alles geprüft (Schlüssel ${antwort.schluessel}). Bitte jetzt im Postfach ${antwort.an} nachsehen (auch im Spam-Ordner): Es müssen ${zahl} Testmails da sein, `
+      + `je eine von ${von} – und bei jeder muss genau diese Adresse als Absender stehen. `
       + `Stimmt alles, auf „jetzt umstellen“ drücken. Die Prüfung gilt bis ${mailUhr(antwort.gueltigBis)} Uhr.`, 'gut');
   });
 
@@ -2743,7 +3271,9 @@ async function verdrahteMailversand() {
     }
     byId('mailSchritte').hidden = true;
     maleMailStand(antwort);
-    sag('mailInfo', 'Umgestellt. Ab sofort gehen alle Mails über euer Brevo-Konto, mit euren Adressen als Absender.', 'gut');
+    sag('mailInfo', antwort.ausgang
+      ? `Umgestellt. Ab sofort kommt jede Mail von hier bei ${antwort.postfach} an – und nur dort.`
+      : 'Umgestellt. Ab sofort gehen alle Mails über euer Brevo-Konto, mit euren Adressen als Absender.', 'gut');
   });
 
   byId('mailAbbrechen').addEventListener('click', async () => {
@@ -2761,13 +3291,16 @@ async function verdrahteMailversand() {
 
   byId('mailZurueck').addEventListener('click', async () => {
     const ohneVersand = mailStandZuletzt && !mailStandZuletzt.bisher;
-    const frage = ohneVersand
+    const frage = mailStandZuletzt?.ausgang
+      ? 'Zurück zum Ansehen ohne Versand? Der Schlüssel eures Kontos wird dabei aus dem Dienst gelöscht.'
+      : ohneVersand
       ? 'Achtung: Im Dienst ist sonst kein Mailversand eingerichtet. Nach dem Zurückstellen geht KEINE Mail mehr hinaus – auch keine Bestätigung. Trotzdem zurückstellen?'
       : 'Zurück zum bisherigen Versand über das Konto von Jonas? Der Schlüssel eures Kontos wird dabei aus dem Dienst gelöscht.';
     if (!confirm(frage)) return;
     const antwort = await mailversandZurueck(hausToken());
     if (!antwort?.ok) return sag('mailInfo', mailGrund(antwort?.grund), 'fehler');
     maleMailStand(antwort);
+    if (antwort.ausgang) return sag('mailInfo', 'Zurückgestellt: Die Mails liegen wieder nur hier zum Ansehen.', 'gut');
     sag('mailInfo', antwort.bisher
       ? 'Zurückgestellt: Es gilt wieder der bisherige Versand.'
       : 'Zurückgestellt. Es ist jetzt kein Mailversand eingerichtet – bitte neu prüfen und umstellen.', antwort.bisher ? 'gut' : 'fehler');
@@ -2854,46 +3387,6 @@ async function verdrahteOeffnung() {
       };
       return sag('oeffnungInfo', gruende[antwort?.grund] || 'Das hat nicht geklappt.', 'fehler');
     }
-    sag('oeffnungInfo', `Gespeichert: Mo–Fr ${antwort.von}–${antwort.bis}. Steht ab sofort so auf der Webseite.`, 'gut');
-  });
-}
-
-function verdrahteZu() {
-  const form = byId('zuForm');
-  if (!form) return;
-  maleZu();
-  const nu = new Date();
-  const zweistellig = zahl => String(zahl).padStart(2, '0');
-  const heute = `${nu.getFullYear()}-${zweistellig(nu.getMonth() + 1)}-${zweistellig(nu.getDate())}`;
-  byId('zuDatum').value = heute;
-  byId('zuDatum').min = heute;
-
-  form.addEventListener('submit', async ereignis => {
-    ereignis.preventDefault();
-    const datum = byId('zuDatum').value;
-    if (!datum) return sag('zuInfo', 'Bitte einen Tag wählen.', 'fehler');
-    const antwort = await setzeTagZu(hausToken(), datum, true);
-    if (!antwort?.ok) return sag('zuInfo', 'Das hat nicht geklappt.', 'fehler');
-    sag('zuInfo', antwort.reservierungen
-      ? `Zugesperrt. Achtung: ${antwort.reservierungen} Reservierung(en) bestehen noch – mit dem roten Knopf absagen.`
-      : 'Zugesperrt. Es lagen keine Reservierungen auf dem Tag.',
-    antwort.reservierungen ? 'fehler' : 'gut');
-    maleZu();
-  });
-
-  byId('zuAbsagen').addEventListener('click', async () => {
-    const datum = byId('zuDatum').value;
-    if (!datum) return sag('zuInfo', 'Bitte oben den Tag wählen.', 'fehler');
-    const knopf = byId('zuAbsagen');
-    knopf.disabled = true;
-    const antwort = await sageTagAb(hausToken(), datum, 'Heute bleibt unser Mittag ausnahmsweise geschlossen.');
-    knopf.disabled = false;
-    if (!antwort?.ok) return sag('zuInfo', 'Das hat nicht geklappt.', 'fehler');
-    const anrufen = antwort.anrufen || [];
-    sag('zuInfo', `Abgesagt und zugesperrt – ${antwort.abgesagt || 0} Reservierung(en). `
-      + (anrufen.length
-        ? `Bitte anrufen: ${anrufen.map(eintrag => `${eintrag.name} (${eintrag.telefon || 'ohne Nummer'}, ${eintrag.zeit})`).join(', ')}.`
-        : 'Alle Gäste mit Mailadresse sind verständigt.'), anrufen.length ? 'fehler' : 'gut');
-    maleZu();
+    sag('oeffnungInfo', `Gespeichert: Online reserviert werden kann ab sofort Mo–Fr von ${antwort.von} bis ${antwort.bis}.`, 'gut');
   });
 }

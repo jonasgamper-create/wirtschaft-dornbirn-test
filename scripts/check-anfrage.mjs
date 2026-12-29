@@ -16,9 +16,16 @@ check('Unbekannte Art nicht', pruefeAnfrageFormular({ ...gut, art: 'x' }).grund 
 check('Leere Zeilen nicht', pruefeAnfrageFormular({ ...gut, zeilen: [] }).grund === 'leer');
 check('Steuerzeichen werden entfernt', pruefeAnfrageFormular({ ...gut, name: 'Anna\u0000 Huber' }).anfrage.name === 'Anna Huber');
 
-const jetzt = Date.parse('2026-10-01T12:00:00Z');
-const alt = { zeit: '2026-06-01T10:00:00Z' }; const frisch = { zeit: '2026-09-30T10:00:00Z' };
-check('Anfragen aelter als 90 Tage werden geraeumt', raeumeAnfragenAuf([alt, frisch], jetzt).length === 1);
+// Zugesagt ist "spaetestens 90 Tage nach Eingang": am neunzigsten Tag faellt
+// die Anfrage weg, auch wenn sie erst am Abend kam. 03.07. bis 01.10. sind 90.
+for (const [zeit, bleibt] of [
+  ['2026-06-01T10:00:00Z', false], ['2026-07-03T21:30:00Z', false], ['2026-07-04T00:10:00Z', true],
+  ['2026-09-30T10:00:00Z', true], ['', false], [undefined, false]
+]) {
+  check(`Anfrage vom ${zeit || 'unbekannten Tag'} ist am 01.10. ${bleibt ? 'noch da' : 'geraeumt'}`,
+    raeumeAnfragenAuf([{ zeit }], '2026-10-01').length === (bleibt ? 1 : 0));
+}
+check('Keine Liste ist eine leere Liste', raeumeAnfragenAuf(null, '2026-10-01').length === 0);
 
 const hausMail = anfrageAnsHaus(g.anfrage);
 check('Mail ans Haus nennt Betreff und Gast', hausMail.betreff.includes('Hochzeit') && hausMail.text.includes('anna@example.at'));

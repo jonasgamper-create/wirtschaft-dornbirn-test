@@ -54,19 +54,18 @@ printf '\n    \033[1;32m%s\033[0m\n\n' "$SCHLUESSEL"
 # Auf macOS gleich in die Zwischenablage, dann muss niemand abtippen.
 if command -v pbcopy >/dev/null 2>&1; then
   printf '%s' "$SCHLUESSEL" | pbcopy
-  printf 'Er liegt jetzt in der Zwischenablage – im Tischplan einfach\n'
-  printf 'mit Cmd+V ins Feld "Hausschlüssel" einfügen.\n\n'
+  printf 'Er liegt jetzt in der Zwischenablage – in der Wirt-Ansicht einfach\n'
+  printf 'mit Cmd+V ins Feld einfügen.\n\n'
 fi
 
 cat <<'TEXT'
 So geht es weiter:
 
-  1. Tischplan öffnen und mit Cmd+Shift+R neu laden:
-     https://jonasgamper-create.github.io/wirtschaft-dornbirn-test/tischplan/
+  1. Auf jedem Gerät im Haus die Wirt-Ansicht öffnen
+     (Adresse der Webseite, dahinter /tischplan/wirt.html).
 
-  2. Reiter "Einrichten" → Kasten "Reservierungsdienst"
+  2. Sie zeigt "Dieses Gerät anmelden": Schlüssel einfügen, "Anmelden".
 
-  3. Schlüssel einfügen, Standard-Etage wählen,
-     "Übernehmen und veröffentlichen" drücken.
+  3. Küchenanzeige und Übersicht sind im selben Browser damit auch angemeldet.
 
 TEXT

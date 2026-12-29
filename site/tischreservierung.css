@@ -761,6 +761,8 @@ a.button,
 .ta-tag[aria-pressed="true"] span{color:#e4ece7}
 .ta-tag:disabled{border-color:#11110f1f;color:#8d887f;cursor:default}
 .ta-tag:disabled span{color:#8d887f}
+.ta-tag[data-zu]{opacity:1}
+.ta-tag[data-zu] b,.ta-tag[data-zu] span{color:#57524a}
 
 .ta-gruppe{margin:26px 0 10px;padding-top:16px;border-top:1px solid #11110f26}
 .ta-gruppe:first-child{margin-top:0;padding-top:0;border-top:0}

@@ -1,7 +1,13 @@
 # Die neue Webseite in Betrieb nehmen
 
 Eine Anleitung für Hannah, Wolfgang und den Programmierer.
-Stand 11. November 2026.
+Stand 11. November 2026, ergänzt am 29. Dezember 2026.
+
+> **Für den Umzug im Januar 2027 gilt ein neuerer Ablauf:** Schritt für Schritt in
+> `startplan.md`, mit allen Einzelheiten in `uebergabe-wirtschaft.md`, Etappen 5 und 6.
+> Die Schritte 6, 6b, 8 und 9 weiter unten beschreiben den früheren Plan. **Den Eintrag
+> aus Schritt 6b bitte nicht setzen:** Er hängt `neu` an das bisherige Projekt. Gebraucht
+> wird der Name im Januar im Konto des Hauses.
 
 ---
 
@@ -38,9 +44,8 @@ Damit keine Verwirrung entsteht, gleich zu Beginn die Landkarte. Es gibt am
 Ende drei Adressen, und jede hat eine klare Aufgabe.
 
 **Die Sandkiste** – `probe-wirtschaft-dornbirn.pages.dev`, gibt es schon.
-Dort ist nichts echt. Eigene leere Datenbank, kein Mailversand, rotes Band am
-unteren Rand. Zum Ausprobieren und Kaputtmachen. Kostet nichts, berührt eure
-Domain nicht.
+Dort ist nichts echt. Eigene Datenbank, keine Mail an Gäste. Zum
+Ausprobieren und Kaputtmachen. Kostet nichts, berührt eure Domain nicht.
 
 **Die neue Seite unter eurem Namen** – `neu.wirtschaft-dornbirn.at`, kommt
 später dazu. Das ist **keine Probe mehr**, sondern die echte Seite: echte
@@ -70,11 +75,12 @@ als das Original. Das ist Absicht: Sonst testet man am Ende etwas, das man gar
 nicht in Betrieb nimmt.
 
 Anders ist nur, womit sie spricht. Alles, was dort eingetragen wird, landet in
-einer eigenen, leeren Datenbank. Es geht keine einzige Mail hinaus. Es entsteht
-kein echter Tisch, keine echte Bestellung, kein Eintrag in eurer Wirt-Ansicht.
+einer eigenen Datenbank. Kein Gast bekommt eine Mail. Es entsteht kein echter
+Tisch, keine echte Bestellung, kein Eintrag in eurer Wirt-Ansicht.
 
-Unten am Bildschirmrand steht ein weinrotes Band mit dem Wort **Testseite**.
-Es bleibt stehen, solange man dort ist, und es lässt sich nicht wegklicken.
+Zu sehen ist der Unterschied nicht: Die Sandkiste trägt keine Beschriftung und
+sieht aus wie das spätere Original. Erkennen könnt ihr sie nur an der Adresse, sie
+beginnt mit `probe-`.
 
 Die Seite erkennt das **an ihrer eigenen Adresse**. Niemand muss daran denken,
 einen Schalter umzulegen, und niemand kann ihn versehentlich umlegen. Als
@@ -86,9 +92,10 @@ Nachgewiesen wurde das am 29. Oktober so: Auf der Testseite wurde eine Reservier
 den 5. November angelegt. Sie steht in der Testdatenbank. In der echten
 Datenbank steht sie nicht.
 
-**Was die Testseite nicht beweist:** Weil dort keine Mail hinausgeht, sagt sie
-nichts über den Mailversand. Das ist ein eigenes Thema, und es ist das
-dringendere von beiden. Dazu gleich mehr.
+**Die Mails könnt ihr dort trotzdem ansehen:** in der Wirt-Ansicht der Sandkiste
+unter haus → Mailversand liegt jede Mail genau so, wie der Gast sie bekäme. Was
+die Sandkiste nicht beweist: ob eure Mails bei Gästen im Posteingang landen. Das
+hängt am Absender, und es ist das dringendere Thema. Dazu gleich mehr.
 
 ### Was ihr dort tun sollt
 
@@ -155,10 +162,7 @@ Keines davon berührt die laufende Seite.
 **1. Auf der Testseite klicken.** Der Link steht oben. Kostet nichts, ändert
 nichts, braucht niemanden.
 
-**2. Das Hetzner-Passwort ändern.** Es stand im ausgefüllten Entscheidungsblatt
-und hat damit den Weg über Download-Ordner und Chat genommen. Der Zugang selbst
-ist vorhanden – das war die eigentliche Frage, und sie ist beantwortet. Aber
-das Passwort gehört gewechselt.
+**2. Klären, wer den Zugang bei Hetzner hat.** Erledigt, er ist vorhanden.
 
 **3. Die drei Konten anlegen.** GitHub, Cloudflare und Brevo, alle drei auf
 `veranstaltungen@wirtschaft-dornbirn.at`, alle drei kostenlos. Brevo und
@@ -178,10 +182,12 @@ Klick auf *Authenticate* erledigt seit 15. November der Dienst; offen ist nur
 der Schlüssel für den Dienst (Schritt 4). Bis dahin ändert sich am Versand
 nichts.
 
-**5. `eugen.family` – erledigt, ohne Uri.** Zwei der Mailadressen aus eurem
-Entscheidungsblatt gehören zu `eugen.family`, nicht zu eurer Domain. Die
-Einträge dafür sind ebenfalls gesetzt; `eugen.family` ist genauso weit wie
-`wirtschaft-dornbirn.at`. Mit Uri ist nichts mehr zu klären.
+**5. `eugen.family` – auf eurer Seite erledigt, ohne Uri.** Zwei der
+Mailadressen aus eurem Entscheidungsblatt gehören zu `eugen.family`, nicht zu
+eurer Domain. Die Einträge dafür sind ebenfalls gesetzt. Seit 18. November
+fehlen aber zwei Gegenstücke auf der Seite von Brevo. Das kann nur der
+Brevo-Support beheben; der fertige Text steht in `was-noch-zu-tun-ist.md`. Mit
+Uri ist nichts mehr zu klären.
 
 ---
 
@@ -231,8 +237,8 @@ seit dem 11. November dorthin: Ist der Dienst einmal nicht erreichbar, öffnet
 das Formular ersatzweise eine Mail an dieselbe Adresse. `willkommen@` bleibt
 die Kontaktadresse auf der Seite. Seit der Umstellung kam noch keine echte
 Anfrage – bitte schickt einmal über die neue Seite unter
-`https://wirtschaft-dornbirn.pages.dev` eine Testanfrage (auf der Testseite
-geht keine Mail hinaus) und schaut nach, ob sie bei `uri@eugen.family`
+`https://wirtschaft-dornbirn.pages.dev` eine Testanfrage (von der Testseite
+geht nichts an euer Postfach) und schaut nach, ob sie bei `uri@eugen.family`
 ankommt.
 
 **Die Kopie von Tageszettel und Wochenbericht** an Jonas ist vorbereitet, aber
@@ -332,8 +338,9 @@ Dieser Schritt ändert für Gäste nichts, lässt sich jederzeit zurücknehmen u
 gehört an einen eigenen Tag, lange vor dem Umzug. Danach prüft der
 Programmierer mit einem Befehl, ob es gewirkt hat.
 
-Der Platzhalter selbst bleibt vorerst stehen. Beim Umzug wird er mit
-entschieden.
+Den Platzhalter `*` selbst stellt man beim Umzug ebenfalls auf
+`A 78.47.8.180` (`uebergabe-wirtschaft.md`, Etappe 6). Er fängt jeden Namen
+auf, an den gerade niemand denkt.
 
 **Eine Frage dazu an euch:** Werden diese drei Adressen überhaupt noch
 gebraucht? Der Lieferdienst wird von der neuen Seite verlinkt, also vermutlich
@@ -428,8 +435,9 @@ deren Domain es beglaubigt hat.
 
 *Wer: Sarah, in derselben Wirt-Ansicht. Dauer: fünf Minuten.*
 
-Der Dienst stellt erst um, wenn beide Domains grün sind und er von jeder der
-fünf Absenderadressen eine Testmail verschicken konnte. Sind alle Testmails
+Der Dienst stellt erst um, wenn `wirtschaft-dornbirn.at` grün ist und er von jeder
+Absenderadresse eine Testmail verschicken konnte. Fehlt `eugen.family` bei Brevo
+noch, hält das nicht auf: Der Rest stellt sich später von selbst um. Sind alle Testmails
 angekommen, drückt Sarah auf „jetzt umstellen“: Dann gelten der Schlüssel des
 Hauses, die Hauptadresse `willkommen@` und die Absender je Zweck aus der
 Tabelle weiter oben auf einmal. Umgekehrt verschickte Brevo gar nichts mehr –
@@ -452,7 +460,11 @@ Die drei eigenen Einträge aus dem Abschnitt über den Platzhalter anlegen, dann
 prüfen, ob alle drei weiter antworten. Erst wenn das sauber ist, geht es
 weiter.
 
-### Schritt 6b · Die Seite unter eurem Namen aufsperren
+### Schritt 6b · Die Seite unter eurem Namen aufsperren (überholt)
+
+**Nicht mehr so machen.** Im Januar 2027 kommt `neu` mit der ganzen Liste zu Cloudflare
+und wird dort mit dem Projekt des Hauses verbunden (`startplan.md`, Schritte 7 bis 9).
+Der Rest dieses Schritts zeigt nur, wie es früher geplant war.
 
 *Wer: Sarah (sie hat den Zugang zu Hetzner) öffnet die Domainverwaltung, der
 Programmierer macht den Rest. Dauer: eine halbe Stunde, plus Wartezeit aufs
@@ -605,11 +617,10 @@ geblieben waren, hat Hannah am 3. November beantwortet:
   20 ab Januar 2027. Niemand muss etwas schicken.
 - **`kueche@`:** bleibt.
 
-Neu offen ist eine Kleinigkeit: Die Zeile „Lieber direkt?" über den beiden
-Anfrageformularen nennt weiter Telefonnummer und `willkommen@`, und die
-Bestätigungsmail an den Gast und die Datenschutzseite sprechen weiter von der
-„wirtschaft". Soll das so bleiben, obwohl die Anfragen jetzt an
-`uri@eugen.family` gehen?
+Auch die Zeile „Lieber direkt?" über den beiden Anfrageformularen ist geklärt:
+Dort steht seit 17. November `uri@eugen.family`. Emma & Eugen ist keine eigene
+Firma, sondern gehört zur Wolfgang Preuß e.U.; so steht es auf der
+Datenschutzseite.
 
 ---
 
@@ -634,8 +645,8 @@ verschicken darf. Ohne ihn landen Mails im Spam.
 **Absender und Empfänger** – Absender sieht der Gast, dorthin geht seine
 Antwort. Empfänger seid ihr, dorthin schickt die Webseite ihre Meldungen.
 
-**Testseite** – die neue Seite unter eigener Adresse, mit eigener leerer
-Datenbank und ohne Mailversand. Dort kann nichts kaputtgehen.
+**Testseite** – die neue Seite unter eigener Adresse, mit eigener Datenbank und
+ohne Mails an Gäste. Dort kann nichts kaputtgehen.
 
 **Wirt-Ansicht** – eure Oberfläche am Handy für Reservierungen, Bestellungen
 und Anfragen. Heute durch einen geheimen Teil im Link geschützt.
@@ -661,7 +672,8 @@ zu dieser einen Veröffentlichung und wird nicht weitergegeben – der Dienst
 nimmt sie als Herkunft nicht an.
 
 Die echte Seite veröffentlicht `npm run deploy:seite`. Die beiden Befehle
-unterscheiden sich nur im Ziel.
+unterscheiden sich im Ziel und in einem Punkt, den man nicht sieht: Nur die
+echte Seite wird so gebaut, dass Google sie unter der Domain zeigen darf.
 
 ### Prüfen, ob die Testseite wirklich die Testseite ist
 
@@ -777,15 +789,19 @@ annimmt. Die zweite sagt, was noch an Jonas hängt.
 - Einen zweiten SPF-Eintrag anlegen statt den bestehenden zu ändern. Zwei sind
   ungültig.
 - Die alte Seite am Umhängetag abschalten. Damit ist der Rückweg weg.
-- Takeaway im Echtbetrieb testen. `ALT_TAKEAWAY` leitet an den echten
-  Lieferdienst weiter, daraus entsteht eine echte Bestellung.
-- Am Umzugstag die Indexsperre vergessen. Ohne `PUBLIC_ENV=production` baut
-  `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die alles
-  sperrt. Richtig:
+- Takeaway im Echtbetrieb testen, ohne dem Haus Bescheid zu sagen: Daraus
+  entsteht eine echte Bestellung in der Wirt-Ansicht und eine Mail an den
+  Service.
+- Den Testbau unter der Domain veröffentlichen. Ohne `PUBLIC_ENV=production`
+  baut `build-public.mjs` die Seite mit `noindex` und einer robots.txt, die
+  alles sperrt. Seit 23.12.2026 setzt `npm run deploy:seite` den Schalter
+  selbst – am Umzugstag und bei jeder Änderung danach. Richtig:
 
   ```bash
-  PUBLIC_ENV=production npm run deploy:seite
+  npm run deploy:seite
   SEITE=https://wirtschaft-dornbirn.at npm run check:umzug
   ```
 
-  Die Prüfung sagt es, wenn es vergessen wurde.
+  Die Prüfung sagt es, wenn doch der Testbau liegt. Unter
+  `wirtschaft-dornbirn.pages.dev` und `neu.` hält eine Kopfzeile
+  (`site/_headers`) die Seite aus Google heraus.
