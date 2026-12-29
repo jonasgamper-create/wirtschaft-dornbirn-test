@@ -536,6 +536,7 @@ export class Haus extends DurableObject {
   postausgangEntfernen(id) {
     if (!this.#nurPostausgang()) return { ok: false, grund: 'unbekannt' };
     this.ctx.storage.sql.exec('DELETE FROM postausgang WHERE id = ?', String(id || ''));
+    this.#meldeAenderung();
     return { ok: true };
   }
 

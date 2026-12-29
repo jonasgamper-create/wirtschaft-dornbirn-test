@@ -260,19 +260,21 @@ check('Hoechstens drei Termine', (viele.html.match(/Genussroute 6850/g) || []).l
 
 // ---- 7. Die Zahlen in den Mails ans Haus ----------------------------------
 
-for (const [zahl, erwartet] of [
-  [0, ['0 Reservierungen, 0 Vorbestellungen', '0 (0 Personen)', '0 (0 Portionen)', '0 Gäste, 0 Portionen Takeaway', '0 Gäste · 0 Portionen Takeaway', '0 Bestellungen, 0 Portionen, € 0,00']],
-  [1, ['1 Reservierung, 1 Vorbestellung', '1 (1 Person)', '1 (1 Portion)', '1 Gast, 1 Portion Takeaway', '1 Gast · 1 Portion Takeaway', '1 Bestellung, 1 Portion, € 12,50']],
-  [2, ['2 Reservierungen, 2 Vorbestellungen', '2 (2 Personen)', '2 (2 Portionen)', '2 Gäste, 2 Portionen Takeaway', '2 Gäste · 2 Portionen Takeaway', '2 Bestellungen, 2 Portionen, € 25,00']]
+// Reservierungen, Personen, Bestellungen, Portionen. In der letzten Zeile ist
+// jede Zahl eine andere: sonst faellt ein vertauschtes Feld nicht auf.
+for (const [[res, pers, best, port], erwartet] of [
+  [[0, 0, 0, 0], ['0 Reservierungen, 0 Vorbestellungen', '0 (0 Personen)', '0 (0 Portionen)', '0 Gäste, 0 Portionen Takeaway', '0 Gäste · 0 Portionen Takeaway', '0 Bestellungen, 0 Portionen, € 0,00']],
+  [[1, 1, 1, 1], ['1 Reservierung, 1 Vorbestellung', '1 (1 Person)', '1 (1 Portion)', '1 Gast, 1 Portion Takeaway', '1 Gast · 1 Portion Takeaway', '1 Bestellung, 1 Portion, € 12,50']],
+  [[2, 3, 4, 5], ['2 Reservierungen, 4 Vorbestellungen', '2 (3 Personen)', '4 (5 Portionen)', '3 Gäste, 5 Portionen Takeaway', '3 Gäste · 5 Portionen Takeaway', '4 Bestellungen, 5 Portionen, € 62,50', '2 (3 Gäste)', '4 (5 Portionen, € 62,50)', 'Montag: 3 Gäste, 5 Portionen']]
 ]) {
   const mails = [
-    tageszettelMail({ tag: '2027-01-11', reservierungen: zahl, personen: zahl, vorbestellungen: zahl, portionen: zahl, karteDa: true, warteliste: 0, geschlossen: false }),
-    wochenberichtMail({ von: '2027-01-11', bis: '2027-01-15', tage: [{ name: 'Montag', gaeste: zahl, portionen: zahl }], gaeste: zahl, reservierungen: zahl,
-      nichtDa: 0, bestellungen: zahl, portionen: zahl, umsatz: zahl * 12.5, bestseller: [{ name: 'Gulasch', portionen: zahl }] })
+    tageszettelMail({ tag: '2027-01-11', reservierungen: res, personen: pers, vorbestellungen: best, portionen: port, karteDa: true, warteliste: 0, geschlossen: false }),
+    wochenberichtMail({ von: '2027-01-11', bis: '2027-01-15', tage: [{ name: 'Montag', gaeste: pers, portionen: port }], gaeste: pers, reservierungen: res,
+      nichtDa: 0, bestellungen: best, portionen: port, umsatz: port * 12.5, bestseller: [{ name: 'Gulasch', portionen: port }] })
   ].map(mail => `${mail.betreff}\n${mail.html.replace(/<[^>]+>/g, ' ')}\n${mail.text}`).join('\n');
   for (const text of erwartet) check(`Tageszettel und Wochenbericht: „${text}“`, mails.includes(text));
   const falsch = mails.match(/(?<![\d.,])1 (Personen|Portionen|Gäste|Reservierungen|Vorbestellungen|Bestellungen)|€ \d+(?![\d,])/g) || [];
-  check(`Tageszettel und Wochenbericht (${zahl}): jede Zeile, im Text wie im HTML`, !falsch.length, falsch.join(' | '));
+  check(`Tageszettel und Wochenbericht (${res}): jede Zeile, im Text wie im HTML`, !falsch.length, falsch.join(' | '));
 }
 check('Warteliste: für eine Person', wartelisteFreiMail({ name: 'Huber', tag: '2027-01-11', personen: 1, buchungsLink: '' }).text.includes('Platz für 1 Person frei'));
 

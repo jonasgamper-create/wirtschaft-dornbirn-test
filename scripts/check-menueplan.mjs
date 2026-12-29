@@ -203,6 +203,18 @@ for (const name of ['events', 'takeaway']) {
 for (const seite of ['site/mittagskarte.html', 'site/mittagskarte.js', 'site/menuekarte-falten.html']) {
   try { await access(path.join(root, seite)); } catch { check(`${seite} liegt bereit`, false); }
 }
+// Seit 29.12.2026: Gaeste lesen die Karte am Telefon in einer Spalte. Das
+// Blatt, wie es aus dem Drucker kommt, zeigt dort nur die Wirt-Ansicht.
+{
+  const [html, js, wirt] = await Promise.all(['site/mittagskarte.html', 'site/mittagskarte.js', 'site/wirt.js']
+    .map(seite => readFile(path.join(root, seite), 'utf8')));
+  check('Am Telefon steht die Karte in einer Spalte', html.includes('<body class="lesen">')
+    && /@media screen and \(max-width:1000px\)\{[^@]*\.lesen \.page\{display:block;width:auto/.test(html));
+  const alsBlatt = /if \((\/.+\/)\.test\(location\.search\)\) document\.body\.classList\.remove\('lesen'\)/.exec(js)?.[1];
+  const wege = [...wirt.matchAll(/mittagskarte\.html(\?\w+=)/g)].map(m => m[1]);
+  check('Die Wirt-Ansicht zeigt das Blatt, wie es gedruckt wird', wege.length === 2 && Boolean(alsBlatt)
+    && wege.every(w => new RegExp(alsBlatt.slice(1, -1)).test(`${w}1`)), wege.join(' '));
+}
 
 // ---- Die Woche schreibt sich fort (Jonas, 17.09.) -------------------------
 // Bleibt der Plan liegen, sehen die Gaeste dieselben Gerichte mit dem Datum

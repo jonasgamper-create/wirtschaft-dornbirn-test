@@ -219,7 +219,9 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   // Aufraeumen der Generalprobe: genau diese eine Mail.
   const vorher = (await d.stand()).ausgang.map(mail => mail.id);
   check('Entfernen: nur mit dem Hausschluessel', (await ruf('/api/mail/versand/entfernen', { id: vorher[3] }, { schluessel: 'falsch' })).status === 401);
+  const vorDemEntfernen = wirt.gesendet.length;
   await ruf('/api/mail/versand/entfernen', { id: vorher[3] });
+  check('Entfernen: ein offenes Geraet erfaehrt davon', wirt.gesendet.length > vorDemEntfernen);
   check('Entfernen: genau die eine', (await d.stand()).ausgang.map(mail => mail.id).join() === vorher.filter((_, i) => i !== 3).join());
 
   // Wer sich abmeldet oder austraegt, liest "deine Adresse ist geloescht" - dann ist sie es auch hier.
@@ -397,7 +399,7 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   const kasten = seite.slice(seite.indexOf('id="mailAusgangKasten"'), seite.indexOf('</details>', seite.indexOf('id="mailAusgangKasten"')));
   check('Wirt-Ansicht: der Kasten bleibt zu, bis der Dienst einen Postausgang nennt', /^id="mailAusgangKasten" hidden>/.test(kasten) && wirt.includes("byId('mailAusgangKasten').hidden = !ausgang;"));
   check('Wirt-Ansicht: die drei Knoepfe rufen, was der Dienst kennt', ['tageszettel', 'wochenbericht', 'wochenkarte'].every(was => kasten.includes(`type="button" data-jetzt="${was}"`) && lies('server/src/index.js').includes(`url.pathname === '/api/${was}' && request.method === 'POST'`)));
-  const maler = wirt.slice(wirt.indexOf('async function maleMailAusgang('), wirt.indexOf('/** Es hat sich etwas getan, und der Kasten steht offen'));
+  const maler = wirt.slice(wirt.indexOf('async function maleMailAusgang('), wirt.indexOf('function maleMailZuletzt('));
   check('Wirt-Ansicht: die Liste setzt Texte nie als HTML', maler.length > 500 && !/innerHTML|insertAdjacentHTML/.test(maler) && maler.includes("link.rel = 'noopener'"));
 }
 

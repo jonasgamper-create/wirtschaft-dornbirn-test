@@ -326,6 +326,8 @@ p,li,.hinweis,.wer b,.wer small,.lauf-ergebnis{text-wrap:pretty}
 .mail-schritte li{justify-content:flex-start;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .mail-schritte li[data-art="gut"]{border-style:solid;color:var(--green)}
 .mail-schritte li[data-art="fehler"]{border-style:solid;border-color:var(--wine);color:var(--wine);font-weight:600}
+#mailErsatzKasten{margin-bottom:16px}
+#mailSchritte,#mailZurueckKasten{margin-top:12px}
 /* Der Absage-Knopf ist ROT: er schickt Mails hinaus, das ist keine
    Umsortierung. Wein ist der Ton des Hauses fuer "Achtung". */
 .knopf.warn{background:var(--wine);border-color:var(--wine);color:#fff}

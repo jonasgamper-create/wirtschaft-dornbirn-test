@@ -2091,7 +2091,7 @@ async function verdrahteMenueplan() {
   // Die Karten-Seiten liegen neben der Wirt-Ansicht - oder eine Ebene
   // hoeher, wenn sie als Einzeldatei unter /tischplan/ laeuft.
   const wurzel = /\/tischplan\//.test(location.pathname) ? '../' : '';
-  byId('planAnsehen').href = `${wurzel}mittagskarte.html`;
+  byId('planAnsehen').href = `${wurzel}mittagskarte.html?blatt=1`;
   // Die Vorschau laedt erst beim Aufklappen und nach jedem Veroeffentlichen
   // neu - sie zeigt immer die Karte, die die Gaeste sehen, nie den Entwurf.
   const vorschau = byId('planVorschau');
