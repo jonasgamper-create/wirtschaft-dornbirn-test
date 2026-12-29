@@ -271,6 +271,8 @@ for (const [zahl, erwartet] of [
       nichtDa: 0, bestellungen: zahl, portionen: zahl, umsatz: zahl * 12.5, bestseller: [{ name: 'Gulasch', portionen: zahl }] })
   ].map(mail => `${mail.betreff}\n${mail.html.replace(/<[^>]+>/g, ' ')}\n${mail.text}`).join('\n');
   for (const text of erwartet) check(`Tageszettel und Wochenbericht: „${text}“`, mails.includes(text));
+  const falsch = mails.match(/(?<![\d.,])1 (Personen|Portionen|Gäste|Reservierungen|Vorbestellungen|Bestellungen)|€ \d+(?![\d,])/g) || [];
+  check(`Tageszettel und Wochenbericht (${zahl}): jede Zeile, im Text wie im HTML`, !falsch.length, falsch.join(' | '));
 }
 check('Warteliste: für eine Person', wartelisteFreiMail({ name: 'Huber', tag: '2027-01-11', personen: 1, buchungsLink: '' }).text.includes('Platz für 1 Person frei'));
 

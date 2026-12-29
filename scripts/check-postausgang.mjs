@@ -226,7 +226,9 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   const anZeilen = async an => (await d.stand()).ausgang.filter(mail => mail.an === an).map(mail => mail.betreff);
   const abmelden = seiten.findLast(seite => seite.was.startsWith('Wochenkarte')).text.match(/\/newsletter\/weg\?t=([^"&]+)/)[1];
   check('Vor dem Abmelden liegen zwei Anmeldungen und die Wochenkarte da', (await anZeilen('gerda@example.org')).length === 3, (await anZeilen('gerda@example.org')).join(' | '));
+  const gehoert = wirt.gesendet.length;
   await d.haus.newsletterWeg(abmelden);
+  check('Abgemeldet: ein offenes Geraet erfaehrt davon', wirt.gesendet.length > gehoert);
   check('Abgemeldet: keine Mail an diese Adresse liegt mehr da - auch nicht von der anderen Liste', (await anZeilen('gerda@example.org')).length === 0, (await anZeilen('gerda@example.org')).join(' | '));
   const uebrig = (await d.stand()).ausgang.length;
   const [erster] = d.liesEinstellung('eventWarteliste');
@@ -234,6 +236,14 @@ const absageLink = text => text.match(/\/absage\?t=[^"]+/)[0];
   check('Ausgetragen: genau die Mails zu diesem Eintrag sind weg', (await d.stand()).ausgang.length === uebrig - 2 && (await anZeilen('emil@example.org')).length === 2 && !(await anZeilen('emil@example.org')).some(betreff => betreff.includes(erster.titel)),
     (await anZeilen('emil@example.org')).join(' | '));
   check('Und alle anderen Mails liegen noch da', (await anZeilen('anna@example.org')).length === 2 && (await anZeilen('uri@eugen.family')).length === 2);
+  // Zwei Abende auf einmal ergeben eine Mail mit zwei Links.
+  await ruf('/api/event-warteliste', { name: 'Hans Beispiel', email: 'hans@example.org', telefon: '', personen: 2, wege: abende.map(([id]) => id), einwilligung: true }, { schluessel: '' });
+  const liegen = [];
+  for (const { token } of d.liesEinstellung('eventWarteliste').filter(eintrag => eintrag.email === 'hans@example.org')) {
+    await d.haus.eventWartelisteAntwort(token, 'austragen');
+    liegen.push((await anZeilen('hans@example.org')).length);
+  }
+  check('Zwei Abende in einer Mail: sie bleibt, bis beide ausgetragen sind', liegen.join() === '1,0', liegen.join());
   check('Der Postausgang steht in keiner Sicherung', !JSON.stringify(await d.haus.sicherung()).includes('Tisch reserviert: '));
 }
 

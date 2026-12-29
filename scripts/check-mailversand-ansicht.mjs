@@ -226,11 +226,12 @@ async function geraet() {
   let weiter;
   stoerung = async echt => { const text = await echt.text(); await new Promise(ok => { weiter = ok; }); return new Response(text); };
   const alte = g.frisch();
-  while (!weiter) await new Promise(ok => { setImmediate(ok); });
+  for (let i = 0; !weiter && i < 1000; i += 1) await new Promise(ok => { setImmediate(ok); });
+  check('Die offene Liste fragt den Dienst', Boolean(weiter));
   stoerung = null;
   await g.jetzt('wochenbericht');
   await g.frisch();
-  weiter();
+  weiter?.();
   await alte;
   check('Zwei Abfragen ueberholen sich: die aeltere Antwort loescht nichts mehr', liste().length === 2, String(liste().length));
 

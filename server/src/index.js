@@ -542,10 +542,15 @@ export class Haus extends DurableObject {
   /**
    * Jemand hat sich abgemeldet oder ausgetragen, und die Seite sagt "deine
    * Adresse ist geloescht": dann liegt sie auch hier nicht mehr. Die Mails zu
-   * einem Eintrag erkennt man an seinem Token im Abmeldelink.
+   * einem Eintrag erkennt man an seinem Token im Abmeldelink. Traegt eine Mail
+   * auch den Link eines Eintrags, der bleibt (`uebrige`), bleibt sie liegen.
    */
-  #postVergessen(token) {
-    if (token && this.#nurPostausgang()) this.ctx.storage.sql.exec('DELETE FROM postausgang WHERE instr(daten, ?) > 0', token);
+  #postVergessen(token, uebrige = []) {
+    if (!token || !this.#nurPostausgang()) return;
+    const { sql } = this.ctx.storage;
+    for (const { id, daten } of sql.exec('SELECT id, daten FROM postausgang WHERE instr(daten, ?) > 0', token).toArray()) {
+      if (!uebrige.some(eintrag => eintrag.token && daten.includes(eintrag.token))) sql.exec('DELETE FROM postausgang WHERE id = ?', id);
+    }
   }
 
   /** Bei Brevo abgeben, mit dem Schluessel, der gerade gilt. */
@@ -1969,7 +1974,7 @@ export class Haus extends DurableObject {
     const ergebnis = antwortVomGast(this.#eventWarteliste(), token, art, new Date().toISOString());
     if (!ergebnis.ok) return ergebnis;
     this.#eventWartelisteSchreib(ergebnis.liste);
-    if (art === 'austragen') this.#postVergessen(ergebnis.eintrag.token);
+    if (art === 'austragen') this.#postVergessen(ergebnis.eintrag.token, ergebnis.liste);
     return { ok: true, art, titel: ergebnis.eintrag.titel };
   }
 
@@ -2309,6 +2314,7 @@ export class Haus extends DurableObject {
       'INSERT INTO sperrliste (fingerabdruck, seit) VALUES (?, ?) ON CONFLICT(fingerabdruck) DO NOTHING',
       abdruck, new Date().toISOString()
     );
+    if (this.#nurPostausgang()) this.#meldeAenderung();
     return { ok: true };
   }
 
@@ -4838,7 +4844,7 @@ export default {
         const texte = {
           gebucht: ['Danke, gute Wahl', `Wir haben vermerkt, dass du für „${ergebnis.titel}“ gebucht hast. Bis dann!`],
           kein_bedarf: ['Alles klar', `Wir haben vermerkt, dass du für „${ergebnis.titel}“ keine Karten mehr brauchst. Dein Eintrag bleibt zur Nachvollziehbarkeit bis zum Abend stehen und wird danach gelöscht.`],
-          austragen: ['Ausgetragen', `Du stehst für „${ergebnis.titel}“ nicht mehr auf der Warteliste. Adresse und Telefonnummer sind gelöscht.`]
+          austragen: ['Ausgetragen', `Du stehst für „${ergebnis.titel}“ nicht mehr auf der Warteliste. Deine Angaben dazu sind gelöscht.`]
         };
         const [titel, text] = texte[ergebnis.art] || texte.austragen;
         return seite(titel, text);

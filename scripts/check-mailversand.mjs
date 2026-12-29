@@ -645,6 +645,16 @@ const veranstalterIn = mail => {
     spiel.mails().length === 2 && beideGeraete.slice(0, 2).every(a => a.fertig.join() === 'eugen.family' && a.ersatz.length === 0));
   spiel = brevo({ domains: 'offen' });
   check('Danach ist Nachsehen wieder eine neue Nachfrage', (await zweites.mailversandNachsehen()).fertig.length === 0 && spiel.aufrufe.length === 0);
+  // Wirft der Dienst mittendrin (die Datenbank macht nicht mit), haengt Nachsehen nicht fuer immer daran.
+  const drittes = baueHaus(echtEnv);
+  spiel = brevo({ domains: 'offen', beglaubige: 'dns' });
+  drittes.haus.mailversandUmstellen({ id: (await drittes.haus.mailversandPruefen({ schluessel: SCHLUESSEL_HAUS, an: SARAH })).id });
+  drittes.db.exec("CREATE TRIGGER klemmt BEFORE INSERT ON einstellungen WHEN NEW.schluessel = 'mailversandVersuche' BEGIN SELECT RAISE(ABORT, 'klemmt'); END");
+  const geworfen = await drittes.haus.mailversandNachsehen().catch(() => 'geworfen');
+  drittes.db.exec('DROP TRIGGER klemmt');
+  spiel = brevo({ domains: 'offen' });
+  check('Nachsehen ist gescheitert: der naechste Druck fragt neu', geworfen === 'geworfen'
+    && (await drittes.haus.mailversandNachsehen().catch(() => ({ fertig: [] }))).fertig.join() === 'eugen.family');
 }
 
 {
@@ -850,10 +860,16 @@ const veranstalterIn = mail => {
   // vorn - gekoppelt an Anmeldekasten, Reiterleiste und das Beglaubigen im Dienst.
   const vorher = flach(abschnitt('## Bevor du anfängst'));
   const reiter = [...seite.matchAll(/class="reiter-knopf" type="button" data-ziel="(\w+)"/g)].map(m => m[1]).join(' · ');
-  check('Bevor du anfängst: Wirt-Ansicht angemeldet (Reiter wie in der App), sonst Passwort des Hauses – nicht der Brevo-Schluessel',
+  check('Bevor du anfängst: Wirt-Ansicht angemeldet (Reiter wie in der App), sonst das Passwort aus der Tabelle – nicht der Brevo-Schluessel',
     reiter === 'heute · karte · warteliste · haus' && vorher.includes(`Reiter ${reiter}.`)
     && /<h2 id="anmeldeTitel">Dieses Gerät anmelden<\/h2>/.test(seite) && vorher.includes('„Dieses Gerät anmelden“')
-    && /bei \*\*Schlüssel\*\* das \*\*Passwort des Hauses\*\*/.test(vorher) && vorher.includes('In dieses Feld gehört nicht der Brevo-Schlüssel.'));
+    && vorher.includes('bei **Schlüssel** das Passwort aus der Tabelle eingeben') && vorher.includes('In dieses Feld gehört nicht der Brevo-Schlüssel.'));
+  // 29.12.2026: zuerst die Testseite, dann in echt, mit demselben Schluessel. Brevo
+  // zeigt ihn nur einmal - das Fenster darf erst nach dem zweiten Durchgang zu.
+  const adressen = [...anleitung.matchAll(/^\| (zuerst: Testseite|dann: in echt) \| \[[^\]]+\]\(([^)]+)\) \|/gm)].map(m => m.slice(1).join(' '));
+  check('Zwei Durchgaenge: beide Adressen stehen da, und das Brevo-Fenster bleibt dazwischen offen',
+    adressen.join() === 'zuerst: Testseite https://probe-wirtschaft-dornbirn.pages.dev/tischplan/wirt.html,dann: in echt https://wirtschaft-dornbirn.pages.dev/tischplan/wirt.html'
+    && vier.includes("Erst wenn auch die **echte** Wirt-Ansicht umgestellt ist: in Brevo auf **I've saved my key**"));
   // Brevo schlaegt fuers Branding die Unteradresse „mail“ vor. Unter mail. laeuft
   // bei beiden Domains der Mailserver bei Hetzner (Ziel des MX, Markus) - wer das
   // Branding durchklickt, legt den Posteingang lahm. Steht in Schritt 2 und bei Fertig.
