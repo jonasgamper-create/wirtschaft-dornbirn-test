@@ -55,8 +55,11 @@ console.log(`Unterdomain-Prüfung für ${DOMAIN}\n`);
 // Zuerst der Platzhalter. Ein ausgedachter Name, den niemand angelegt haben
 // kann: antwortet er, faengt ein Platzhalter alles ab.
 const erfunden = `gibtsnicht-${Date.now().toString(36)}`;
-const platzhalter = (await kette(`${erfunden}.${DOMAIN}`)).length > 0;
-if (platzhalter) {
+const platzhalter = await kette(`${erfunden}.${DOMAIN}`);
+const folgtWww = ziele => ziele.some(e => e.replace(/\.$/, '') === HAUPT);
+if (platzhalter.length && !folgtWww(platzhalter)) {
+  console.log(`  ✓ Der Platzhalter zeigt selbst auf ${platzhalter.join(' → ')} und zieht nicht mit www um.\n`);
+} else if (platzhalter.length) {
   console.log(`  ⚠ PLATZHALTER in der Zone: auch "${erfunden}" löst auf.`);
   console.log('    Jeder Name unter der Domain folgt damit www. Zieht www um,');
   console.log('    zieht alles mit - auch was hier gar nicht aufgezählt ist.\n');
@@ -67,7 +70,7 @@ for (const kurz of UNTERDOMAINS) {
   const name = `${kurz}.${DOMAIN}`;
   const eintraege = await kette(name);
   const status = await antwortet(name);
-  const ueberWww = eintraege.some(e => e.replace(/\.$/, '') === HAUPT);
+  const ueberWww = folgtWww(eintraege);
   zeile(status === 200, `${name} antwortet (${status})`);
   if (ueberWww) {
     haengtNochAnWww += 1;

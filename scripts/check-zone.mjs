@@ -80,7 +80,8 @@ for (const neu of angaben) {
     const [name, art] = paar.split(' ');
     const [alt, jetzt] = await Promise.all([frage(ALTER_DNS, name, art), frage(neu, name, art)]);
     // Post, die an der Hauptadresse haengt, zoege am Umzugstag mit um. Dort muss mail stehen, wie zone:datei es sagt.
-    const soll = ['MX', 'SRV'].includes(art) ? werte(alt, art).replace(new RegExp(` (www\\.)?${DOMAIN}(?= \\||$)`, 'g'), ` mail.${DOMAIN}`) : werte(alt, art);
+    if (['MX', 'SRV'].includes(art)) for (const e of alt.eintraege) e.wert = e.wert.toLowerCase().replace(new RegExp(` (www\\.)?${DOMAIN}\\.$`), ` mail.${DOMAIN}.`);
+    const soll = werte(alt, art);
     const ist = werte(jetzt, art);
     // Ueber einen anderen Namen kommt heute dieselbe Adresse heraus. Am Umzugstag zoege die Post mit um.
     const umweg = art === 'A' && name !== 'www' && werte(jetzt, 'CNAME');
@@ -94,10 +95,14 @@ for (const neu of angaben) {
     }
   }
   for (const name of DIREKT) {
-    const jetzt = await frage(neu, name, 'A');
+    const [alt, jetzt] = await Promise.all([frage(ALTER_DNS, name, 'A'), frage(neu, name, 'A')]);
     const anWww = jetzt.eintraege.some(e => e.sorte === 'CNAME');
-    zeile(!anWww && werte(jetzt, 'A') === ALTER_SERVER, `${name.startsWith('gibtsnicht-') ? 'Platzhalter *' : name} → ${jetzt.eintraege.map(e => e.wert).join(' → ') || 'fehlt'}`,
-      `Als A-Eintrag direkt auf ${ALTER_SERVER} setzen, DNS only. Sonst zieht die Adresse mit www um oder ist weg.`);
+    // Antwortet Hetzner etwas anderes als den alten Server, steht dort eine Zeile, die im Text fehlt.
+    const dort = werte(alt, 'CNAME') || werte(alt, 'A');
+    const anders = dort && ![ALTER_SERVER, DOMAIN, `www.${DOMAIN}`, `mail.${DOMAIN}`].includes(dort);
+    zeile(!anders && !anWww && werte(jetzt, 'A') === ALTER_SERVER, `${name.startsWith('gibtsnicht-') ? 'Platzhalter *' : name} → ${jetzt.eintraege.map(e => e.wert).join(' → ') || 'fehlt'}`,
+      anders ? `Bei Hetzner steht: ${dort}. Im Text von dort fehlt diese Zeile. Neu kopieren.`
+        : `Als A-Eintrag direkt auf ${ALTER_SERVER} setzen, DNS only. Sonst zieht die Adresse mit www um oder ist weg.`);
   }
 }
 
