@@ -102,6 +102,8 @@ gleich('Backslash vor dem Strichpunkt gilt als gleich', werteImText(strich, '_dm
 gleich('… und steht nicht in der Datei', fuerCloudflare(strich).zeilen[0], '_dmarc.wirtschaft-dornbirn.at. 300 IN TXT "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"');
 gleich('… und ohne Anführungszeichen geht nichts verloren', leseZonentext('info IN TXT v=DKIM1\\;k=rsa\\;p=ABC ; Rest').eintraege, [{ name: 'info', art: 'TXT', wert: ['"v=DKIM1;k=rsa;p=ABC"'] }]);
 gleich('… auch nicht in der Antwort eines Nameservers', werte(antwort('"v=DMARC1\\; p=none"'), 'TXT'), '"v=DMARC1; p=none"');
+gleich('Ein echter Backslash bleibt', fuerCloudflare(leseZonentext('info IN TXT "haus\\\\post"').eintraege).zeilen[0], 'info.wirtschaft-dornbirn.at. 300 IN TXT "haus\\\\post"');
+gleich('Das unsichtbare Zeichen am Dateianfang stört nicht', leseZonentext(`\uFEFF${HETZNER.split('\n').slice(2).join('\n')}`), { eintraege, unklar });
 
 // Eintraege, die den Umzug still verderben koennten, werden angesagt.
 const achtung = fuerCloudflare(leseZonentext('@ IN AAAA 2a01:4f8::1\n@ IN CAA 0 issue "letsencrypt.org"').eintraege).hinweise.filter(h => h.startsWith('Achtung'));

@@ -18,6 +18,8 @@ export const ALTER_DNS = process.env.ALTER_DNS || 'hydrogen.ns.hetzner.com';
 export const BEKANNT = ['@ A', 'www A', 'mail A', '@ MX', '@ TXT', '_dmarc TXT',
   'brevo1._domainkey CNAME', 'brevo2._domainkey CNAME', 'default2203._domainkey TXT'];
 // Was auf dem alten Server bleibt und heute nur ueber den Platzhalter laeuft.
+// www.gutscheine und die anderen mit www davor gibt es danach nicht mehr: Dort
+// kommt schon heute nur eine Zertifikatswarnung (gemessen am 29.12.2026).
 export const BLEIBT_DORT = ['gutscheine', 'lieferservice', 'tischreservierung'];
 
 const ARTEN = /^(A|AAAA|CAA|CNAME|DS|HTTPS|MX|NS|PTR|SOA|SRV|SSHFP|SVCB|TLSA|TXT)$/;
@@ -26,8 +28,8 @@ const NAME_AN = { CNAME: 0, NS: 0, PTR: 0, MX: 1, SRV: 3 };
 // So viele Werte gehoeren zu einer Art. Sind es mehr, sind zwei Zeilen ineinandergelaufen.
 const ANZAHL = { A: 1, AAAA: 1, CNAME: 1, NS: 1, PTR: 1, MX: 2, SRV: 4, CAA: 3 };
 
-// Manche Programme schreiben in Texten „\\;“ statt „;“. Es bedeutet dasselbe.
-const ohneStrich = text => text.replace(/\\([^\d"\\])/g, '$1');
+// Manche Programme schreiben in Texten „\;“ statt „;“. Es bedeutet dasselbe. „\\“ ist ein echter Backslash und bleibt.
+const ohneStrich = text => text.replace(/\\(.)/g, (paar, zeichen) => (/[\d"\\]/.test(zeichen) ? paar : zeichen));
 
 /** Zerlegt den Text in { name, art, wert[] }. Was nicht zu verstehen ist, steht in `unklar`. */
 export function leseZonentext(text) {
@@ -38,7 +40,7 @@ export function leseZonentext(text) {
   let offen = null;
   const ganz = name => (name === '@' ? ursprung : name.endsWith('.') ? name.slice(0, -1) : `${name}.${ursprung}`).toLowerCase();
   // Aus einer Mail oder einem Chat kopiert, werden aus geraden Anfuehrungszeichen gern krumme.
-  const zeilen = text.replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u201F]/g, '"').replace(/[\u00A0\uFEFF]/g, ' ').split('\n');
+  const zeilen = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u201F]/g, '"').replace(/[\u00A0\uFEFF]/g, ' ').split('\n');
   for (const [i, zeile] of zeilen.entries()) {
     const worte = (zeile.match(/"(?:[^"\\]|\\.)*"|"|;.*|[()]|(?:\\.|[^\s";()])+/g) || []).filter(w => !w.startsWith(';'));
     if (!worte.length) continue;
@@ -118,10 +120,7 @@ export async function frage(server, name, art) {
   const [host, port = '53'] = server.split(':');
   const voll = name === '@' ? DOMAIN : `${name}.${DOMAIN}`;
   const { stdout } = await fuehreAus('dig', ['+noall', '+answer', '+comments', '+time=5', '+tries=2', ...(host ? ['-p', port, `@${host}`] : []), voll, art]);
-  const eintraege = stdout.split('\n').filter(z => z && !z.startsWith(';')).map(z => {
-    const [, ttl, , sorte, ...wert] = z.split(/\s+/);
-    return { ttl: Number(ttl), sorte, wert: wert.join(' ') };
-  });
+  const eintraege = [...stdout.matchAll(/^[^;\s]\S*\s+(\d+)\s+\S+\s+(\S+)\s+(.*)$/gm)].map(([, ttl, sorte, wert]) => ({ ttl: Number(ttl), sorte, wert }));
   return { antwortet: /status: (NOERROR|NXDOMAIN)/.test(stdout), eintraege };
 }
 

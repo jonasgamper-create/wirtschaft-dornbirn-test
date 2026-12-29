@@ -79,14 +79,15 @@ for (const neu of angaben) {
   for (const paar of GLEICH) {
     const [name, art] = paar.split(' ');
     const [alt, jetzt] = await Promise.all([frage(ALTER_DNS, name, art), frage(neu, name, art)]);
-    const soll = werte(alt, art);
+    // Post, die an der Hauptadresse haengt, zoege am Umzugstag mit um. Dort muss mail stehen, wie zone:datei es sagt.
+    const soll = ['MX', 'SRV'].includes(art) ? werte(alt, art).replace(new RegExp(` (www\\.)?${DOMAIN}(?= \\||$)`, 'g'), ` mail.${DOMAIN}`) : werte(alt, art);
     const ist = werte(jetzt, art);
     // Ueber einen anderen Namen kommt heute dieselbe Adresse heraus. Am Umzugstag zoege die Post mit um.
     const umweg = art === 'A' && name !== 'www' && werte(jetzt, 'CNAME');
     zeile(soll !== '' && soll === ist && !umweg, `${name} ${art}: ${umweg ? `${umweg} → ` : ''}${ist || 'fehlt'}`,
       soll === '' ? 'Bei Hetzner steht dazu nichts mehr. Den Zonentext neu holen.'
         : umweg ? `Als A-Eintrag direkt auf ${soll} setzen, DNS only. Sonst zieht ${name} am Umzugstag mit um.`
-        : `Bei Hetzner steht: ${soll}${art === 'A' && ist ? '. Steht die Wolke auf Orange? Sie muss grau sein (DNS only)' : ''}`);
+        : `Richtig ist: ${soll}${art === 'A' && ist ? '. Steht die Wolke auf Orange? Sie muss grau sein (DNS only)' : ''}`);
     if (art === 'A' && ['@', 'www'].includes(name) && ist) {
       const ttl = Math.max(...jetzt.eintraege.map(e => e.ttl));
       zeile(ttl <= 300, `${name} wird ${ttl} Sekunden lang gemerkt`, 'TTL auf „Auto“ stellen, sonst dauern Umschalten und Rückweg so lange.');
