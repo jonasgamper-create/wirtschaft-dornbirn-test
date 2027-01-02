@@ -23,3 +23,15 @@ jobs:
           node-version: 22
       - name: Live-Abgleich
         run: node scripts/check-termine-live.mjs
+
+  # Unabhaengig vom Ticketdienst. Bis zum Umzug gilt die Testseite.
+  instagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Beiträge, Links und Vorschaubilder prüfen
+        run: npm run check:instagram:live -- --mit-archiv

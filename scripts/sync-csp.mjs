@@ -74,7 +74,12 @@ let geaendert = 0;
 for (const datei of SEITEN) {
   const pfad = path.join(site, datei);
   const vorher = await readFile(pfad, 'utf8');
-  const nachher = vorher.replace(/connect-src [^;"]*/, `connect-src ${quellen}`);
+  let nachher = vorher.replace(/connect-src [^;"]*/, `connect-src ${quellen}`);
+  if (vorher.includes('instagram-feed.js')) {
+    // Nur die Vorschaubilder aus dem eigenen Dienst, keine Meta-Domains.
+    const bilder = [...new Set([adresse, probe].filter(Boolean).map(url => new URL(url).origin + '/api/instagram/bild/'))];
+    nachher = nachher.replace(/img-src [^;"]*/, ["img-src 'self' data:", ...bilder].join(' '));
+  }
   if (nachher !== vorher) {
     await writeFile(pfad, nachher);
     geaendert += 1;

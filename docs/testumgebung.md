@@ -95,6 +95,10 @@ Posteingang oder im Spam landet, ohne dass je ein Gast etwas bekommt. Einen Weg,
 eine andere Adresse zu schicken, gibt es im Testdienst nicht
 (`server/src/postausgang.mjs`, Schalter `MAILVERSAND_EINRICHTEN = "probe"`).
 
+## Instagram auf der Startseite
+
+[Freigabe, Einrichtung und Abnahme](instagram.md) beschreiben die beiden Konten, den eigenen Hintergrundlauf und die tägliche Kontrolle.
+
 ## Den Dienst neu veröffentlichen
 
 ```bash

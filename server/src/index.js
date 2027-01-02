@@ -11,6 +11,8 @@
 // hier kein Engpass - es geht um wenige Anfragen je Minute, nicht um Millionen.
 
 import { DurableObject } from 'cloudflare:workers';
+import { instagramAntwort } from './instagram.mjs';
+export { Instagram } from './instagram.mjs';
 import { holeAltFrei, bucheAlt, holeAltKarte } from './altsystem.mjs';
 import {
   MITTAGSZEITEN, ONLINE_TAGE_VORAUS, ampelFuer, betroffenePartys, brauchtErinnerung, freieZeiten, loeschgrenze,
@@ -4341,6 +4343,9 @@ export default {
     const kopf = cors(request, env);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf });
+    if (url.pathname === '/api/instagram' || url.pathname.startsWith('/api/instagram/')) {
+      return instagramAntwort(url.pathname, request.method, env, kopf);
+    }
 
     const haus = stub(env);
 
