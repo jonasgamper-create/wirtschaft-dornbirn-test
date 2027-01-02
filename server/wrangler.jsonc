@@ -8,7 +8,7 @@
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
 
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "redact_query_string": true },
 
   // Montag frueh die Wochenkarte an die Abonnenten - aber nur, wenn seit dem
   // letzten Versand eine neue Karte hochgeladen wurde. Zwei UTC-Zeitplaene
@@ -45,11 +45,17 @@
   "triggers": { "crons": ["15 5 * * 1", "15 6 * * 1", "*/15 8-12 * * 1-5", "0 4,5,6,7,10,11 * * *", "0 13,14,18,19 * * 5"] },
 
   "durable_objects": {
-    "bindings": [{ "name": "HAUS", "class_name": "Haus" }]
+    "bindings": [
+      { "name": "HAUS", "class_name": "Haus" },
+      { "name": "INSTAGRAM", "class_name": "Instagram" }
+    ]
   },
   // SQLite-gestuetzt: die Reservierungen liegen in einer echten Tabelle, nicht
   // in einem einzelnen Schluessel mit Groessengrenze.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Haus"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Haus"] },
+    { "tag": "v2", "new_sqlite_classes": ["Instagram"] }
+  ],
 
   "vars": {
     // Seit 07.09.2026 (Jonas): Reservierungen der Testseite laufen ueber den
@@ -187,9 +193,12 @@
   "env": {
     "probe": {
       "durable_objects": {
-        "bindings": [{ "name": "HAUS", "class_name": "Haus" }]
+        "bindings": [
+          { "name": "HAUS", "class_name": "Haus" },
+          { "name": "INSTAGRAM", "class_name": "Instagram" }
+        ]
       },
-      "observability": { "enabled": true },
+      "observability": { "enabled": true, "redact_query_string": true },
       // Ausdruecklich leer: ohne diese Zeile erbt die Umgebung die fuenf
       // Zeitplaene von oben, und der Abgleich bricht am Kontolimit ab
       // ("only partially updated", 17.09.) - der Dienst steht dann zwar,
